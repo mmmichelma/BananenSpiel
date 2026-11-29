@@ -53,3 +53,19 @@ it('ungültige Befehle aus dem Netz werden abgelehnt', () => {
   expect(validCmd({ k: 'buyHand', id: 'geld' })).toBe(false);
   expect(validCmd(null)).toBe(false);
 });
+
+describe('Rangliste', () => {
+  it('zählt gebaute Teile und Handverkäufe pro Spieler', async () => {
+    const { applyCmd } = await import('../src/sim/commands');
+    const { Sim } = await import('../src/sim/sim');
+    const sim = Sim.newGame();
+    sim.money = 1000;
+    applyCmd(sim, 'ben', { k: 'belts', cells: [[75, 92, 0], [76, 92, 0], [77, 92, 0]], tier: 0 });
+    const base = sim.buildingList().find((b) => b.type === 'base')!;
+    applyCmd(sim, 'cara', { k: 'take', tile: -1 });
+    applyCmd(sim, 'cara', { k: 'sellHand', station: base.id });
+    expect(sim.getManual('ben').built).toBe(3);
+    expect(sim.getManual('cara').sold).toBe(1);
+    expect(sim.getManual('cara').earned).toBe(1);
+  });
+});

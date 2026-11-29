@@ -9,7 +9,7 @@ import {
   TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, DT, DX, DY, STAGES,
   BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap,
-  MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE,
+  MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
 } from './defs';
 
 export interface Item {
@@ -72,7 +72,7 @@ export interface Building {
 export type Ent = Belt | Building;
 
 export interface ManualBanana { mask: number } // Bit 0..2 = Schalenstreifen abgezogen
-export interface Manual { slots: ManualBanana[]; up: Record<ManualUpgradeId, number>; grabAcc: number; peelAcc: number }
+export interface Manual { slots: ManualBanana[]; up: Record<ManualUpgradeId, number>; grabAcc: number; peelAcc: number; sold?: number; earned?: number; built?: number }
 export const LOCAL = 'me';
 export function newManual(): Manual {
   return { slots: [], up: { finger: 0, strips: 0, hands: 0, tongs: 0, autosell: 0, autograb: 0, apprentice: 0 }, grabAcc: 0, peelAcc: 0 };
@@ -103,6 +103,9 @@ export interface Stats {
   maxGrabRate: number;
   maxIncomeRate: number;
   finishedAt: number;
+  goals?: number;      // Bitmaske erledigter Aufgaben
+  bestStage?: number;  // höchster verkaufter Zustand
+  upgrades?: number;   // Anzahl Aufrüstungen
 }
 
 export interface BlueprintEntry {
@@ -369,7 +372,9 @@ export class Sim {
     const peeled = b.mask === 7;
     const value = peeled ? STAGES[1].value : STAGES[0].value;
     m.slots.splice(i, 1);
-    if (peeled) this.stats.manualPeeledSold++; else this.stats.manualRawSold++;
+    m.sold = (m.sold ?? 0) + 1;
+    m.earned = (m.earned ?? 0) + value;
+    if (peeled) { this.stats.manualPeeledSold++; if (!this.stats.bestStage) this.stats.bestStage = 1; } else this.stats.manualRawSold++;
     this.registerSale(value);
     this.events.push({ t: 'manualSell', value, pid });
     this.events.push({ t: 'sell', id: station, value });
@@ -400,6 +405,11 @@ export class Sim {
     if (!def) return null;
     const lvl = this.getManual(pid).up[id];
     return lvl < def.costs.length ? def.costs[lvl] : null;
+  }
+
+  // Rangliste: wer hat wie viel gebaut
+  credit(pid: string, built: number) {
+    if (built > 0) { const m = this.manualOf(pid); m.built = (m.built ?? 0) + built; }
   }
 
   buyManualUpgrade(id: ManualUpgradeId, pid = LOCAL): boolean {
@@ -456,6 +466,7 @@ export class Sim {
     this.inFactory--;
     this.stats.factorySold++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
+    if (it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
     this.registerSale(stageValue(it));
   }
 
@@ -651,6 +662,7 @@ export class Sim {
     if (!e || cost === null || this.money < cost) return false;
     this.money -= cost;
     e.invested += cost;
+    this.stats.upgrades = (this.stats.upgrades ?? 0) + 1;
     if (e.kind === 'belt') e.tier++;
     else { e.level++; e.radTiles = null; }
     this.changed();
@@ -1018,6 +1030,7 @@ export class Sim {
       this.stats.maxSoldRate = Math.max(this.stats.maxSoldRate, r.sold);
       this.stats.maxGrabRate = Math.max(this.stats.maxGrabRate, r.grab);
       this.stats.maxIncomeRate = Math.max(this.stats.maxIncomeRate, r.income);
+      this.checkGoals();
     }
 
     // Verkaufsstationen & Lager bekommen ihr Kontingent für diesen Takt
@@ -1377,6 +1390,43 @@ export class Sim {
     if (machines >= 2 && collectors >= 2) return 2;
     if (collectors >= 1) return 1;
     return 0;
+  }
+
+  // Aufgaben prüfen und belohnen (einmal pro Sekunde)
+  goalEvents: number[] = [];
+  goalValue(metric: GoalMetric): number {
+    const st = this.stats;
+    switch (metric) {
+      case 'sold': return st.sold;
+      case 'peeled': return st.manualPeeledSold;
+      case 'factorySold': return st.factorySold;
+      case 'bestStage': return st.bestStage ?? 0;
+      case 'income': return st.maxIncomeRate;
+      case 'mined': return TOTAL - this.pileRemaining;
+      case 'upgrades': return st.upgrades ?? 0;
+      default: {
+        let n = 0;
+        for (const e of this.ents.values()) {
+          if (metric === 'belts') { if (e.kind === 'belt') n++; continue; }
+          if (e.kind !== 'building') continue;
+          const c = BUILDINGS[e.type].category;
+          if (metric === 'buildings' ? !BUILDINGS[e.type].fixed : metric === 'collectors' ? c === 'collector' : metric === 'machines' ? c === 'machine' : c === 'logistic') n++;
+        }
+        return n;
+      }
+    }
+  }
+  private checkGoals() {
+    let mask = this.stats.goals ?? 0;
+    for (let i = 0; i < GOALS.length; i++) {
+      if (mask & (1 << i)) continue;
+      const g = GOALS[i];
+      if (this.goalValue(g.metric) < g.target) continue;
+      mask |= 1 << i;
+      this.money += g.reward;
+      this.goalEvents.push(i);
+    }
+    this.stats.goals = mask;
   }
 
   buildingList(): Building[] {

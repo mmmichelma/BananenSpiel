@@ -57,6 +57,52 @@ export class Effects {
     }
   }
 
+  // Kullernde Bananen: rutschen den Hang hinab, hüpfen kurz und bleiben liegen
+  private rollers: { p: THREE.Vector3; v: THREE.Vector3; t: number; spin: number; yaw: number; ground: (x: number, z: number) => number }[] = [];
+  private rollMesh: THREE.InstancedMesh | null = null;
+  roll(from: THREE.Vector3, vel: THREE.Vector3, ground: (x: number, z: number) => number) {
+    if (this.rollers.length >= 30) this.rollers.shift();
+    this.rollers.push({ p: from.clone(), v: vel.clone().setY(1.2), t: 0, spin: 0, yaw: Math.atan2(-vel.z, vel.x) + Math.PI / 2, ground });
+  }
+  private updateRollers(dt: number) {
+    if (!this.rollMesh) {
+      this.rollMesh = new THREE.InstancedMesh(this.flyMesh.geometry, this.flyMesh.material, 30);
+      this.rollMesh.frustumCulled = false;
+      this.rollMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.rollMesh.castShadow = true;
+      this.group.add(this.rollMesh);
+    }
+    let n = 0;
+    for (let i = this.rollers.length - 1; i >= 0; i--) {
+      const r = this.rollers[i];
+      r.t += dt;
+      if (r.t > 3.2) { this.rollers.splice(i, 1); continue; }
+      r.v.y -= 14 * dt;
+      r.p.addScaledVector(r.v, dt);
+      const g = r.ground(r.p.x, r.p.z) + 0.1;
+      if (r.p.y < g) {
+        r.p.y = g;
+        if (r.v.y < -1.5) r.v.y *= -0.3; else r.v.y = 0;
+        // am Hang weiter rutschen, auf dem Boden ausrollen
+        const slope = r.ground(r.p.x + r.v.x * 0.05, r.p.z + r.v.z * 0.05) - (g - 0.1);
+        const f = slope < -0.01 ? 0.995 : Math.exp(-3.5 * dt);
+        r.v.x *= f; r.v.z *= f;
+        if (slope < -0.01) { const k = 1 + dt * 2; r.v.x *= k; r.v.z *= k; }
+      }
+      const speed = Math.hypot(r.v.x, r.v.z);
+      r.spin += speed * dt * 4;
+      this.e.set(r.spin, r.yaw, 0, 'YXZ');
+      this.q.setFromEuler(this.e);
+      const fade = r.t > 2.7 ? Math.max(0.01, (3.2 - r.t) / 0.5) : 1;
+      this.s.set(fade, fade, fade);
+      this.m4.compose(r.p, this.q, this.s);
+      this.rollMesh.setMatrixAt(n++, this.m4);
+    }
+    this.s.set(1, 1, 1);
+    this.rollMesh.count = n;
+    this.rollMesh.instanceMatrix.needsUpdate = true;
+  }
+
   fly(from: THREE.Vector3, to: THREE.Vector3, dur = 0.45, arc = 1.2) {
     if (this.flyers.length >= 160) return;
     this.flyers.push({ from: from.clone(), to: to.clone(), t: 0, dur, spin: Math.random() * 6, arc });
@@ -109,6 +155,7 @@ export class Effects {
   }
 
   update(dt: number, camDist: number) {
+    this.updateRollers(dt);
     // Fliegende Bananen
     let n = 0;
     this.flyers = this.flyers.filter((f) => (f.t += dt) < f.dur);

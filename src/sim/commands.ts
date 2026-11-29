@@ -59,6 +59,17 @@ export function validCmd(c: unknown): c is Cmd {
 
 // Führt einen Befehl aus. Rückgabe: true, wenn sich etwas geändert hat
 export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
+  // Für die Rangliste mitzählen, wie viele Teile jemand gebaut hat
+  const before = sim.stats.built;
+  const countsBelts = c.k === 'belts' || c.k === 'paste' || c.k === 'demo';
+  const belts = countsBelts ? countBelts(sim) : 0;
+  const ok = applyCmdInner(sim, pid, c);
+  if (ok) sim.credit(pid, sim.stats.built - before + (countsBelts ? countBelts(sim) - belts : 0));
+  return ok;
+}
+function countBelts(sim: Sim) { let n = 0; for (const e of sim.ents.values()) if (e.kind === 'belt') n++; return n; }
+
+function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
   switch (c.k) {
     case 'place': return !!sim.place(c.type, c.x, c.y, c.dir);
     case 'belts': return sim.placeBeltPath(c.cells.map(([x, y, dir]) => ({ x, y, dir })), c.tier) > 0;

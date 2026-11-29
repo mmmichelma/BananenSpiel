@@ -355,3 +355,52 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 .room-game { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
 .room-game small { opacity: .7; margin-left: 6px; }
 .icon-btn.live { box-shadow: inset 0 0 0 2px #46ff7a; }
+
+/* Tutorial */
+.tut {
+  position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 30;
+  width: min(520px, calc(100vw - 32px)); padding: 12px 16px 14px; border-radius: 16px;
+  background: linear-gradient(180deg, #fff6c8, #ffe27a); color: #2a2000;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 0 0 2px rgba(160,120,0,.35);
+  display: flex; flex-direction: column; gap: 4px; animation: tutIn .35s ease-out;
+  pointer-events: auto;
+}
+.tut b { font-size: 16px; }
+.tut span { font-size: 13.5px; line-height: 1.4; }
+.tut-head { display: flex; justify-content: space-between; align-items: center; }
+.tut-head small { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+.tut-skip { background: none; border: 0; color: #6b5300; font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 2px; }
+.tut-bar { display: block; height: 8px; border-radius: 8px; background: rgba(0,0,0,.12); overflow: hidden; margin-top: 4px; }
+.tut-bar em { display: block; height: 100%; background: linear-gradient(90deg, #3fae4b, #6be27a); transition: width .3s; }
+@keyframes tutIn { from { opacity: 0; transform: translate(-50%, -10px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@media (max-width: 700px) { .tut { top: 104px; padding: 10px 12px; } .tut b { font-size: 14px; } .tut span { font-size: 12.5px; } }
+
+/* Aufgaben */
+.goal-tracker {
+  position: fixed; top: 104px; right: 12px; z-index: 8; display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+  width: 250px; padding: 9px 12px; border-radius: 12px; border: 0; text-align: left; cursor: pointer;
+  background: rgba(20, 22, 28, 0.82); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); backdrop-filter: blur(6px);
+}
+.goal-tracker > svg { position: absolute; right: 10px; top: 10px; color: #ffd21f; }
+.goal-tracker span { display: flex; flex-direction: column; gap: 1px; padding-right: 18px; }
+.goal-tracker small { font-size: 10.5px; color: #ffd21f; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.goal-tracker b { font-size: 13.5px; }
+.goal-tracker em { font-style: normal; font-size: 12px; opacity: .8; }
+.goal-bar { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.14); overflow: hidden; }
+.goal-bar s { display: block; height: 100%; background: linear-gradient(90deg, #ffb000, #ffd21f); text-decoration: none; transition: width .3s; }
+.goal-list { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; padding-right: 4px; }
+.goal { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
+.goal.done { opacity: .6; }
+.goal-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255,210,31,.15); color: #ffd21f; font-weight: 800; }
+.goal.done .goal-icon { background: rgba(63,174,75,.25); color: #6be27a; }
+.goal-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.goal-text small { opacity: .75; font-size: 12px; }
+.goal-reward { text-align: right; font-weight: 700; color: #7dff9a; font-size: 13px; display: flex; flex-direction: column; }
+.goal-reward small { color: rgba(255,255,255,.6); font-weight: 500; font-size: 11px; }
+@media (max-width: 700px) { .goal-tracker { top: 118px; width: 190px; } .goal-tracker em { display: none; } }
+.rank { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.rank-row { display: grid; grid-template-columns: 30px 1fr auto 56px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.05); font-size: 13px; }
+.rank-row span:nth-child(3), .rank-row span:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+.rank-head { background: none; font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
+.rank-row.me { box-shadow: inset 0 0 0 1.5px #ffd21f; }
+.rank-row.away { opacity: .55; }

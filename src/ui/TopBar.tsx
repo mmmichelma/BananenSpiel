@@ -1,10 +1,12 @@
 import type { Engine } from '../engine';
 import { TOTAL, PHASES } from '../sim/defs';
 import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
-import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap } from './Icons';
+import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy } from './Icons';
+import { GOALS } from '../sim/defs';
 
-export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void }) {
+export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void }) {
   const sim = engine.sim;
+  const goalsDone = GOALS.filter((_, i) => ((sim.stats.goals ?? 0) & (1 << i)) !== 0).length;
   const r = sim.rates();
   const progress = sim.stats.sold / TOTAL;
   return (
@@ -44,6 +46,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom 
             {engine.net.friends.filter((f) => f.status === 'incoming').length > 0 && <em className="badge">{engine.net.friends.filter((f) => f.status === 'incoming').length}</em>}
           </button>
         )}
+        <button className="icon-btn" onClick={onGoals} title="Aufgaben"><IconTrophy /><span className="hide-sm">{goalsDone}/{GOALS.length}</span></button>
         <button className="icon-btn" onClick={onStats} title="Statistik"><IconChart /><span className="hide-sm">Statistik</span></button>
         <button className="icon-btn" onClick={onSettings} title="Einstellungen"><IconGear /></button>
         <button className="icon-btn" onClick={onMenu} title="Menü"><IconMenu /><span className="hide-sm">Menü</span></button>

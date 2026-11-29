@@ -4,6 +4,33 @@
 import { useState } from 'react';
 import type { Engine } from '../engine';
 import { Modal } from './Modals';
+import { fmtInt, formatMoney } from './format';
+
+// Rangliste: von Hand verkaufte Bananen, verdientes Geld und gebaute Teile pro Spieler
+export function ranking(engine: Engine) {
+  const names = new Map(engine.players.map((p) => [p.id, p.name]));
+  return Object.entries(engine.sim.manuals)
+    .filter(([id, m]) => id !== 'me' && ((m.sold ?? 0) > 0 || (m.built ?? 0) > 0 || names.has(id)))
+    .map(([id, m]) => ({ id, name: names.get(id) || 'Spieler (weg)', online: names.has(id), sold: m.sold ?? 0, earned: m.earned ?? 0, built: m.built ?? 0, score: (m.earned ?? 0) + (m.built ?? 0) * 5 }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function Leaderboard({ engine }: { engine: Engine }) {
+  const rows = ranking(engine);
+  if (!rows.length) return null;
+  return (
+    <div className="rank">
+      <h4>Rangliste</h4>
+      <div className="rank-row rank-head"><span>#</span><span>Spieler</span><span>Von Hand</span><span>Gebaut</span></div>
+      {rows.map((r, i) => (
+        <div key={r.id} className={'rank-row' + (r.id === engine.pid ? ' me' : '') + (r.online ? '' : ' away')}>
+          <span>{i === 0 ? '👑' : i + 1}</span><span>{r.name}</span><span>{fmtInt(r.sold)} · {formatMoney(r.earned)}</span><span>{fmtInt(r.built)}</span>
+        </div>
+      ))}
+      <p className="note">Punkte = von Hand verdientes Geld + 5 je gebautem Teil. Die Fabrik gehört allen zusammen.</p>
+    </div>
+  );
+}
 
 export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const [name, setName] = useState(engine.roomMe?.name || '');
@@ -39,6 +66,7 @@ export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => 
               ? <>Deine Fabrik ist <b>offen</b>. Freunde sehen sie unter „Offene Fabriken“, wenn sie diese Seite öffnen.</>
               : <>Du spielst in der Fabrik von <b>{engine.worldOwnerName}</b>.</>}</p>
             <p className="note">Mitspieler: {engine.players.map((p) => p.name).join(', ') || '–'}</p>
+            <Leaderboard engine={engine} />
             <button className="btn danger wide-btn" disabled={busy} onClick={() => act(() => engine.leaveRoom())}>
               {engine.mode === 'host' ? 'Fabrik schließen (allein weiterspielen)' : 'Verlassen – zurück in meine Fabrik'}
             </button>

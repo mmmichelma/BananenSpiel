@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sim, generatePile, tileIndex } from '../src/sim/sim';
-import { TOTAL, MAP_W, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ } from '../src/sim/defs';
+import { TOTAL, MAP_W, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
 
 function run(sim: Sim, seconds: number, check = true) {
   for (let i = 0; i < seconds * SIM_HZ; i++) {
@@ -146,6 +146,7 @@ describe('Fabrik', () => {
     const sim = Sim.newGame();
     sim.money = 10000;
     buildLine(sim);
+    sim.stats.goals = (1 << GOALS.length) - 1; // Aufgaben-Belohnungen hier ausblenden
     const m0 = sim.money;
     run(sim, 40);
     expect(sim.stats.factorySold).toBeGreaterThan(15);
@@ -199,8 +200,8 @@ describe('Fabrik', () => {
 
   it('Upgrade-Formeln und Qualitätsbonus', () => {
     const def = BUILDINGS.peeler;
-    expect(machineSpeed(def, 1)).toBe(2);
-    expect(machineSpeed(def, 3)).toBeCloseTo(4.5);
+    expect(machineSpeed(def, 1)).toBe(3);
+    expect(machineSpeed(def, 3)).toBeCloseTo(6.75);
     expect(qualityMult(3)).toBeCloseTo(1.3);
     expect(upgradeCost(def, 1)).toBeCloseTo(180);
     const sim = Sim.newGame();
@@ -210,6 +211,7 @@ describe('Fabrik', () => {
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(line.peeler.level).toBe(3);
     expect(line.peeler.invested).toBeCloseTo(100 + 180 + 324);
+    sim.stats.goals = (1 << GOALS.length) - 1; // Aufgaben-Belohnungen hier ausblenden
     const m0 = sim.money;
     run(sim, 30);
     expect(sim.stats.factorySold).toBeGreaterThan(5);
@@ -301,5 +303,24 @@ describe('Demo-Linie', () => {
     for (let i = 0; i < 20 * 90; i++) sim.step();
     expect(sim.stats.sold).toBeGreaterThan(0);
     expect(sim.audit().total).toBe(TOTAL);
+  });
+});
+
+describe('Aufgaben', () => {
+  it('werden erkannt, einmal belohnt und gespeichert', () => {
+    const sim = Sim.newGame();
+    const base = sim.buildingList().find((b) => b.type === 'base')!;
+    sim.manualTake(-1);
+    for (let k = 0; k < 3; k++) sim.manualPeel(k);
+    sim.manualSellAll('me', base.id);
+    const before = sim.money;
+    for (let i = 0; i < SIM_HZ * 2; i++) sim.step();
+    expect(sim.goalEvents).toContain(0);
+    expect(sim.money).toBe(before + GOALS[0].reward);
+    const again = sim.money;
+    for (let i = 0; i < SIM_HZ * 2; i++) sim.step();
+    expect(sim.money).toBe(again); // nicht doppelt
+    const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+    expect(copy.stats.goals).toBe(sim.stats.goals);
   });
 });

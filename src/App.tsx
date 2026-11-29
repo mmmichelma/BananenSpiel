@@ -13,6 +13,7 @@ import { StartScreen, FriendsModal, PlayersBar, ChatBox } from './ui/OnlineUI';
 import { SettingsModal } from './ui/Settings';
 import { TouchControls } from './ui/Touch';
 import { RoomModal } from './ui/RoomUI';
+import { GoalsModal, GoalTracker } from './ui/Goals';
 
 export const SOLO = import.meta.env.VITE_SOLO === '1';
 const engine = new Engine();
@@ -21,7 +22,7 @@ const engine = new Engine();
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room'>('none');
+  const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room' | 'goals'>('none');
   const [needLogin, setNeedLogin] = useState(false);
   const [endSeen, setEndSeen] = useState(false);
   const [hideHint, setHideHint] = useState<string | null>(null);
@@ -75,11 +76,20 @@ export default function App() {
       )}
       {ready && (
         <>
-          <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} />
+          <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} onGoals={() => setModal('goals')} />
+          <GoalTracker engine={engine} onOpen={() => setModal('goals')} />
           <TouchControls engine={engine} />
           <PlayersBar engine={engine} />
           <ChatBox engine={engine} />
-          {hint && hint !== hideHint && (
+          {engine.tut && (
+            <div className="tut" key={engine.tut.i}>
+              <div className="tut-head"><small>Tutorial · Schritt {engine.tut.i + 1} von {engine.tut.n}</small><button className="tut-skip" onClick={() => engine.skipTutorial()}>Überspringen</button></div>
+              <b>{engine.tut.title}</b>
+              <span>{engine.tut.text}</span>
+              {engine.tut.progress !== null && <i className="tut-bar"><em style={{ width: `${Math.round(engine.tut.progress * 100)}%` }} /></i>}
+            </div>
+          )}
+          {!engine.tut && hint && hint !== hideHint && (
             <div className="hint">
               <span>{hint}</span>
               <button className="x" onClick={() => setHideHint(hint)}><IconClose size={14} /></button>
@@ -104,6 +114,7 @@ export default function App() {
           {modal === 'stats' && <StatsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'menu' && <MenuModal engine={engine} onClose={() => setModal('none')} onSettings={() => setModal('settings')} onLogout={() => { setModal('none'); setReady(false); engine.logout().then(() => setNeedLogin(true)); }} />}
           {modal === 'friends' && <FriendsModal engine={engine} onClose={() => setModal('none')} />}
+          {modal === 'goals' && <GoalsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'room' && <RoomModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'settings' && <SettingsModal engine={engine} onClose={() => setModal('none')} />}
           {sim.finished && !endSeen && <EndScreen engine={engine} onClose={() => setEndSeen(true)} />}

@@ -30,3 +30,4 @@ export const IconGear = S(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.
 export const IconWalk = S(<><circle cx="13" cy="4" r="2" /><path d="M10 21l2-6 3 3v3M8 12l3-4 4 2 3 3M11 8l-1 7" /></>);
 export const IconMap = S(<><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></>);
 export const IconUsers = S(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14.6c2.6.2 4.5 2 5 4.9" /></>);
+export const IconTrophy = S(<><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6" /></>);

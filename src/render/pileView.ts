@@ -50,7 +50,7 @@ export class PileView {
   private normalsDirty = false;
   private normalsTimer = 0;
   // Wenig Polygone: davon gibt es tausende auf dem Berg
-  private bananaGeo = bananaGeometry({ len: 0.95, radius: 0.12, bend: 0.24, seg: 10, radial: 8, green: 0.3 });
+  private bananaGeo = bananaGeometry({ len: 0.95, radius: 0.12, bend: 0.24, seg: 8, radial: 7, green: 0.3 });
   private bunchGeo = bananaBunchGeometry(3, { len: 0.85, radius: 0.11, bend: 0.22, seg: 8, radial: 7, green: 0.35 });
   private bananaMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.55 });
   lodDistance = 95;
@@ -140,7 +140,7 @@ export class PileView {
           m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CHUNK * CHUNK * MAX_PER_TILE * 3), 3);
           m.castShadow = true;
           m.receiveShadow = true;
-          m.frustumCulled = false;
+          m.frustumCulled = true; // nur Chunks im Blickfeld zeichnen
           m.count = 0;
           return m;
         };
@@ -151,7 +151,7 @@ export class PileView {
         extra.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CHUNK * CHUNK * EXTRA_PER_TILE * 3), 3);
         extra.castShadow = false;
         extra.receiveShadow = true;
-        extra.frustumCulled = false;
+        extra.frustumCulled = true;
         extra.count = 0;
         this.group.add(bunch, extra);
         const c: Chunk = { cx, cy, mesh, bunch, extra, dirty: true, center: new THREE.Vector3((cx + 0.5) * CHUNK, 4, (cy + 0.5) * CHUNK) };
@@ -268,6 +268,7 @@ export class PileView {
     for (const mm of [c.mesh, c.bunch, c.extra]) {
       mm.instanceMatrix.needsUpdate = true;
       if (mm.instanceColor) mm.instanceColor.needsUpdate = true;
+      mm.computeBoundingSphere(); // Hülle über alle Bananen des Chunks (für das Wegschneiden)
     }
   }
 
@@ -313,7 +314,7 @@ export class PileView {
       if (vis && !c.mesh.visible && c.dirty) this.rebuildChunk(c);
       c.mesh.visible = vis;
       c.bunch.visible = vis;
-      c.extra.visible = vis && dist < Math.min(20, this.lodDistance * 0.22);
+      c.extra.visible = vis && dist < Math.min(18, this.lodDistance * 0.18);
     }
   }
 

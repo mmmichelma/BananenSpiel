@@ -31,7 +31,7 @@ function tube(t0: number, t1: number, a0: number, a1: number, rScale: number, se
   }
   for (let i = 0; i < segT; i++) for (let j = 0; j < segA; j++) {
     const a = i * (segA + 1) + j, b = a + 1, c = a + segA + 1, d = c + 1;
-    idx.push(a, b, c, b, d, c);
+    idx.push(a, c, b, b, c, d); // Vorderseite zeigt nach außen
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

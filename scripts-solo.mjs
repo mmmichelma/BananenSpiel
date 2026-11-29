@@ -10,6 +10,7 @@ const style = css ? fs.readFileSync(path.join(dir, css[1]), 'utf8') : '';
 const font = style.match(/@import url\([^)]*\);?/);
 const out = [
   '<title>Banana Mountain</title>',
+  '<meta charset="utf-8">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
   '<meta name="theme-color" content="#1b1f27">',
   '<link rel="preconnect" href="https://fonts.googleapis.com">',

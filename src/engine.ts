@@ -4,11 +4,12 @@
 import { ls } from './storage/local';
 import { startMusic, setVolumes, setFactoryActivity } from './ui/music';
 import { sfx } from './ui/sound';
+import { tutorialStep, tutorialView, tutorialTarget, alreadyExperienced, TutView, TUTORIAL_STEPS } from './tutorial';
 import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells } from './sim/sim';
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, whoAmI, joinRoom, newCode, setNick } from './net/room';
-import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES } from './sim/defs';
+import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
@@ -35,12 +36,12 @@ export interface Settings {
   // Steuerung
   sensitivity: number; invertY: boolean; runToggle: boolean; camFollow: boolean; autoQuality: boolean;
   // Spiel
-  hints: boolean; startView: 'walk' | 'build';
+  hints: boolean; startView: 'walk' | 'build'; dayNight: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 2, showFps: false, shadows: 'auto', ao: 'auto', resScale: 1, lodScale: 1, fpsLimit: 0, effects: true, fov: 42,
   master: 0.8, music: 0.5, sfx: 0.8, musicOn: true, sensitivity: 1, invertY: false, runToggle: false, camFollow: true, autoQuality: true,
-  hints: true, startView: 'walk',
+  hints: true, startView: 'walk', dayNight: true,
 };
 export type View = 'walk' | 'build';
 
@@ -72,6 +73,11 @@ export class Engine {
   private activityTimer = 0;
   lastSaved = 0;
   loaded = false;
+
+  // ---------------------------------------------------------------- Tutorial
+  tutStep = -1;              // -1 = aus / fertig
+  tut: TutView | null = null;
+  private tutInit = false;
 
   // ---------------------------------------------------------------- Online
   mode: Mode = 'offline';
@@ -220,6 +226,69 @@ export class Engine {
     this.toast(`Verbinde mit der Fabrik von ${name} …`);
     this.emit();
   }
+
+  // ================================================================ Geräusche in der Nähe
+  private nextClank = 0;
+  private ambientSound() {
+    const r = this.r;
+    if (!r) return;
+    // Zuhörer: die Figur (Laufen) oder der Kamera-Mittelpunkt (Bauen)
+    const lx = this.view === 'walk' ? this.player.x : r.cam.tx;
+    const lz = this.view === 'walk' ? this.player.z : r.cam.tz;
+    const range = this.view === 'walk' ? 6 : Math.max(6, r.cam.dist * 0.25);
+    let n = 0, prox = 0, best: { d: number; kind: string; dx: number } | null = null;
+    for (const e of this.sim.ents.values()) {
+      if (e.kind !== 'building' || e.status !== 'working') continue;
+      n++;
+      const dx = e.x + e.w / 2 - lx, dz = e.y + e.h / 2 - lz;
+      const d2 = dx * dx + dz * dz;
+      const w = 1 / (1 + d2 / (range * range));
+      prox += w;
+      if (!best || d2 < best.d) best = { d: d2, kind: BUILDINGS[e.type].category, dx };
+    }
+    setFactoryActivity(Math.min(1, n / 60 + prox * 0.35));
+    const now = performance.now();
+    if (best && now > this.nextClank) {
+      const vol = 1 / (1 + best.d / (range * range));
+      sfx.machine(best.kind, vol, Math.max(-0.8, Math.min(0.8, best.dx / (range * 2))));
+      this.nextClank = now + 450 + Math.random() * 700;
+    }
+  }
+
+  // ================================================================ Tutorial
+  private updateTutorial() {
+    if (!this.loaded) return;
+    // Geschaffte Aufgaben melden
+    if (this.sim.goalEvents.length) {
+      const list = this.sim.goalEvents.splice(0);
+      if (!this.syncing) for (const i of list.slice(-3)) {
+        const g = GOALS[i];
+        this.toast(`🏆 Aufgabe geschafft: ${g.name} – +${formatMoney(g.reward)}`, 'good');
+        sfx.fanfare();
+      }
+    }
+    if (!this.tutInit) {
+      this.tutInit = true;
+      const saved = ls.get('bm-tutorial');
+      this.tutStep = saved === null ? (alreadyExperienced(this) ? -1 : 0) : Number(saved);
+      if (!Number.isFinite(this.tutStep)) this.tutStep = 0;
+    }
+    if (this.tutStep < 0 || this.syncing) { this.tut = null; this.r?.setBeacon(null); return; }
+    const i = tutorialStep(this, this.tutStep);
+    if (i !== this.tutStep) {
+      this.tutStep = i;
+      if (i >= TUTORIAL_STEPS) {
+        this.tutStep = -1;
+        sfx.fanfare();
+        this.toast('Tutorial geschafft! Jetzt gehört die Fabrik dir – schau dir die Aufgaben an (Pokal oben).', 'good');
+      } else sfx.step2();
+      ls.set('bm-tutorial', String(this.tutStep));
+    }
+    this.tut = this.tutStep >= 0 ? tutorialView(this, this.tutStep) : null;
+    this.r?.setBeacon(this.tutStep >= 0 ? tutorialTarget(this, this.tutStep) : null);
+  }
+  skipTutorial() { this.tutStep = -1; ls.set('bm-tutorial', '-1'); this.tut = null; this.r?.setBeacon(null); this.emit(); }
+  restartTutorial() { this.tutStep = 0; ls.set('bm-tutorial', '0'); this.tutInit = true; this.updateTutorial(); this.emit(); }
 
   // ================================================================ Browser-Mehrspieler
   async initRoom() {
@@ -571,11 +640,9 @@ export class Engine {
       this.checkStation();
     }
     this.activityTimer += dt;
-    if (this.activityTimer > 1) {
+    if (this.activityTimer > 0.5) {
       this.activityTimer = 0;
-      let n = 0;
-      for (const e of this.sim.ents.values()) if (e.kind === 'building' && e.status === 'working') n++;
-      setFactoryActivity(n / 30);
+      this.ambientSound();
     }
     if (this.r && this.mode !== 'offline') {
       const now = performance.now();
@@ -593,7 +660,7 @@ export class Engine {
       this.autoTune();
     }
     this.uiTimer += dt;
-    if (this.uiTimer > 0.2) { this.uiTimer = 0; this.emit(); }
+    if (this.uiTimer > 0.2) { this.uiTimer = 0; this.updateTutorial(); this.emit(); }
     this.saveTimer += dt;
     if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
   };
@@ -740,6 +807,7 @@ export class Engine {
     if (this.r) {
       this.r.setTuning({ resScale: s.resScale, lodScale: s.lodScale, shadows: s.shadows, effects: s.effects, ao: s.ao }, s.fov);
       this.r.setQuality(QUALITIES[s.quality]);
+      this.r.dayNight = s.dayNight;
     }
     setVolumes({ master: s.master, music: s.music, sfx: s.sfx, musicOn: s.musicOn });
     this.running = s.runToggle;

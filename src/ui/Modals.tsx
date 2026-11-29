@@ -95,6 +95,7 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
           : <div className="confirm"><span>Wirklich? Die aktuelle Fabrik wird gelöscht.</span><button className="btn danger" onClick={() => { engine.newGame(); onClose(); }}>Ja, neu starten</button><button className="btn ghost" onClick={() => setConfirm(false)}>Abbrechen</button></div>}
       </div>
       <button className="btn ghost wide-btn" onClick={() => { onClose(); onSettings(); }}>Einstellungen (Grafik, Audio, Steuerung)</button>
+      <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>
       <p className="note">{engine.mode === 'guest' ? 'Der Besitzer der Fabrik speichert automatisch.' : engine.mode === 'host' ? 'Online gespeichert' : 'Automatisch gespeichert'} {engine.mode !== 'guest' ? (engine.lastSaved ? ` um ${new Date(engine.lastSaved).toLocaleTimeString('de-DE')}` : ' –') : ''}. Wenn das Spiel geschlossen ist, steht die Fabrik still.</p>
     </Modal>
   );

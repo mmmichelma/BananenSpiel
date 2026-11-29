@@ -171,6 +171,9 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
 // ---------------------------------------------------------------- Mitspieler & Chat
 export function PlayersBar({ engine }: { engine: Engine }) {
   if (engine.mode === 'offline') return null;
+  // Wer führt? (meiste Punkte: von Hand verdient + 5 je gebautem Teil)
+  let leader = '', best = 0;
+  for (const p of engine.players) { const m = engine.sim.getManual(p.id); const sc = (m.earned ?? 0) + (m.built ?? 0) * 5; if (sc > best) { best = sc; leader = p.id; } }
   const color = (id: string) => {
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
@@ -183,7 +186,7 @@ export function PlayersBar({ engine }: { engine: Engine }) {
       </span>
       {engine.players.map((p) => (
         <span key={p.id} className="pl" style={{ borderColor: color(p.id) }} title={p.name}>
-          <i style={{ background: color(p.id) }}>{p.name.slice(0, 1).toUpperCase()}</i>{p.name}{p.id === engine.worldOwner ? ' ★' : ''}
+          <i style={{ background: color(p.id) }}>{p.name.slice(0, 1).toUpperCase()}</i>{p.name}{p.id === engine.worldOwner ? ' ★' : ''}{p.id === leader && engine.players.length > 1 ? ' 👑' : ''}
         </span>
       ))}
     </div>

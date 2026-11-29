@@ -8,7 +8,7 @@ import { PileView } from './pileView';
 import { BeltView } from './beltView';
 import { Effects } from './effects';
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
-import { floorTexture, wallTexture, hazardTexture, canvasTexture } from './assets';
+import { floorTexture, wallTexture, hazardTexture, canvasTexture, bananaGeometry } from './assets';
 import { Character, nameSprite } from './character';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -104,13 +104,17 @@ export class GameRenderer {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.45;
     pmrem.dispose();
-    this.scene.add(new THREE.HemisphereLight('#e6eef8', '#4a4036', 0.7));
+    this.hemi = new THREE.HemisphereLight('#e6eef8', '#4a4036', 0.7);
+    this.scene.add(this.hemi);
+    // Hallenlampen: warmes Licht, das nachts angeht
+    this.lampLight = new THREE.HemisphereLight('#ffd9a0', '#3a2c18', 0);
+    this.scene.add(this.lampLight);
     this.sun = new THREE.DirectionalLight('#fff4e0', 2.4);
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun, this.sun.target);
-    const fill = new THREE.DirectionalLight('#9fc4ff', 0.5);
+    const fill = this.fill = new THREE.DirectionalLight('#9fc4ff', 0.5);
     fill.position.set(60, 40, 200);
     this.scene.add(fill);
 
@@ -219,6 +223,86 @@ export class GameRenderer {
     }));
     sign.position.set(MAP_W / 2, 6.5, 0.05);
     this.scene.add(sign);
+    // Hängelampen an den Kranbahnen (leuchten nachts)
+    const lampGeo = new THREE.CylinderGeometry(0.9, 1.4, 0.5, 16, 1, true);
+    const lamps = new THREE.InstancedMesh(lampGeo, new THREE.MeshStandardMaterial({ color: '#30353d', roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }), 32);
+    const bulbs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.85, 16).rotateX(Math.PI / 2), this.bulbMat, 32);
+    let li = 0;
+    for (let x = 8; x < MAP_W; x += 16) for (const z of [MAP_H * 0.22, MAP_H * 0.78]) {
+      m4.makeTranslation(x, H + 0.6, z); lamps.setMatrixAt(li, m4);
+      m4.makeTranslation(x, H + 0.36, z); bulbs.setMatrixAt(li, m4); li++;
+    }
+    lamps.count = bulbs.count = li;
+    this.scene.add(lamps, bulbs);
+    // Ein paar Bananen sind vom Berg heruntergekullert
+    this.scatter = this.buildScatter();
+    this.scene.add(this.scatter);
+  }
+
+  // ---------------------------------------------------------------- Tag & Nacht
+  private hemi!: THREE.HemisphereLight;
+  private lampLight!: THREE.HemisphereLight;
+  private fill!: THREE.DirectionalLight;
+  private bulbMat = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 0.2 });
+  dayNight = true;
+  dayPhase = 0.34;          // 0 = Mitternacht, 0.5 = Mittag (Start: Vormittag)
+  private dayCol = { bg: new THREE.Color('#2b3038'), night: new THREE.Color('#0e1220'), sunDay: new THREE.Color('#fff4e0'), sunNight: new THREE.Color('#7f9cff'), dusk: new THREE.Color('#ff9a5a') };
+  private updateDayNight(dt: number) {
+    if (this.dayNight) this.dayPhase = (this.dayPhase + dt / 600) % 1; // 10 Minuten pro Tag
+    const p = this.dayNight ? this.dayPhase : 0.5;
+    const day = THREE.MathUtils.smoothstep(Math.sin((p - 0.25) * Math.PI * 2), -0.25, 0.35); // 0 Nacht … 1 Tag
+    const dusk = Math.max(0, 1 - Math.abs(Math.sin((p - 0.25) * Math.PI * 2)) * 4) * (1 - Math.abs(day - 0.5) * 2 + 0.3);
+    this.sun.intensity = 0.1 + 2.3 * day;
+    this.sun.color.copy(this.dayCol.sunNight).lerp(this.dayCol.sunDay, day).lerp(this.dayCol.dusk, Math.min(0.6, dusk * 0.6));
+    this.hemi.intensity = 0.12 + 0.58 * day;
+    this.fill.intensity = 0.08 + 0.42 * day;
+    this.lampLight.intensity = (1 - day) * 0.42;
+    this.bulbMat.emissiveIntensity = 0.2 + (1 - day) * 3;
+    this.scene.environmentIntensity = 0.12 + 0.33 * day;
+    this.renderer.toneMappingExposure = 0.8 + 0.25 * day;
+    const bg = (this.scene.background as THREE.Color);
+    bg.copy(this.dayCol.night).lerp(this.dayCol.bg, day);
+    (this.scene.fog as THREE.Fog).color.copy(bg);
+  }
+
+  // Herumliegende Bananen rund um den Berg (Deko, verschwinden unter Gebäuden)
+  private scatter!: THREE.InstancedMesh;
+  private scatterPos: { x: number; z: number; m: THREE.Matrix4 }[] = [];
+  private scatterVersion = -1;
+  private buildScatter(): THREE.InstancedMesh {
+    const geo = bananaGeometry({ len: 0.9, radius: 0.11, bend: 0.22, seg: 9, radial: 7, green: 0.3 });
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.55 }), 140);
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < 140; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = PILE_R + 0.4 + Math.pow(rnd(), 3) * 4;
+      const x = PILE_CX + Math.cos(a) * r, z = PILE_CY + Math.sin(a) * r;
+      if (x < 1 || z < 1 || x > MAP_W - 1 || z > MAP_H - 1) continue;
+      e.set((rnd() - 0.5) * 0.3, rnd() * Math.PI * 2, Math.PI / 2 * (rnd() < 0.5 ? 0 : 0.0) + (rnd() - 0.5) * 0.3);
+      q.setFromEuler(e);
+      v.set(x, 0.1, z);
+      const s0 = 0.85 + rnd() * 0.3;
+      sc.set(s0, s0, s0);
+      this.scatterPos.push({ x, z, m: new THREE.Matrix4().compose(v, q, sc) });
+    }
+    mesh.count = 0;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+  private updateScatter() {
+    if (this.scatterVersion === this.sim.structVersion) return;
+    this.scatterVersion = this.sim.structVersion;
+    let n = 0;
+    for (const p of this.scatterPos) {
+      const tx = Math.floor(p.x), tz = Math.floor(p.z);
+      if (this.sim.entAt(tx, tz) || this.sim.pile[tz * MAP_W + tx]) continue;
+      this.scatter.setMatrixAt(n++, p.m);
+    }
+    this.scatter.count = n;
+    this.scatter.instanceMatrix.needsUpdate = true;
   }
 
   setSim(sim: Sim) {
@@ -556,6 +640,9 @@ export class GameRenderer {
     this.syncBuildings();
     this.pile.sync();
     this.pile.update(dt, this.camera.position);
+    this.updateBeacon();
+    this.updateDayNight(dt);
+    this.updateScatter();
     this.belts.update(this.sim, this.time, alpha, this.viewRect);
 
     // Gebäude animieren (nur sichtbare), Detailstufe nach Entfernung
@@ -601,10 +688,12 @@ export class GameRenderer {
         if (!v || !v.model.group.visible) continue;
         flyBudget--;
         this.fx.fly(this.pile.tileTop(ev.tile), v.center.clone().setY(1.2), 0.5, 1.5);
+        if (this.tuning.effects && Math.random() < 0.12) this.rollFrom(ev.tile);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined && ev.pid !== undefined && ev.pid !== this.myPid) {
         const cur = this.cursorViews.get(ev.pid);
         if (cur) this.fx.fly(this.pile.tileTop(ev.tile), cur.position.clone().setY(1.5), 0.5, 1.5);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined && this.cam.follow) {
+        if (this.tuning.effects && Math.random() < 0.6) this.rollFrom(ev.tile);
         // Im Laufen-Modus fliegt die Banane in die Hand der Figur
         this.fx.fly(this.pile.tileTop(ev.tile), this.player.root.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0.4, 0.8);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined) {
@@ -639,6 +728,54 @@ export class GameRenderer {
 
   // Mitspieler: als laufende Figur (Laufen-Modus) oder als farbiger Ring (Bau-Ansicht)
   private remote = new Map<string, { g: THREE.Group; ring: THREE.Mesh; ch: Character; label: THREE.Sprite; last: THREE.Vector3; speed: number }>();
+  // Eine Banane kullert vom Berg herunter (hangabwärts)
+  private rollFrom(tile: number) {
+    const x = (tile % MAP_W) + 0.5, z = Math.floor(tile / MAP_W) + 0.5;
+    let dx = x - PILE_CX, dz = z - PILE_CY;
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    const side = (Math.random() - 0.5) * 0.8;
+    this.fx.roll(new THREE.Vector3(x, this.groundHeight(x, z) + 0.3, z), new THREE.Vector3(dx - dz * side, 0, dz + dx * side).multiplyScalar(2 + Math.random() * 1.5), (px, pz) => this.groundHeight(px, pz));
+  }
+
+  // Gelber Hinweis-Pfeil (Tutorial) über einem Ziel
+  private beacon: THREE.Group | null = null;
+  private beaconTarget: { x: number; z: number } | null = null;
+  setBeacon(t: { x: number; z: number } | null) {
+    this.beaconTarget = t;
+    if (!t) { if (this.beacon) this.beacon.visible = false; return; }
+    if (!this.beacon) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: '#ffd21f', emissive: '#ffb000', emissiveIntensity: 0.9, roughness: 0.4 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.75, 24), mat);
+      cone.rotation.x = Math.PI;
+      cone.position.y = 0.38;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.7, 16), mat);
+      shaft.position.y = 1.05;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 10, 48), new THREE.MeshBasicMaterial({ color: '#ffd21f', transparent: true, opacity: 0.85 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.name = 'ring';
+      g.add(cone, shaft, ring);
+      g.traverse((o) => { o.castShadow = false; });
+      this.beacon = g;
+      this.scene.add(g);
+    }
+    this.beacon.visible = true;
+  }
+  private updateBeacon() {
+    const b = this.beacon, t = this.beaconTarget;
+    if (!b || !t || !b.visible) return;
+    const h = this.groundHeight(t.x, t.z);
+    const bob = Math.abs(Math.sin(this.time * 3)) * 0.5;
+    b.position.set(t.x, h + 1.4 + bob, t.z);
+    b.rotation.y = this.time * 1.5;
+    const ring = b.getObjectByName('ring')!;
+    ring.position.y = -1.3 - bob;
+    const sc = 1 + (this.time * 0.8 % 1) * 0.6;
+    ring.scale.setScalar(sc);
+    ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - (this.time * 0.8 % 1));
+  }
+
   setCursors(list: Map<string, { name: string; x: number; z: number; y?: number; yaw?: number; walk?: boolean; hold?: boolean }>) {
     for (const [id, r] of this.remote) {
       if (!list.has(id)) { this.scene.remove(r.g); this.remote.delete(id); this.cursorViews.delete(id); }

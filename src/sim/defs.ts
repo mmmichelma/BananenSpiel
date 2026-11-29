@@ -69,11 +69,11 @@ const B: BuildingDef[] = [
   { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 100000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
   { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1000000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
   // ---------------------------------------------------------------- Produktion
-  { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 100, w: 2, h: 2, speed: 2, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
-  { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 250, w: 2, h: 2, speed: 2, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
-  { id: 'oven', name: 'Backofen', category: 'machine', price: 500, w: 2, h: 2, speed: 1, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
-  { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 2, h: 2, speed: 1, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
-  { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 2, h: 2, speed: 1, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
+  { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 100, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
+  { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 250, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
+  { id: 'oven', name: 'Backofen', category: 'machine', price: 500, w: 2, h: 2, speed: 2, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
+  { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 2, h: 2, speed: 2, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
+  { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 2, h: 2, speed: 2, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
   { id: 'glaze', name: 'Glasiermaschine', category: 'machine', price: 10000, w: 2, h: 2, speed: 2, inStage: 5, upgradable: true, desc: 'Schokoliert → Glasiert' },
   { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 25000, w: 2, h: 2, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
   { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 75000, w: 2, h: 2, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
@@ -166,4 +166,32 @@ export const PHASES = [
   'Phase 4 – Industrielle Fabrik',
   'Phase 5 – Megafabrik',
   'Phase 6 – Geschafft!',
+];
+
+// ---------------------------------------------------------------- Aufgaben & Erfolge
+// Werden automatisch in der Simulation geprüft (jede Sekunde) und belohnt – auf allen Geräten gleich.
+export type GoalMetric = 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades';
+export interface GoalDef { name: string; desc: string; metric: GoalMetric; target: number; reward: number }
+export const GOALS: GoalDef[] = [
+  { name: 'Erster Verkauf', desc: 'Verkaufe deine erste Banane.', metric: 'sold', target: 1, reward: 5 },
+  { name: 'Schälprofi', desc: 'Verkaufe 25 von Hand geschälte Bananen.', metric: 'peeled', target: 25, reward: 25 },
+  { name: 'Helfende Hand', desc: 'Baue deine erste Sammelmaschine.', metric: 'collectors', target: 1, reward: 20 },
+  { name: 'Die Fabrik läuft', desc: 'Lass die Fabrik eine Banane verkaufen.', metric: 'factorySold', target: 1, reward: 30 },
+  { name: 'Maschinenbauer', desc: 'Baue deine erste Produktionsmaschine.', metric: 'machines', target: 1, reward: 60 },
+  { name: 'Bandwurm', desc: 'Verlege 25 Förderbänder.', metric: 'belts', target: 25, reward: 60 },
+  { name: 'Tausendsassa', desc: 'Verkaufe 1.000 Bananen.', metric: 'sold', target: 1000, reward: 250 },
+  { name: 'Aus dem Ofen', desc: 'Verkaufe eine gebackene Banane.', metric: 'bestStage', target: 3, reward: 400 },
+  { name: 'Verkehrsplaner', desc: 'Baue einen Teiler, Verbinder, Filter oder eine Kreuzung.', metric: 'logistic', target: 1, reward: 300 },
+  { name: 'Aufgerüstet', desc: 'Rüste Gebäude insgesamt 10-mal auf.', metric: 'upgrades', target: 10, reward: 800 },
+  { name: 'Sammelleidenschaft', desc: 'Besitze 5 Sammelmaschinen.', metric: 'collectors', target: 5, reward: 1500 },
+  { name: 'Geldmaschine', desc: 'Erreiche 100 $ pro Sekunde.', metric: 'income', target: 100, reward: 3000 },
+  { name: 'Schokoladenseite', desc: 'Verkaufe eine schokolierte Banane.', metric: 'bestStage', target: 5, reward: 6000 },
+  { name: 'Zehntausend', desc: 'Verkaufe 10.000 Bananen.', metric: 'sold', target: 10000, reward: 12000 },
+  { name: 'Großbaustelle', desc: 'Besitze 40 Gebäude.', metric: 'buildings', target: 40, reward: 20000 },
+  { name: 'Veredelt', desc: 'Verkaufe eine veredelte Banane.', metric: 'bestStage', target: 7, reward: 40000 },
+  { name: 'Goldesel', desc: 'Erreiche 1.000 $ pro Sekunde.', metric: 'income', target: 1000, reward: 80000 },
+  { name: 'Premium!', desc: 'Verkaufe ein Premium-Bananenprodukt.', metric: 'bestStage', target: 9, reward: 200000 },
+  { name: 'Hunderttausend', desc: 'Verkaufe 100.000 Bananen.', metric: 'sold', target: 100000, reward: 300000 },
+  { name: 'Bergfest', desc: 'Trage den halben Bananenberg ab.', metric: 'mined', target: 500000, reward: 750000 },
+  { name: 'Fast geschafft', desc: 'Verkaufe 900.000 Bananen.', metric: 'sold', target: 900000, reward: 2000000 },
 ];
