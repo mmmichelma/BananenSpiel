@@ -69,3 +69,28 @@ describe('Rangliste', () => {
     expect(sim.getManual('cara').earned).toBe(1);
   });
 });
+
+describe('Geld-Code und Rückgängig', () => {
+  it('Geld per Befehl, Rückgängig erstattet voll und bleibt nach Laden gleich', async () => {
+    const { applyCmd, validCmd } = await import('../src/sim/commands');
+    const { Sim } = await import('../src/sim/sim');
+    const sim = Sim.newGame();
+    expect(validCmd({ k: 'money', amount: 5000 })).toBe(true);
+    expect(validCmd({ k: 'money', amount: -5 })).toBe(false);
+    expect(validCmd({ k: 'money', amount: 1e13 })).toBe(false);
+    applyCmd(sim, 'me', { k: 'money', amount: 5000 });
+    expect(sim.money).toBe(5000);
+    applyCmd(sim, 'me', { k: 'belts', cells: [[75, 92, 0], [76, 92, 0], [77, 92, 0]], tier: 0 });
+    applyCmd(sim, 'ben', { k: 'belts', cells: [[75, 95, 0]], tier: 0 });
+    expect(sim.money).toBe(5000 - 8);
+    // Laden mittendrin: der Rückgängig-Stapel kommt mit
+    const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+    for (const s of [sim, copy]) {
+      expect(applyCmd(s, 'me', { k: 'undo' })).toBe(true);
+      expect(s.money).toBe(5000 - 2);       // nur meine 3 Bänder weg, Bens bleibt
+      expect(s.entAt(76, 92)).toBeUndefined();
+      expect(s.entAt(75, 95)).toBeDefined();
+      expect(applyCmd(s, 'me', { k: 'undo' })).toBe(false);
+    }
+  });
+});

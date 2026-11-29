@@ -11,6 +11,7 @@ const font = style.match(/@import url\([^)]*\);?/);
 const out = [
   '<title>Banana Mountain</title>',
   '<meta charset="utf-8">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
   '<meta name="theme-color" content="#1b1f27">',
   '<link rel="preconnect" href="https://fonts.googleapis.com">',

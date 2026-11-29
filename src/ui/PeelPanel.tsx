@@ -10,14 +10,15 @@ export function PeelPanel({ engine }: { engine: Engine }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<PeelView | null>(null);
   const drag = useRef<{ y: number; id: number } | null>(null);
-  const [open, setOpen] = useState(true);
+  const isTouch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const [open, setOpen] = useState(!isTouch);
   const [tab, setTab] = useState<'peel' | 'shop'>('peel');
   const [pops, setPops] = useState<{ id: number; text: string }[]>([]);
   const sim = engine.sim;
   const m = engine.myManual();
   const hands = engine.myHands();
   // Auf kleinen Bildschirmen weicht der Schälbereich der Bauleiste aus
-  const small = typeof window !== 'undefined' && window.innerWidth < 640;
+  const small = typeof window !== 'undefined' && (window.innerWidth < 640 || window.innerHeight < 500);
   const collapsed = !open || (small && (engine.buildMenuOpen || engine.tool.kind !== 'select' || engine.selection.length > 0 || (engine.view === 'walk' && !engine.myManual().slots.length)));
 
   useEffect(() => {

@@ -1,0 +1,61 @@
+/*
+ * Hilfe: alle Tasten und Gesten auf einen Blick (H oder ? öffnet sie).
+ */
+import type { Engine } from '../engine';
+import { Modal } from './Modals';
+
+const KEYS: [string, string][] = [
+  ['W A S D / Pfeile', 'Laufen (Laufen-Ansicht) · Kamera schieben (Bau-Ansicht)'],
+  ['Shift', 'Rennen (oder gehen, wenn „Immer rennen“ an ist)'],
+  ['Maus ziehen', 'Kamera drehen · Mausrad: zoomen'],
+  ['E', 'Banane nehmen · an der Base: verkaufen'],
+  ['C', 'Einen Schalenstreifen abziehen'],
+  ['Leertaste', 'Springen (Laufen) · Banane nehmen (Bauen)'],
+  ['V', 'Zwischen Laufen und Bau-Ansicht wechseln'],
+  ['B', 'Förderband bauen (ziehen = ganze Strecke)'],
+  ['R', 'Bauteil drehen'],
+  ['X', 'Abriss-Werkzeug (100 % Erstattung)'],
+  ['U', 'Ausgewähltes aufrüsten'],
+  ['Entf', 'Ausgewähltes abreißen'],
+  ['Strg + Z', 'Letzte Bauaktion rückgängig'],
+  ['Strg + C / Strg + V', 'Bereich kopieren / einfügen'],
+  ['Shift + Ziehen', 'Mehrere auswählen'],
+  ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
+  ['F8', 'Demo: Greifarm + Band zur Base bauen'],
+  ['H oder ?', 'Diese Hilfe'],
+];
+const TOUCH: [string, string][] = [
+  ['Joystick links', 'Laufen'],
+  ['Ein Finger ziehen', 'Kamera drehen (Laufen) · Karte schieben (Bauen)'],
+  ['Zwei Finger', 'Zoomen und drehen'],
+  ['Greifen / Verkaufen', 'Banane nehmen bzw. an der Base verkaufen'],
+  ['Schälen', 'Einen Streifen abziehen'],
+  ['Antippen', 'Gebäude auswählen · Bauteil platzieren'],
+  ['Band: Finger ziehen', 'Förderband-Strecke legen'],
+];
+
+export function HelpModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
+  void engine;
+  return (
+    <Modal title="Steuerung" onClose={onClose} wide>
+      <div className="help">
+        <section>
+          <h4>Tastatur & Maus</h4>
+          {KEYS.map(([k, v]) => <div key={k} className="help-row"><kbd>{k}</kbd><span>{v}</span></div>)}
+        </section>
+        <section>
+          <h4>Touch (Tablet & Handy)</h4>
+          {TOUCH.map(([k, v]) => <div key={k} className="help-row"><kbd>{k}</kbd><span>{v}</span></div>)}
+          <h4>So läuft das Spiel</h4>
+          <ol className="help-steps">
+            <li>Banane am Berg nehmen, schälen, an der <b>Bananen-Base</b> verkaufen.</li>
+            <li>Mit dem Geld einen <b>Greifarm</b> an den Bergrand bauen.</li>
+            <li><b>Förderband</b> vom orangen Ausgang zur Base oder zu einem Verkaufsstand ziehen.</li>
+            <li><b>Maschinen</b> dazwischen bauen: jeder Schritt macht die Banane wertvoller.</li>
+            <li>Ziel: alle <b>1.000.000 Bananen</b> verkaufen.</li>
+          </ol>
+        </section>
+      </div>
+    </Modal>
+  );
+}

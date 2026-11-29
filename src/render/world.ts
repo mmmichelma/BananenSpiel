@@ -153,8 +153,9 @@ export class GameRenderer {
 
   private buildHall() {
     const ft = floorTexture();
-    ft.repeat.set(MAP_W / 2, MAP_H / 2);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.85, metalness: 0.05 }));
+    ft.repeat.set(MAP_W / 4, MAP_H / 4);
+    ft.anisotropy = 16;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.78, metalness: 0.05 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(MAP_W / 2, 0, MAP_H / 2);
     floor.receiveShadow = true;
@@ -224,13 +225,13 @@ export class GameRenderer {
     sign.position.set(MAP_W / 2, 6.5, 0.05);
     this.scene.add(sign);
     // Hängelampen an den Kranbahnen (leuchten nachts)
-    const lampGeo = new THREE.CylinderGeometry(0.9, 1.4, 0.5, 16, 1, true);
+    const lampGeo = new THREE.CylinderGeometry(0.45, 0.7, 0.35, 16, 1, true);
     const lamps = new THREE.InstancedMesh(lampGeo, new THREE.MeshStandardMaterial({ color: '#30353d', roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }), 32);
-    const bulbs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.85, 16).rotateX(Math.PI / 2), this.bulbMat, 32);
+    const bulbs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.42, 16).rotateX(Math.PI / 2), this.bulbMat, 32);
     let li = 0;
-    for (let x = 8; x < MAP_W; x += 16) for (const z of [MAP_H * 0.22, MAP_H * 0.78]) {
-      m4.makeTranslation(x, H + 0.6, z); lamps.setMatrixAt(li, m4);
-      m4.makeTranslation(x, H + 0.36, z); bulbs.setMatrixAt(li, m4); li++;
+    for (let x = 8; x < MAP_W; x += 16) for (const z of [1.6, MAP_H - 1.6]) {
+      m4.makeTranslation(x, H + 0.9, z); lamps.setMatrixAt(li, m4);
+      m4.makeTranslation(x, H + 0.74, z); bulbs.setMatrixAt(li, m4); li++;
     }
     lamps.count = bulbs.count = li;
     this.scene.add(lamps, bulbs);

@@ -20,6 +20,8 @@ export type Cmd =
   | { k: 'paste'; bp: Blueprint; x: number; y: number }
   | { k: 'salvage' }
   | { k: 'demo' }
+  | { k: 'money'; amount: number }
+  | { k: 'undo' }
   | { k: 'take'; tile: number }
   | { k: 'peel'; strip: number }
   | { k: 'sellHand'; station: number; peeledOnly?: boolean }
@@ -48,7 +50,8 @@ export function validCmd(c: unknown): c is Cmd {
         && bp.entries.every((e) => e && int(e.dx, 0, 500) && int(e.dy, 0, 500) && int(e.dir, 0, 3)
           && (e.belt ? int(e.tier ?? 0, 0, BELT_TIERS.length - 1) : typeof e.type === 'string' && !!BUILDINGS[e.type] && int(e.level ?? 1, 1, 10)));
     }
-    case 'salvage': case 'demo': return true;
+    case 'salvage': case 'demo': case 'undo': return true;
+    case 'money': return typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount >= 1 && o.amount <= 1e12;
     case 'sellHand': return int(o.station, 1, 1e9) && (o.peeledOnly === undefined || typeof o.peeledOnly === 'boolean');
     case 'take': return int(o.tile, -1, 1e6);
     case 'peel': return int(o.strip, 0, 2);
@@ -63,8 +66,15 @@ export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
   const before = sim.stats.built;
   const countsBelts = c.k === 'belts' || c.k === 'paste' || c.k === 'demo';
   const belts = countsBelts ? countBelts(sim) : 0;
+  const firstId = sim.nextId;
   const ok = applyCmdInner(sim, pid, c);
   if (ok) sim.credit(pid, sim.stats.built - before + (countsBelts ? countBelts(sim) - belts : 0));
+  // Neu gebaute Teile merken, damit man sie rückgängig machen kann
+  if (ok && (c.k === 'place' || c.k === 'belts' || c.k === 'paste')) {
+    const ids: number[] = [];
+    for (const e of sim.ents.values()) if (e.id >= firstId) ids.push(e.id);
+    sim.recordBuild(pid, ids.sort((a, b) => a - b));
+  }
   return ok;
 }
 function countBelts(sim: Sim) { let n = 0; for (const e of sim.ents.values()) if (e.kind === 'belt') n++; return n; }
@@ -83,6 +93,8 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'paste': return sim.paste(c.bp, c.x, c.y);
     case 'salvage': return sim.sellSalvage() > 0;
     case 'demo': return !!sim.buildDemoLine();
+    case 'money': sim.money += Math.floor(c.amount); sim.stats.gifted = (sim.stats.gifted ?? 0) + Math.floor(c.amount); return true;
+    case 'undo': return sim.undo(pid);
     case 'take': return sim.manualTake(c.tile, pid) > 0;
     case 'peel': return sim.manualPeel(c.strip, pid) > 0;
     case 'sellHand': return (c.peeledOnly ? sim.sellPeeledManual(pid, c.station) : sim.manualSellAll(pid, c.station)) > 0;

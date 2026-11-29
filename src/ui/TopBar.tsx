@@ -1,10 +1,10 @@
 import type { Engine } from '../engine';
 import { TOTAL, PHASES } from '../sim/defs';
 import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
-import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy } from './Icons';
+import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy, IconHelp } from './Icons';
 import { GOALS } from '../sim/defs';
 
-export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void }) {
+export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void }) {
   const sim = engine.sim;
   const goalsDone = GOALS.filter((_, i) => ((sim.stats.goals ?? 0) & (1 << i)) !== 0).length;
   const r = sim.rates();
@@ -48,6 +48,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         )}
         <button className="icon-btn" onClick={onGoals} title="Aufgaben"><IconTrophy /><span className="hide-sm">{goalsDone}/{GOALS.length}</span></button>
         <button className="icon-btn" onClick={onStats} title="Statistik"><IconChart /><span className="hide-sm">Statistik</span></button>
+        <button className="icon-btn" onClick={onHelp} title="Steuerung & Hilfe (H)"><IconHelp /></button>
         <button className="icon-btn" onClick={onSettings} title="Einstellungen"><IconGear /></button>
         <button className="icon-btn" onClick={onMenu} title="Menü"><IconMenu /><span className="hide-sm">Menü</span></button>
       </div>

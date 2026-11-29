@@ -429,6 +429,7 @@ export class Engine {
       cmd: (p) => {
         if (!p || p.e !== this.epoch || !validCmd(p.cmd)) return;
         if (!this.players.some((pl) => pl.id === p.pid)) return;
+        if (p.cmd.k === 'money') return; // Geld-Codes nur für den Besitzer der Fabrik
         this.pending.push({ pid: p.pid, cmd: p.cmd });
       },
       sync_req: () => this.serveSync(),
@@ -590,7 +591,7 @@ export class Engine {
     resize();
     // Hochformat (Handy): weiter herauszoomen, damit der ganze Berg zu sehen ist
     const rect0 = canvas.getBoundingClientRect();
-    if (rect0.height > rect0.width) { this.r.cam.dist = 150; this.r.cam.tz = 50; }
+    if (rect0.height > rect0.width && this.view === "build") { this.r.cam.dist = 150; this.r.cam.tz = 50; }
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
     const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window | Document, ev: string, fn: (e: never) => void, opts?: AddEventListenerOptions) => {
@@ -1032,6 +1033,38 @@ export class Engine {
     if (this.mode === 'offline') focus(); else setTimeout(focus, 600);
   }
 
+  // Letzte eigene Bauaktion zurücknehmen (100 % Erstattung)
+  undo() {
+    if (!this.sim.canUndo(this.pid)) { this.toast('Nichts zum Rückgängigmachen.', 'bad'); return; }
+    this.run({ k: 'undo' });
+    sfx.build();
+    this.toast('Rückgängig gemacht – Geld erstattet.', 'good');
+  }
+
+  // Codes (z. B. „GELD 5000“) – nur in der eigenen Fabrik
+  showHelp = false;
+  enterCode(raw: string): { ok: boolean; text: string } {
+    const code = raw.trim().toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/\s+/g, ' ');
+    if (!code) return { ok: false, text: 'Bitte einen Code eingeben.' };
+    if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
+    let amount = 0;
+    const m = code.match(/^(GELD|MONEY|\$)\s*([0-9.,]+)\s*(K|TSD|MIO|M|MRD)?$/);
+    if (m) {
+      const n = Number(m[2].replace(/[.,]/g, ''));
+      const mult = m[3] === 'K' || m[3] === 'TSD' ? 1e3 : m[3] === 'MIO' || m[3] === 'M' ? 1e6 : m[3] === 'MRD' ? 1e9 : 1;
+      amount = n * mult;
+    } else if (code === 'BANANENREGEN') amount = 10_000;
+    else if (code === 'MILLIONAER') amount = 1_000_000;
+    else if (code === 'BANANENKOENIG') amount = 1_000_000_000;
+    if (!amount || !Number.isFinite(amount)) return { ok: false, text: 'Unbekannter Code. Beispiel: GELD 5000' };
+    amount = Math.min(1e12, Math.max(1, Math.floor(amount)));
+    this.run({ k: 'money', amount });
+    sfx.fanfare();
+    const text = `+${formatMoney(amount)} gutgeschrieben!`;
+    this.toast(text, 'good');
+    return { ok: true, text };
+  }
+
   sellSalvage() {
     this.run({ k: 'salvage' });
     this.toast('Bergungskiste wird verkauft.', 'good');
@@ -1413,6 +1446,8 @@ export class Engine {
       return;
     }
     if (!down) return;
+    if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.undo(); return; }
+    if ((k === 'h' || k === 'f1' || k === '?') && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); this.showHelp = !this.showHelp; this.emit(); return; }
     if (k === 'v' && !(e.ctrlKey || e.metaKey)) { this.toggleView(); return; }
     if (k === 'r') this.rotateTool();
     else if (k === 'escape') { this.setTool({ kind: 'select' }); this.select([]); }

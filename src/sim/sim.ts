@@ -106,6 +106,7 @@ export interface Stats {
   goals?: number;      // Bitmaske erledigter Aufgaben
   bestStage?: number;  // höchster verkaufter Zustand
   upgrades?: number;   // Anzahl Aufrüstungen
+  gifted?: number;     // per Code geschenktes Geld
 }
 
 export interface BlueprintEntry {
@@ -405,6 +406,24 @@ export class Sim {
     if (!def) return null;
     const lvl = this.getManual(pid).up[id];
     return lvl < def.costs.length ? def.costs[lvl] : null;
+  }
+
+  // Rückgängig: pro Spieler die IDs der zuletzt gebauten Teile (gehört zum Spielstand)
+  undoStack: Record<string, number[][]> = {};
+  recordBuild(pid: string, ids: number[]) {
+    if (!ids.length) return;
+    const st = (this.undoStack[pid] ||= []);
+    st.push(ids);
+    if (st.length > 30) st.shift();
+  }
+  canUndo(pid: string) { return !!this.undoStack[pid]?.length; }
+  undo(pid: string): boolean {
+    const st = this.undoStack[pid];
+    if (!st || !st.length) return false;
+    const ids = st.pop()!;
+    let n = 0;
+    for (let i = ids.length - 1; i >= 0; i--) if (this.demolish(ids[i])) n++;
+    return n > 0;
   }
 
   // Rangliste: wer hat wie viel gebaut
@@ -1453,7 +1472,7 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats },
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)),
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
   }
@@ -1469,6 +1488,7 @@ export class Sim {
       return out;
     };
     sim.money = d.money;
+    if (d.undo && typeof d.undo === 'object') sim.undoStack = JSON.parse(JSON.stringify(d.undo));
     sim.nextId = d.nextId;
     sim.tick = d.tick;
     sim.finished = d.finished;
@@ -1553,6 +1573,7 @@ export interface SaveData {
   salvage: number[];
   manuals?: Record<string, Manual>;
   manual?: Manual;
+  undo?: Record<string, number[][]>;
   stats: Stats;
   win?: [number[], number[], number[], number];
 }

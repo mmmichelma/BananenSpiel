@@ -70,6 +70,22 @@ export function StatsModal({ engine, onClose }: { engine: Engine; onClose: () =>
   );
 }
 
+function CodeBox({ engine }: { engine: Engine }) {
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <form className="codebox" onSubmit={(e) => { e.preventDefault(); const r = engine.enterCode(code); setMsg(r); if (r.ok) setCode(''); }}>
+      <label>Code eingeben</label>
+      <div>
+        <input value={code} onChange={(e) => { setCode(e.target.value); setMsg(null); }} placeholder="z. B. GELD 5000" maxLength={40} autoCapitalize="characters" spellCheck={false} />
+        <button className="btn small" type="submit">Einlösen</button>
+      </div>
+      {msg && <small className={msg.ok ? 'ok' : 'bad'}>{msg.text}</small>}
+      <small className="note">GELD 5000 · GELD 2 MIO · BANANENREGEN · MILLIONÄR</small>
+    </form>
+  );
+}
+
 export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: Engine; onClose: () => void; onLogout: () => void; onSettings: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState(false);
@@ -96,7 +112,8 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
       </div>
       <button className="btn ghost wide-btn" onClick={() => { onClose(); onSettings(); }}>Einstellungen (Grafik, Audio, Steuerung)</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>
-      <p className="note">{engine.mode === 'guest' ? 'Der Besitzer der Fabrik speichert automatisch.' : engine.mode === 'host' ? 'Online gespeichert' : 'Automatisch gespeichert'} {engine.mode !== 'guest' ? (engine.lastSaved ? ` um ${new Date(engine.lastSaved).toLocaleTimeString('de-DE')}` : ' –') : ''}. Wenn das Spiel geschlossen ist, steht die Fabrik still.</p>
+      <CodeBox engine={engine} />
+      <p className="note">{engine.mode === 'guest' ? 'Der Besitzer der Fabrik speichert automatisch.' : engine.mode === 'host' ? 'Online gespeichert' : 'Automatisch gespeichert'} {engine.mode !== 'guest' && engine.lastSaved ? ` (zuletzt um ${new Date(engine.lastSaved).toLocaleTimeString('de-DE')})` : ''}. Wenn das Spiel geschlossen ist, steht die Fabrik still.</p>
     </Modal>
   );
 }
@@ -143,16 +160,9 @@ export function hintFor(engine: Engine): string | null {
     else if (BUILDINGS[e.type].category === 'collector') collectors++;
     else if (BUILDINGS[e.type].category === 'machine') machines++;
   }
-  const walk = engine.view === 'walk';
-  if (sim.stats.sold === 0 && !slots.length) return walk
-    ? 'Lauf mit WASD zum gelben Bananenberg und drück E (oder klick auf den Berg), um eine Banane zu nehmen. V wechselt zur Bau-Ansicht.'
-    : 'Klicke auf den gelben Bananenberg, um deine erste Banane zu nehmen.';
-  if (sim.stats.sold === 0 && slots.some((s) => s.mask !== 7)) return 'Schäl die Banane: drück 3× C – oder zieh im Schälbereich die Schale nach unten.';
-  if (sim.stats.sold === 0) return engine.stationNear
-    ? 'Du bist an der Base! Drück E oder „Verkaufen“ – das bringt 3 $.'
-    : 'Geschält! Lauf mit der Banane zur Bananen-Base (das Haus mit dem gelben Dach) und verkaufe sie dort.';
-  if (!collectors && sim.money < 50) return `Weiter schälen! Bei 50 $ kannst du deinen ersten Greifarm kaufen. (Tipp: „Werkstatt“ im Schälbereich)`;
-  if (!collectors) return 'Du kannst dir einen Kleinen Greifarm leisten! „Sammeln“ → am Rand des Berges platzieren (gelber Kreis = Arbeitsradius).';
+  // Die ersten Schritte erklärt das Tutorial – hier nur noch Tipps danach
+  if (engine.tut || !collectors) return null;
+  void slots;
   if (!belts) return 'Verbinde den orangen Ausgangspfeil des Greifarms mit Förderbändern (ziehen!) bis zur Verkaufsstation.';
   if (!machines && sim.money >= 100) return 'Baue eine Schälmaschine in die Linie – geschälte Bananen bringen 3 $ statt 1 $. Eingang = grüne Pfeile.';
   if (machines && sim.stats.time < 1200 && sim.money >= 250 && machines < 2) return 'Nächster Schritt: Schneidemaschine hinter die Schälmaschine – 6 $ pro Banane!';

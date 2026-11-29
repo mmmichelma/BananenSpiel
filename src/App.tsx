@@ -14,18 +14,33 @@ import { SettingsModal } from './ui/Settings';
 import { TouchControls } from './ui/Touch';
 import { RoomModal } from './ui/RoomUI';
 import { GoalsModal, GoalTracker } from './ui/Goals';
+import { HelpModal } from './ui/Help';
 
 export const SOLO = import.meta.env.VITE_SOLO === '1';
+// Gerät erkennen: Touch-Bedienung und kleine Bildschirme bekommen eine eigene Anordnung
+function deviceClasses() {
+  const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const compact = window.innerHeight < 600 || window.innerWidth < 1400;
+  const small = window.innerHeight < 600 || window.innerWidth < 1000;
+  const portrait = touch && window.innerHeight > window.innerWidth * 1.15;
+  const c = document.documentElement.classList;
+  c.toggle('touch', touch); c.toggle('compact', compact); c.toggle('portrait', portrait);
+  return { touch, compact, portrait, small };
+}
+deviceClasses();
+window.addEventListener('resize', deviceClasses);
 const engine = new Engine();
 (window as unknown as { __bm: Engine }).__bm = engine;
 
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room' | 'goals'>('none');
+  const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room' | 'goals' | 'help'>('none');
   const [needLogin, setNeedLogin] = useState(false);
   const [endSeen, setEndSeen] = useState(false);
   const [hideHint, setHideHint] = useState<string | null>(null);
+  const [rotateOk, setRotateOk] = useState(false);
+  const dev = deviceClasses();
   useSyncExternalStore(engine.subscribe, engine.getVersion);
 
   useEffect(() => {
@@ -76,8 +91,13 @@ export default function App() {
       )}
       {ready && (
         <>
-          <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} onGoals={() => setModal('goals')} />
-          <GoalTracker engine={engine} onOpen={() => setModal('goals')} />
+          <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} onGoals={() => setModal('goals')} onHelp={() => setModal('help')} />
+          {!dev.small && <GoalTracker engine={engine} onOpen={() => setModal('goals')} />}
+          {dev.portrait && !rotateOk && (
+            <div className="rotate-hint" onClick={() => setRotateOk(true)}>
+              <b>📱↻ Dreh dein Gerät quer</b><span>So siehst du viel mehr von deiner Fabrik. (Antippen zum Schließen)</span>
+            </div>
+          )}
           <TouchControls engine={engine} />
           <PlayersBar engine={engine} />
           <ChatBox engine={engine} />
@@ -114,6 +134,7 @@ export default function App() {
           {modal === 'stats' && <StatsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'menu' && <MenuModal engine={engine} onClose={() => setModal('none')} onSettings={() => setModal('settings')} onLogout={() => { setModal('none'); setReady(false); engine.logout().then(() => setNeedLogin(true)); }} />}
           {modal === 'friends' && <FriendsModal engine={engine} onClose={() => setModal('none')} />}
+          {(modal === 'help' || engine.showHelp) && <HelpModal engine={engine} onClose={() => { setModal('none'); engine.showHelp = false; engine.emit(); }} />}
           {modal === 'goals' && <GoalsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'room' && <RoomModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'settings' && <SettingsModal engine={engine} onClose={() => setModal('none')} />}

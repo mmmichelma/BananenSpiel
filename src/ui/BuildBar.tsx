@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Engine } from '../engine';
 import { BUILDING_LIST, BELT_TIERS, Category, beltThroughput } from '../sim/defs';
 import { formatMoney, fmtNum } from './format';
-import { IconCursor, IconBox, IconTrash, IconRotate } from './Icons';
+import { IconCursor, IconBox, IconTrash, IconRotate, IconUndo } from './Icons';
 import { sfx } from './sound';
 
 type Tab = Category | 'belt';
@@ -76,6 +76,9 @@ export function BuildBar({ engine }: { engine: Engine }) {
         {(t.kind === 'build' || t.kind === 'belt' || t.kind === 'move') && (
           <button className="tool" onClick={() => engine.rotateTool()} title="Drehen (R)"><IconRotate /><span>Drehen</span></button>
         )}
+        <button className="tool" disabled={!engine.sim.canUndo(engine.pid)} onClick={() => engine.undo()} title="Letzte Bauaktion rückgängig (Strg+Z) – volle Erstattung">
+          <IconUndo /><span>Zurück</span>
+        </button>
         <button className={'tool danger' + (t.kind === 'demolish' ? ' active' : '')} onClick={() => { engine.setTool(t.kind === 'demolish' ? { kind: 'select' } : { kind: 'demolish' }); setTab(null); }} title="Abreißen (X) – 100 % Erstattung">
           <IconTrash /><span>Abriss</span>
         </button>
