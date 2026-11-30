@@ -10,6 +10,7 @@ import {
   BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
+  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST,
 } from './defs';
 
 export interface Item {
@@ -74,13 +75,15 @@ export type Ent = Belt | Building;
 export interface ManualBanana { mask: number } // Bit 0..2 = Schalenstreifen abgezogen
 export interface Manual { slots: ManualBanana[]; up: Record<ManualUpgradeId, number>; grabAcc: number; peelAcc: number; sold?: number; earned?: number; built?: number }
 export const LOCAL = 'me';
+// Helfer-Drohne: 0 = fliegt zum Berg, 1 = greift/schält, 2 = fliegt zur Base
+export interface Drone { x: number; z: number; px: number; pz: number; st: number; t: number; load: number; tile: number }
 export function newManual(): Manual {
   return { slots: [], up: { finger: 0, strips: 0, hands: 0, tongs: 0, autosell: 0, autograb: 0, apprentice: 0 }, grabAcc: 0, peelAcc: 0 };
 }
 const EMPTY_MANUAL: Manual = Object.freeze(newManual()) as Manual;
 
 export interface SimEvent {
-  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell';
+  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp';
   tile?: number;
   id?: number;
   value?: number;
@@ -107,6 +110,7 @@ export interface Stats {
   bestStage?: number;  // höchster verkaufter Zustand
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
+  droneSold?: number;  // von Drohnen verkauft
 }
 
 export interface BlueprintEntry {
@@ -406,6 +410,117 @@ export class Sim {
     if (!def) return null;
     const lvl = this.getManual(pid).up[id];
     return lvl < def.costs.length ? def.costs[lvl] : null;
+  }
+
+  // ================================================================ Roboter
+  drones: Drone[] = [];
+  droneUp = { speed: 0, cap: 0 };
+  manager = { owned: false, on: false, acc: 0, done: 0 };
+
+  buyDrone(): boolean {
+    if (this.drones.length >= DRONE_MAX) return false;
+    const cost = droneCost(this.drones.length);
+    const base = this.buildingList().find((b) => b.type === 'base');
+    if (this.money < cost || !base) return false;
+    this.money -= cost;
+    const x = base.x + base.w / 2, z = base.y + base.h / 2;
+    this.drones.push({ x, z, px: x, pz: z, st: 0, t: 0, load: 0, tile: -1 });
+    return true;
+  }
+  droneUpgradeCost(k: 'speed' | 'cap'): number | null {
+    const l = this.droneUp[k];
+    return l < DRONE_UP_COST[k].length ? DRONE_UP_COST[k][l] : null;
+  }
+  upgradeDrones(k: 'speed' | 'cap'): boolean {
+    const c = this.droneUpgradeCost(k);
+    if (c === null || this.money < c) return false;
+    this.money -= c;
+    this.droneUp[k]++;
+    return true;
+  }
+  buyManager(): boolean {
+    if (this.manager.owned || this.money < MANAGER_COST) return false;
+    this.money -= MANAGER_COST;
+    this.manager.owned = true;
+    this.manager.on = true;
+    return true;
+  }
+  setManager(on: boolean): boolean {
+    if (!this.manager.owned) return false;
+    this.manager.on = on;
+    return true;
+  }
+
+  private tickDrones() {
+    if (!this.drones.length) return;
+    const base = this.buildingList().find((b) => b.type === 'base');
+    if (!base) return;
+    const bx = base.x + base.w / 2, bz = base.y + base.h + 0.6; // vor dem Verkaufstresen
+    const speed = DRONE_SPEED[this.droneUp.speed] * DT;
+    const cap = DRONE_CAP[this.droneUp.cap];
+    for (const d of this.drones) {
+      d.px = d.x; d.pz = d.z;
+      if (d.st === 0) {
+        if (d.tile < 0 || !this.pile[d.tile]) {
+          // nächstes Feld am Bergrand nahe der Base
+          d.tile = this.nearestPileTile(Math.floor(bx), Math.floor(base.y - 1), 40);
+          if (d.tile < 0) d.tile = this.outerPileTile();
+          if (d.tile < 0) continue; // Berg leer
+        }
+        const tx = (d.tile % MAP_W) + 0.5, tz = ((d.tile / MAP_W) | 0) + 0.5;
+        if (this.flyTo(d, tx, tz, speed)) { d.st = 1; d.t = 0; }
+      } else if (d.st === 1) {
+        // greifen und dabei schälen: 0,4 s pro Banane
+        d.t += DT;
+        while (d.load < cap && d.t >= 0.4) {
+          d.t -= 0.4;
+          let t = d.tile;
+          if (t < 0 || !this.pile[t]) t = this.nearestPileTile((d.x | 0), (d.z | 0), 4);
+          if (t < 0 || !this.takeFromTile(t)) break;
+          d.tile = t;
+          d.load++;
+          if (this.events.length < 400) this.events.push({ t: 'droneGrab', tile: t });
+        }
+        if (d.load >= cap || (d.t >= 0.4 && d.load > 0)) d.st = 2;
+        if (d.t >= 2 && d.load === 0) { d.st = 0; d.tile = -1; d.t = 0; }
+      } else {
+        if (this.flyTo(d, bx, bz, speed)) {
+          for (let i = 0; i < d.load; i++) { this.stats.droneSold = (this.stats.droneSold ?? 0) + 1; this.registerSale(STAGES[1].value); }
+          if (d.load) this.events.push({ t: 'sell', id: base.id, value: d.load * STAGES[1].value });
+          d.load = 0;
+          d.st = 0;
+        }
+      }
+    }
+  }
+  // fliegt auf das Ziel zu; true = angekommen
+  private flyTo(d: Drone, tx: number, tz: number, step: number): boolean {
+    const dx = tx - d.x, dz = tz - d.z;
+    const dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist <= step) { d.x = tx; d.z = tz; return true; }
+    d.x += (dx / dist) * step;
+    d.z += (dz / dist) * step;
+    return false;
+  }
+
+  // Manager-Roboter: rüstet alle 2 s das günstigste arbeitende Gebäude auf (höchstens 30 % des Geldes)
+  private tickManager() {
+    const m = this.manager;
+    if (!m.owned || !m.on) return;
+    m.acc += DT;
+    if (m.acc < 2) return;
+    m.acc = 0;
+    let best: Building | null = null, bestPrice = Infinity;
+    for (const b of this.buildings) {
+      const cat = BUILDINGS[b.type].category;
+      if ((cat !== 'collector' && cat !== 'machine') || b.status !== 'working') continue;
+      const price = this.upgradePrice(b.id);
+      if (price !== null && price < bestPrice) { best = b; bestPrice = price; }
+    }
+    if (best && bestPrice <= this.money * 0.3 && this.upgrade(best.id)) {
+      m.done++;
+      this.events.push({ t: 'managerUp', id: best.id });
+    }
   }
 
   // Rückgängig: pro Spieler die IDs der zuletzt gebauten Teile (gehört zum Spielstand)
@@ -1142,6 +1257,8 @@ export class Sim {
     for (const belt of this.beltOrder) this.moveBelt(belt);
     for (const b of this.buildings) this.tickBuilding(b);
     this.tickManual();
+    this.tickDrones();
+    this.tickManager();
 
     if (!this.finished && this.stats.sold === TOTAL) {
       this.finished = true;
@@ -1462,6 +1579,7 @@ export class Sim {
     for (const e of this.ents.values()) factory += this.collectItems(e).length;
     let manual = 0;
     for (const m of Object.values(this.manuals)) manual += m.slots.length;
+    for (const d of this.drones) manual += d.load;
     return { pile, factory, manual, sold: this.stats.sold, total: pile + factory + manual + this.stats.sold };
   }
 
@@ -1502,6 +1620,7 @@ export class Sim {
       case 'income': return st.maxIncomeRate;
       case 'mined': return TOTAL - this.pileRemaining;
       case 'upgrades': return st.upgrades ?? 0;
+      case 'drones': return this.drones.length;
       default: {
         let n = 0;
         for (const e of this.ents.values()) {
@@ -1552,6 +1671,7 @@ export class Sim {
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
       pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)),
+      drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
   }
@@ -1568,6 +1688,9 @@ export class Sim {
     };
     sim.money = d.money;
     if (d.undo && typeof d.undo === 'object') sim.undoStack = JSON.parse(JSON.stringify(d.undo));
+    if (Array.isArray(d.drones)) sim.drones = d.drones.slice(0, DRONE_MAX).map((x) => ({ x: +x.x, z: +x.z, px: +x.x, pz: +x.z, st: x.st | 0, t: +x.t || 0, load: x.load | 0, tile: x.tile | 0 }));
+    if (d.droneUp) sim.droneUp = { speed: Math.min(DRONE_SPEED.length - 1, d.droneUp.speed | 0), cap: Math.min(DRONE_CAP.length - 1, d.droneUp.cap | 0) };
+    if (d.manager) sim.manager = { owned: !!d.manager.owned, on: !!d.manager.on, acc: +d.manager.acc || 0, done: d.manager.done | 0 };
     sim.nextId = d.nextId;
     sim.tick = d.tick;
     sim.finished = d.finished;
@@ -1653,6 +1776,9 @@ export interface SaveData {
   manuals?: Record<string, Manual>;
   manual?: Manual;
   undo?: Record<string, number[][]>;
+  drones?: Drone[];
+  droneUp?: { speed: number; cap: number };
+  manager?: { owned: boolean; on: boolean; acc: number; done: number };
   stats: Stats;
   win?: [number[], number[], number[], number];
 }

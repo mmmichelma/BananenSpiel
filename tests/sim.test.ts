@@ -352,3 +352,39 @@ describe('Mega-Fabrik', () => {
     expect('error' in sim.buildMegaFactory()).toBe(true);
   });
 });
+
+describe('Roboter', () => {
+  it('Drohnen holen, schälen und verkaufen Bananen; Bilanz und Speichern stimmen', () => {
+    const sim = Sim.newGame();
+    sim.stats.goals = (1 << GOALS.length) - 1;
+    sim.money = 10000;
+    expect(sim.buyDrone()).toBe(true);
+    expect(sim.buyDrone()).toBe(true);
+    expect(sim.upgradeDrones('cap')).toBe(true);
+    const m0 = sim.money;
+    for (let i = 0; i < SIM_HZ * 60; i++) {
+      sim.step();
+      if (i === SIM_HZ * 20) {
+        // mitten im Flug speichern und laden: gleicher Ablauf
+        const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+        for (let k = 0; k < SIM_HZ * 10; k++) { copy.step(); sim.step(); }
+        expect(copy.money).toBe(sim.money);
+        expect(copy.drones.map((d) => d.load)).toEqual(sim.drones.map((d) => d.load));
+        i += SIM_HZ * 10;
+      }
+      expect(sim.audit().total).toBe(TOTAL);
+    }
+    expect(sim.stats.droneSold).toBeGreaterThan(10);
+    expect(sim.money - m0).toBeCloseTo((sim.stats.droneSold ?? 0) * 3, 6);
+  });
+
+  it('Manager-Roboter rüstet arbeitende Gebäude automatisch auf', () => {
+    const sim = Sim.newGame();
+    sim.buildDemoLine();
+    sim.money = 100000;
+    expect(sim.buyManager()).toBe(true);
+    for (let i = 0; i < SIM_HZ * 30; i++) sim.step();
+    expect(sim.manager.done).toBeGreaterThan(0);
+    expect(sim.buildingList().find((b) => b.type === 'grab1')!.level).toBeGreaterThan(1);
+  });
+});

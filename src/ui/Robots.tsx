@@ -1,0 +1,60 @@
+/*
+ * Roboter-Zentrale: Helfer-Drohnen kaufen und aufrüsten, Manager-Roboter ein- und ausschalten.
+ */
+import type { Engine } from '../engine';
+import { DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, MANAGER_COST } from '../sim/defs';
+import { Modal } from './Modals';
+import { fmtInt, formatMoney } from './format';
+
+export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
+  const sim = engine.sim;
+  const n = sim.drones.length;
+  const guest = engine.mode === 'guest';
+  const cost = n < DRONE_MAX ? droneCost(n) : null;
+  const sp = sim.droneUpgradeCost('speed'), cp = sim.droneUpgradeCost('cap');
+  const m = sim.manager;
+  const buy = (ok: boolean, cmd: Parameters<Engine['run']>[0], msg: string) => {
+    if (!ok) { engine.toast('Nicht genug Geld.', 'bad'); return; }
+    engine.run(cmd);
+    engine.toast(msg, 'good');
+  };
+  return (
+    <Modal title="Roboter-Zentrale" onClose={onClose}>
+      <div className="robots">
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">🤖</span><div><b>Helfer-Drohnen ({n}/{DRONE_MAX})</b><small>Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane).</small></div></div>
+          <div className="robot-stats">
+            <span>Tempo <b>{DRONE_SPEED[sim.droneUp.speed]} Felder/s</b></span>
+            <span>Korb <b>{DRONE_CAP[sim.droneUp.cap]} Bananen</b></span>
+            <span>Verkauft <b>{fmtInt(sim.stats.droneSold ?? 0)}</b></span>
+          </div>
+          <div className="robot-actions">
+            <button className="btn" disabled={guest || cost === null} onClick={() => buy(cost !== null && sim.money >= cost, { k: 'drone' }, 'Neue Drohne startet!')}>
+              {cost === null ? 'Maximum erreicht' : `Drohne kaufen · ${formatMoney(cost)}`}
+            </button>
+            <button className="btn ghost" disabled={guest || sp === null} onClick={() => buy(sp !== null && sim.money >= sp, { k: 'droneUp', up: 'speed' }, 'Drohnen fliegen schneller!')}>
+              {sp === null ? 'Tempo: max' : `Schneller · ${formatMoney(sp)}`}
+            </button>
+            <button className="btn ghost" disabled={guest || cp === null} onClick={() => buy(cp !== null && sim.money >= cp, { k: 'droneUp', up: 'cap' }, 'Größere Greifkörbe!')}>
+              {cp === null ? 'Korb: max' : `Größerer Korb · ${formatMoney(cp)}`}
+            </button>
+          </div>
+        </section>
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">🧠</span><div><b>Manager-Roboter</b><small>Rüstet alle 2 Sekunden das günstigste arbeitende Gebäude (Sammler und Maschinen) auf – höchstens 30 % deines Geldes.</small></div></div>
+          {m.owned ? (
+            <div className="robot-actions">
+              <button className={'btn' + (m.on ? '' : ' ghost')} disabled={guest} onClick={() => engine.run({ k: 'manager', on: !m.on })}>{m.on ? 'Eingeschaltet – ausschalten' : 'Ausgeschaltet – einschalten'}</button>
+              <span className="note">Schon {fmtInt(m.done)}× aufgerüstet</span>
+            </div>
+          ) : (
+            <div className="robot-actions">
+              <button className="btn" disabled={guest} onClick={() => buy(sim.money >= MANAGER_COST, { k: 'manager' }, 'Der Manager-Roboter übernimmt die Aufrüstung!')}>Manager kaufen · {formatMoney(MANAGER_COST)}</button>
+            </div>
+          )}
+        </section>
+        {guest && <p className="note">Roboter kauft der Besitzer der Fabrik.</p>}
+      </div>
+    </Modal>
+  );
+}

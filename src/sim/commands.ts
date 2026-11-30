@@ -20,6 +20,9 @@ export type Cmd =
   | { k: 'paste'; bp: Blueprint; x: number; y: number }
   | { k: 'salvage' }
   | { k: 'demo' }
+  | { k: 'drone' }
+  | { k: 'droneUp'; up: 'speed' | 'cap' }
+  | { k: 'manager'; on?: boolean }
   | { k: 'mega' }
   | { k: 'money'; amount: number }
   | { k: 'undo' }
@@ -51,7 +54,9 @@ export function validCmd(c: unknown): c is Cmd {
         && bp.entries.every((e) => e && int(e.dx, 0, 500) && int(e.dy, 0, 500) && int(e.dir, 0, 3)
           && (e.belt ? int(e.tier ?? 0, 0, BELT_TIERS.length - 1) : typeof e.type === 'string' && !!BUILDINGS[e.type] && int(e.level ?? 1, 1, 10)));
     }
-    case 'salvage': case 'demo': case 'undo': case 'mega': return true;
+    case 'salvage': case 'demo': case 'undo': case 'mega': case 'drone': return true;
+    case 'droneUp': return o.up === 'speed' || o.up === 'cap';
+    case 'manager': return o.on === undefined || typeof o.on === 'boolean';
     case 'money': return typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount >= 1 && o.amount <= 1e12;
     case 'sellHand': return int(o.station, 1, 1e9) && (o.peeledOnly === undefined || typeof o.peeledOnly === 'boolean');
     case 'take': return int(o.tile, -1, 1e6);
@@ -94,6 +99,9 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'paste': return sim.paste(c.bp, c.x, c.y);
     case 'salvage': return sim.sellSalvage() > 0;
     case 'demo': return !!sim.buildDemoLine();
+    case 'drone': return sim.buyDrone();
+    case 'droneUp': return sim.upgradeDrones(c.up);
+    case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);
     case 'mega': return 'cost' in sim.buildMegaFactory();
     case 'money': sim.money += Math.floor(c.amount); sim.stats.gifted = (sim.stats.gifted ?? 0) + Math.floor(c.amount); return true;
     case 'undo': return sim.undo(pid);

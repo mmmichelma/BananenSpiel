@@ -9,6 +9,7 @@ import { BeltView } from './beltView';
 import { Effects } from './effects';
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
 import { floorTexture, wallTexture, hazardTexture, canvasTexture, bananaGeometry } from './assets';
+import { DroneView } from './droneView';
 import { Character, nameSprite } from './character';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -120,7 +121,7 @@ export class GameRenderer {
 
     this.buildHall();
     this.pile = new PileView(sim);
-    this.scene.add(this.pile.group, this.belts.group, this.fx.group, this.selLines, this.portGroup, this.player.root);
+    this.scene.add(this.pile.group, this.belts.group, this.fx.group, this.selLines, this.portGroup, this.player.root, this.drones.group);
     this.player.root.visible = false;
 
     // Vorschau-Objekte
@@ -239,6 +240,8 @@ export class GameRenderer {
     this.scatter = this.buildScatter();
     this.scene.add(this.scatter);
   }
+
+  private drones = new DroneView();
 
   // ---------------------------------------------------------------- Tag & Nacht
   private hemi!: THREE.HemisphereLight;
@@ -645,6 +648,7 @@ export class GameRenderer {
     this.updateDayNight(dt);
     this.updateScatter();
     this.belts.update(this.sim, this.time, alpha, this.viewRect);
+    this.drones.update(this.sim, dt, this.time, alpha, (x, z) => this.groundHeight(x, z));
 
     // Gebäude animieren (nur sichtbare), Detailstufe nach Entfernung
     const camPos = this.camera.position;
@@ -704,6 +708,13 @@ export class GameRenderer {
         const to = new THREE.Vector3(0.72, -0.75, 0.5).unproject(this.camera);
         to.sub(camPos).normalize().multiplyScalar(6).add(camPos);
         this.fx.fly(this.pile.tileTop(ev.tile), to, 0.45, 2);
+      } else if (ev.t === 'droneGrab' && ev.tile !== undefined && flyBudget > 0) {
+        flyBudget--;
+        const top = this.pile.tileTop(ev.tile);
+        this.fx.fly(top, top.clone().setY(top.y + 0.6), 0.3, 0.3);
+      } else if (ev.t === 'managerUp' && ev.id) {
+        const v = this.views.get(ev.id);
+        if (v && this.tuning.effects) for (let k = 0; k < 4; k++) this.fx.steam(v.center.clone().setY(1.4 + k * 0.2), '#7dff9a');
       } else if (ev.t === 'sell' && ev.id) {
         this.moneyAcc.set(ev.id, (this.moneyAcc.get(ev.id) || 0) + (ev.value || 0));
       }

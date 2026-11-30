@@ -453,3 +453,14 @@ html.compact .build-tabs button { padding: 7px 9px; font-size: 12.5px; }
 html.compact .build-tabs .tool span { display: none; }
 @media (max-width: 1000px) { .build-tabs .tool span { display: none; } }
 .mega-btn { background: linear-gradient(180deg, #b48cff, #7b3fe4); color: #fff; box-shadow: 0 3px 0 #4a1fa0; }
+/* Roboter */
+.robots { display: flex; flex-direction: column; gap: 12px; }
+.robot-card { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); display: flex; flex-direction: column; gap: 10px; }
+.robot-head { display: flex; gap: 12px; align-items: flex-start; }
+.robot-head small { display: block; opacity: .75; font-size: 12.5px; margin-top: 3px; line-height: 1.35; }
+.robot-ico { font-size: 28px; line-height: 1; }
+.robot-stats { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.robot-stats span { padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.07); }
+.robot-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.robot-actions .btn { flex: 1 1 auto; }
+.emoji-ico { font-size: 16px; line-height: 1; }

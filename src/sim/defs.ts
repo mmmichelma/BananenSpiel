@@ -169,9 +169,18 @@ export const PHASES = [
   'Phase 6 – Geschafft!',
 ];
 
+// ---------------------------------------------------------------- Roboter
+// Helfer-Drohnen fliegen zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane)
+export const DRONE_MAX = 20;
+export const droneCost = (n: number) => Math.round(150 * ipow(1.55, n));          // Preis der (n+1)-ten Drohne
+export const DRONE_SPEED = [3.5, 5, 7, 10, 14];                                      // Felder pro Sekunde
+export const DRONE_CAP = [2, 4, 7, 12, 20];                                          // Bananen pro Flug
+export const DRONE_UP_COST = { speed: [400, 2500, 15000, 90000], cap: [600, 4000, 25000, 150000] };
+export const MANAGER_COST = 5000;   // Manager-Roboter: rüstet die Fabrik automatisch auf
+
 // ---------------------------------------------------------------- Aufgaben & Erfolge
 // Werden automatisch in der Simulation geprüft (jede Sekunde) und belohnt – auf allen Geräten gleich.
-export type GoalMetric = 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades';
+export type GoalMetric = 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades' | 'drones';
 export interface GoalDef { name: string; desc: string; metric: GoalMetric; target: number; reward: number }
 export const GOALS: GoalDef[] = [
   { name: 'Erster Verkauf', desc: 'Verkaufe deine erste Banane.', metric: 'sold', target: 1, reward: 5 },
@@ -195,4 +204,6 @@ export const GOALS: GoalDef[] = [
   { name: 'Hunderttausend', desc: 'Verkaufe 100.000 Bananen.', metric: 'sold', target: 100000, reward: 300000 },
   { name: 'Bergfest', desc: 'Trage den halben Bananenberg ab.', metric: 'mined', target: 500000, reward: 750000 },
   { name: 'Fast geschafft', desc: 'Verkaufe 900.000 Bananen.', metric: 'sold', target: 900000, reward: 2000000 },
+  // neue Aufgaben nur hinten anhängen (Spielstände merken sich die Nummern)
+  { name: 'Roboter-Staffel', desc: 'Besitze 5 Helfer-Drohnen.', metric: 'drones', target: 5, reward: 2500 },
 ];
