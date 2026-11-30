@@ -35,6 +35,8 @@ function Leaderboard({ engine }: { engine: Engine }) {
 export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const [name, setName] = useState(engine.roomMe?.name || '');
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+  const [copied, setCopied] = useState(false);
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
     try { await fn(); onClose(); } catch (e) { engine.toast('Mehrspieler: ' + (e as Error).message, 'bad'); }
@@ -65,6 +67,13 @@ export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => 
             <p>{engine.mode === 'host'
               ? <>Deine Fabrik ist <b>offen</b>. Freunde sehen sie unter „Offene Fabriken“, wenn sie diese Seite öffnen.</>
               : <>Du spielst in der Fabrik von <b>{engine.worldOwnerName}</b>.</>}</p>
+            <div className="invite">
+              <span>Einladungscode</span>
+              <b>{engine.roomCode.toUpperCase()}</b>
+              <button className="btn small ghost" onClick={() => { navigator.clipboard?.writeText(engine.roomCode.toUpperCase()).then(() => setCopied(true)).catch(() => {}); }}>{copied ? 'Kopiert ✓' : 'Kopieren'}</button>
+              {engine.mode === 'host' && <small>{engine.roomPrivate ? 'Privat: nur wer den Code hat, kann beitreten.' : 'Öffentlich: steht auch unter „Offene Fabriken“.'}</small>}
+            </div>
+            {!engine.netOk && <p className="note bad-note">Verbindung unterbrochen – es wird automatisch neu verbunden …</p>}
             <p className="note">Mitspieler: {engine.players.map((p) => p.name).join(', ') || '–'}</p>
             <Leaderboard engine={engine} />
             <button className="btn danger wide-btn" disabled={busy} onClick={() => act(() => engine.leaveRoom())}>
@@ -72,9 +81,16 @@ export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => 
             </button>
           </div>
         ) : (
-          <button className="btn wide-btn" disabled={busy} onClick={() => act(() => engine.hostRoom())}>Meine Fabrik für Freunde öffnen</button>
+          <div className="room-host">
+            <button className="btn" disabled={busy} onClick={() => act(() => engine.hostRoom(false))}>Fabrik öffentlich öffnen</button>
+            <button className="btn ghost" disabled={busy} onClick={() => act(() => engine.hostRoom(true))}>Private Partie (nur mit Code)</button>
+          </div>
         )}
 
+        <form className="room-code" onSubmit={(e) => { e.preventDefault(); act(() => engine.joinByCode(code)); }}>
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Einladungscode, z. B. K7MQ2" maxLength={8} spellCheck={false} />
+          <button className="btn small" type="submit" disabled={busy || code.trim().length < 4}>Beitreten</button>
+        </form>
         <h4>Offene Fabriken</h4>
         {!games.length && <p className="note">Gerade ist keine andere Fabrik offen. Wenn ein Freund seine Fabrik öffnet, erscheint sie hier.</p>}
         <div className="room-list">
@@ -85,7 +101,7 @@ export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => 
             </div>
           ))}
         </div>
-        <p className="note">So spielen deine Freunde mit: Teile diese Seite über „Teilen“ mit ihnen. Sie öffnen sie, klicken auf „Mehrspieler“ und treten deiner Fabrik bei. Die Fabrik läuft beim Gastgeber – schließt er sie, gehen alle zurück in ihre eigene Fabrik.</p>
+        <p className="note">So spielen deine Freunde mit: Teile diese Seite über „Teilen“ mit ihnen. Sie öffnen sie, klicken auf „Mehrspieler“ und treten deiner Fabrik bei. Geht der Gastgeber, übernimmt automatisch ein Mitspieler – die Fabrik läuft weiter. Wer die Seite neu lädt, kommt von selbst zurück.</p>
       </div>
     </Modal>
   );

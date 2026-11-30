@@ -9,7 +9,7 @@ import { fmtInt, formatMoney } from './format';
 export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const sim = engine.sim;
   const n = sim.drones.length;
-  const guest = engine.mode === 'guest';
+  const guest = false; // im Mehrspieler dürfen alle Roboter kaufen (gemeinsame Kasse)
   const cost = n < DRONE_MAX ? droneCost(n) : null;
   const sp = sim.droneUpgradeCost('speed'), cp = sim.droneUpgradeCost('cap');
   const m = sim.manager;
@@ -53,7 +53,7 @@ export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () =
             </div>
           )}
         </section>
-        {guest && <p className="note">Roboter kauft der Besitzer der Fabrik.</p>}
+        {engine.mode !== 'offline' && <p className="note">Die Roboter gehören allen – bezahlt wird aus der gemeinsamen Kasse.</p>}
       </div>
     </Modal>
   );

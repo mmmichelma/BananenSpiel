@@ -95,6 +95,10 @@ export class Engine {
   roomMode = false;
   roomMe: RoomMe | null = null;
   roomCode = '';
+  roomPrivate = false;
+  private joinToken = 0;
+  private joinSynced = false;
+  netOk = true;              // Verbindung zum Raum steht
   roomAvailable: boolean | null = null; // null = wird noch geprüft
   lobby: Lobby | null = null;
   get roomGames(): RoomGame[] { return this.lobby ? this.lobby.games : []; }
@@ -337,8 +341,15 @@ export class Engine {
       this.roomMe = await whoAmI();
       this.lobby = new Lobby(room, () => this.emit());
       room.presence({ id: this.roomMe.id, name: this.roomMe.name }).catch(() => {});
+      // Nach dem Neuladen automatisch zurück in die letzte Partie
+      let last: string | null = null;
+      try { last = sessionStorage.getItem('bm-room'); } catch { /* egal */ }
+      if (last && /^[a-z0-9]{4,8}$/.test(last)) setTimeout(() => { if (!this.roomMode) this.joinByCode(last!, true); }, 1500);
     }
     this.emit();
+  }
+  private rememberRoom(code: string | null) {
+    try { if (code) sessionStorage.setItem('bm-room', code); else sessionStorage.removeItem('bm-room'); } catch { /* egal */ }
   }
 
   setRoomName(name: string) {
@@ -348,18 +359,20 @@ export class Engine {
 
   private announceGame(n: number) {
     if (!this.lobby || !this.roomMe) return;
-    this.lobby.announce(this.mode === 'host' && this.roomMode ? { code: this.roomCode, name: this.roomMe.name, owner: this.roomMe.id, n } : null);
+    this.lobby.announce(this.mode === 'host' && this.roomMode && !this.roomPrivate ? { code: this.roomCode, name: this.roomMe.name, owner: this.roomMe.id, n } : null);
   }
 
   // Eigene Fabrik für Freunde öffnen
-  async hostRoom() {
+  async hostRoom(priv = false) {
     if (!this.roomMe || this.roomMode) return;
+    this.roomPrivate = priv;
     const me = this.roomMe;
     const sim = this.sim;
     await this.save();
     const code = newCode();
     const room = await joinRoom(code);
     if (sim.manuals[LOCAL] && !sim.manuals[me.id]) { sim.manuals[me.id] = sim.manuals[LOCAL]; delete sim.manuals[LOCAL]; }
+    if (this.paused) this.startFromTitle();
     this.roomMode = true;
     this.roomCode = code;
     this.mode = 'host';
@@ -372,9 +385,10 @@ export class Engine {
     this.link = new RoomLink(room, true, me, me.id, { ...this.hostHandlers(), denied: () => {
       this.toast('Du darfst auf dieser Seite keine Partie eröffnen (Bearbeiten-Rechte nötig).', 'bad');
       this.leaveRoom();
-    } }, (p) => this.onPlayers(p), () => {});
+    }, conn: (c: boolean) => this.onConn(c) }, (p) => this.onPlayers(p), () => {});
     this.announceGame(1);
-    this.toast('Deine Fabrik ist offen – Freunde können jetzt beitreten!', 'good');
+    this.rememberRoom(code);
+    this.toast(priv ? `Private Partie offen – Einladungscode: ${code.toUpperCase()}` : 'Deine Fabrik ist offen – Freunde können jetzt beitreten!', 'good');
     this.emit();
   }
 
@@ -384,6 +398,7 @@ export class Engine {
     if (this.roomMode) await this.leaveRoom(false);
     await this.save();
     const room = await joinRoom(g.code);
+    if (this.paused) this.startFromTitle();
     this.roomMode = true;
     this.roomCode = g.code;
     this.mode = 'guest';
@@ -397,11 +412,19 @@ export class Engine {
     this.hostHash = null;
     this.ownerMissing = 0;
     this.lastResync = -1e9;
-    this.link = new RoomLink(room, false, this.roomMe, g.owner, this.guestHandlers(), (p) => this.onPlayers(p), () => this.requestResync(true));
-    this.toast(`Verbinde mit der Fabrik von ${g.name} …`);
+    this.roomPrivate = false;
+    this.link = new RoomLink(room, false, this.roomMe, g.owner, {
+      ...this.guestHandlers(),
+      owner: (o: { id: string; name: string }) => { this.worldOwner = o.id; this.worldOwnerName = o.name; this.emit(); },
+      conn: (c: boolean) => this.onConn(c),
+    }, (p) => this.onPlayers(p), () => this.requestResync(true));
+    this.rememberRoom(g.code);
+    this.toast(g.owner ? `Verbinde mit der Fabrik von ${g.name} …` : `Verbinde mit Partie ${g.code.toUpperCase()} …`);
     // Antwortet niemand, zurück
     const code = g.code;
-    setTimeout(() => { if (this.roomCode === code && this.syncing && this.mode === 'guest') this.goHome('Der Gastgeber antwortet nicht.'); }, 20000);
+    const token = ++this.joinToken;
+    this.joinSynced = false;
+    setTimeout(() => { if (this.joinToken === token && !this.joinSynced && this.roomCode === code && this.mode === 'guest') { this.rememberRoom(null); this.goHome('Diese Partie gibt es nicht (mehr) – zurück in deine Fabrik.'); } }, 20000);
     this.emit();
   }
 
@@ -418,16 +441,72 @@ export class Engine {
       this.mode = 'host';
     }
     await this.leaveWorld();
+    this.rememberRoom(null);
     this.roomMode = false;
     this.roomCode = '';
+    this.netOk = true;
     this.announceGame(0);
     if (!reload) return;
     if (wasHost) { this.mode = 'offline'; this.pid = LOCAL; this.emit(); return; }
     await this.startOffline();
   }
 
+  // Beitritt mit Einladungscode (auch für private Partien)
+  async joinByCode(raw: string, silent = false) {
+    const code = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!/^[a-z0-9]{4,8}$/.test(code)) { if (!silent) this.toast('Der Code hat 5 Zeichen, z. B. K7MQ2.', 'bad'); return; }
+    if (code === this.roomCode) return;
+    await this.joinRoomGame({ code, name: 'Gastgeber', owner: '', n: 1 });
+  }
+
+  private onConn(c: boolean) {
+    if (c === this.netOk) return;
+    this.netOk = c;
+    if (c && this.mode === 'guest') this.requestResync(true); // nach Abbruch neu abgleichen
+    this.emit();
+  }
+
+  // Der Gastgeber ist weg: der Spieler mit der kleinsten ID übernimmt (alle rechnen dasselbe aus)
+  private migrateHost(): boolean {
+    if (!this.roomMode || this.mode !== 'guest' || !(this.link instanceof RoomLink) || !this.roomMe) return false;
+    const old = this.worldOwner;
+    // nur wer den Spielstand schon hat, kann übernehmen
+    const cands = this.players.filter((p) => p.id !== old && p.ready).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    if (!cands.length) return false;
+    const next = cands[0];
+    this.ownerMissing = 0;
+    if (next.id === this.pid) {
+      if (this.syncing) return false; // ohne Spielstand können wir nicht übernehmen
+      // alle schon empfangenen Befehle des alten Gastgebers noch ausführen (nichts geht verloren)
+      let guard = 0;
+      while (this.sim.tick < this.hostTick && guard++ < 2000) {
+        const cmds = this.gCmds.get(this.sim.tick + 1);
+        if (cmds) { for (const [pid, c] of cmds) applyCmd(this.sim, pid, c); this.gCmds.delete(this.sim.tick + 1); }
+        this.sim.step();
+      }
+      this.mode = 'host';
+      this.epoch = Date.now() % 1e9;
+      this.worldOwner = this.pid;
+      this.worldOwnerName = this.roomMe.name;
+      this.pending = []; this.outCmds = []; this.gCmds.clear();
+      this.link.promote(this.hostHandlers());
+      this.announceGame(this.players.length);
+      this.toast('Der Gastgeber ist gegangen – du führst die Fabrik jetzt weiter!', 'good');
+    } else {
+      this.worldOwner = next.id;
+      this.worldOwnerName = next.name;
+      this.link.setOwner(next.id);
+      this.link.setReady(false);
+      this.syncing = true;
+      this.requestResync(true);
+      this.toast(`Der Gastgeber ist gegangen – ${next.name} führt die Fabrik weiter.`);
+    }
+    this.emit();
+    return true;
+  }
+
   async goHome(reason?: string) {
-    if (reason) this.toast(reason, 'bad');
+    if (reason) { this.toast(reason, 'bad'); console.info('[Mehrspieler] zurück:', reason); }
     if (this.roomMode) { await this.leaveRoom(); return; }
     await this.startOnline();
   }
@@ -518,7 +597,7 @@ export class Engine {
         if (this.roomMode) { if (p.d && typeof p.e === 'number') this.applySnapshot(p.e, p.d); }
         else this.loadSnapshot(p.e);
       },
-      bye: () => { if (this.mode === 'guest') this.goHome(`${this.worldOwnerName} hat die Fabrik verlassen – zurück in deine eigene.`); },
+      bye: () => { if (this.mode === 'guest' && !(this.roomMode && this.migrateHost())) this.goHome(`${this.worldOwnerName} hat die Fabrik verlassen – zurück in deine eigene.`); },
       cursor: (p) => this.onCursor(p),
       chat: (p) => this.onChat(p),
     };
@@ -553,6 +632,8 @@ export class Engine {
       const first = this.sim.tick === 0 || this.syncing;
       this.setSim(sim, true);
       this.syncing = false;
+      this.joinSynced = true;
+      if (this.link instanceof RoomLink) this.link.setReady(true);
       if (first) this.toast(`Du bist in der Fabrik von ${this.worldOwnerName}!`, 'good');
     } catch (e) {
       this.goHome('Beitreten nicht möglich: ' + (e as Error).message);
@@ -560,7 +641,12 @@ export class Engine {
   }
 
   private guestStep(dt: number) {
-    if (this.syncing) { this.acc = 0; return; }
+    if (this.syncing) {
+      this.acc = 0;
+      // keine Antwort? nach 8 s erneut nach dem Spielstand fragen
+      if (performance.now() - this.lastResync > 8000) this.requestResync(true);
+      return;
+    }
     const behind = this.hostTick - this.sim.tick;
     if (behind > 400) { this.requestResync(); return; }
     if (behind <= 0) { this.acc = Math.min(this.acc, DT); return; }
@@ -717,7 +803,7 @@ export class Engine {
       // Ist der Besitzer noch da?
       if (!this.syncing && this.players.length && !this.players.some((p) => p.id === this.worldOwner)) {
         this.ownerMissing += dt;
-        if (this.ownerMissing > 6) { this.ownerMissing = 0; this.goHome(`${this.worldOwnerName} ist nicht mehr online – zurück in deine Fabrik.`); }
+        if (this.ownerMissing > 6) { this.ownerMissing = 0; if (!(this.roomMode && this.migrateHost())) this.goHome(`${this.worldOwnerName} ist nicht mehr online – zurück in deine Fabrik.`); }
       } else this.ownerMissing = 0;
       return;
     }
@@ -1061,7 +1147,6 @@ export class Engine {
 
   // Demo: schenkt genau das Geld für Greifarm + Förderband und baut die Linie zur Base
   buildDemo() {
-    if (this.mode === 'guest') { this.toast('Die Demo geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     const before = new Set([...this.sim.ents.values()].filter((e) => e.kind === 'building' && e.type === 'grab1').map((e) => e.id));
     this.run({ k: 'demo' });
     const focus = () => {
@@ -1113,7 +1198,6 @@ export class Engine {
 
   // Mega-Fabrik: Ring um den Berg + zwei komplette Produktionsketten (Geld wird geschenkt)
   buildMega() {
-    if (this.mode === 'guest') { this.toast('Die Mega-Fabrik geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     // vorher prüfen (auf einer Kopie), damit wir einen verständlichen Grund anzeigen können
     const test = Sim.deserialize(this.sim.serialize());
     const r = test.buildMegaFactory();
@@ -1128,7 +1212,6 @@ export class Engine {
 
   // Endausbau: das Bananen-Kraftwerk (Reaktoren, Schaufelradbagger, Raumhäfen)
   buildEndgame() {
-    if (this.mode === 'guest') { this.toast('Das Kraftwerk geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     const test = Sim.deserialize(this.sim.serialize());
     const r = test.buildEndgame();
     if ('error' in r) { this.toast(r.error, 'bad'); sfx.error(); return; }

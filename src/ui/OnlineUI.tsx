@@ -182,7 +182,7 @@ export function PlayersBar({ engine }: { engine: Engine }) {
   return (
     <div className="players">
       <span className="where">
-        {engine.syncing ? 'Verbinde …' : engine.mode === 'host' ? 'Deine Fabrik' : `Fabrik von ${engine.worldOwnerName}`}
+        {!engine.netOk ? '⚠ Verbindung unterbrochen …' : engine.syncing ? 'Verbinde …' : engine.mode === 'host' ? (engine.roomMode ? `Deine Fabrik · Code ${engine.roomCode.toUpperCase()}` : 'Deine Fabrik') : `Fabrik von ${engine.worldOwnerName}`}
       </span>
       {engine.players.map((p) => (
         <span key={p.id} className="pl" style={{ borderColor: color(p.id) }} title={p.name}>

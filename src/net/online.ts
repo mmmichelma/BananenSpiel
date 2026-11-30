@@ -16,7 +16,7 @@ const TOKEN_KEY = 'banana-mountain-token';
 
 export interface Me { token: string; id: string; name: string }
 export interface Friend { id: string; name: string; status: 'friend' | 'incoming' | 'outgoing' }
-export interface OnlineUser { id: string; name: string; world: string | null }
+export interface OnlineUser { id: string; name: string; world: string | null; ready?: boolean }
 export interface LeaderRow { name: string; sold: number; revenue: number }
 
 function errText(e: unknown): string {

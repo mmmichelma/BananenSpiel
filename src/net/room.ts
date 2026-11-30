@@ -14,7 +14,7 @@ import { ls } from '../storage/local';
 type Handlers = Record<string, (p: any) => void>;
 export interface Link { send(event: string, payload: unknown): void; close(): Promise<void> }
 export interface RoomMe { id: string; name: string }
-export interface RoomPlayer { id: string; name: string; world: string | null }
+export interface RoomPlayer { id: string; name: string; world: string | null; ready?: boolean }
 export interface RoomGame { code: string; name: string; owner: string; n: number }
 
 const MAX_PART = 3000;     // Zeichen pro Nachricht (Grenze ist 4 KiB)
@@ -96,12 +96,15 @@ export class RoomLink implements Link {
   private myPeer = '';
   private hostSeen = false;
   private closed = false;
+  private ready = false;   // hat den Spielstand (darf Gastgeber werden)
+  setReady(r: boolean) { if (r !== this.ready) { this.ready = r; this.pushPresence(); } }
 
   constructor(
     private room: any, private isHost: boolean, private me: RoomMe, private ownerId: string,
     private h: Handlers, private onPlayers: (p: RoomPlayer[]) => void, private onReady: () => void,
   ) {
     this.offs.push(room.on(TOPIC, (m: any) => this.onMessage(m), () => {}));
+    this.offs.push(room.onConnection((c: boolean) => this.h.conn?.(c), () => {}));
     this.offs.push(room.onPeers((c: any) => this.onPeers(c.peers), () => {}));
     this.pushPresence();
     // höchstens ~20 Nachrichten pro Sekunde
@@ -111,6 +114,27 @@ export class RoomLink implements Link {
   }
 
   get code() { return this.room.name as string; }
+
+  // Gastgeber-Wechsel: dieser Gast übernimmt die Partie
+  promote(handlers: Handlers) {
+    this.isHost = true;
+    this.ownerId = this.me.id;
+    this.h = { ...this.h, ...handlers };
+    this.queue = []; this.overflow = [];
+    for (const s of this.seen.values()) { s.seq = 0; s.req = 0; }
+    this.out = [];
+    this.pushPresence();
+    // Anfragen, die vor der Beförderung kamen, jetzt bearbeiten
+    this.onPeers(this.room.peers());
+  }
+  // Gastgeber-Wechsel: jemand anderes übernimmt – auf dessen Takte hören
+  setOwner(id: string) {
+    this.ownerId = id;
+    this.hostSeen = false;
+    this.queue = []; this.overflow = []; // alte Befehle gehören zur alten Runde
+    this.parts.clear();
+    this.pushPresence();
+  }
 
   send(event: string, payload: any) {
     if (this.closed) return;
@@ -135,18 +159,35 @@ export class RoomLink implements Link {
     if (text.length <= MAX_PART) { this.out.push(JSON.stringify({ v: event, p: payload })); return; }
     // Große Nachrichten (Spielstand) in Stücke teilen
     const id = `${this.myPeer.slice(0, 6)}${++this.partId}`;
-    const n = Math.ceil(text.length / MAX_PART);
-    // alte, noch nicht gesendete Spielstände verwerfen (nur der neueste zählt)
-    if (event === 'sync') this.out = this.out.filter((s) => !s.startsWith('{"k":"part"') || !s.includes('"sync":1'));
-    for (let i = 0; i < n; i++) this.out.push(JSON.stringify({ k: 'part', id, i, n, sync: event === 'sync' ? 1 : 0, s: text.slice(i * MAX_PART, (i + 1) * MAX_PART) }));
+    // Stücke nach der echten (verpackten) Größe schneiden: Anführungszeichen werden beim Verpacken doppelt so lang
+    const pieces: string[] = [];
+    for (let at = 0; at < text.length;) {
+      let len = Math.min(MAX_PART, text.length - at);
+      while (len > 200 && JSON.stringify(text.slice(at, at + len)).length > MAX_PART) len = Math.floor(len * 0.8);
+      pieces.push(text.slice(at, at + len));
+      at += len;
+    }
+    const n = pieces.length;
+    // Wird gerade schon ein Spielstand verschickt, diesen zu Ende senden (nicht neu anfangen):
+    // die Gäste holen die Befehle seitdem aus den Takten nach
+    if (event === 'sync' && this.out.some((s) => s.startsWith('{"k":"part"') && s.includes('"sync":1'))) return;
+    for (let i = 0; i < n; i++) this.out.push(JSON.stringify({ k: 'part', id, i, n, sync: event === 'sync' ? 1 : 0, s: pieces[i] }));
   }
 
+  private lastFlush = 0;
   private flush() {
+    const now = performance.now();
+    // ~20 Nachrichten pro Sekunde; wurde der Takt gebremst (Hintergrund-Tab), Verpasstes nachholen
+    let n = Math.max(1, Math.min(8, Math.floor((now - this.lastFlush) / 50)));
+    this.lastFlush = now;
     if (!this.out.length || this.closed || !this.room.connected()) return;
-    const s = this.out.shift()!;
-    this.room.emit(TOPIC, JSON.parse(s)).catch((e: any) => {
-      if (e?.code === 'not_permitted') { this.out = []; this.h.denied?.({}); }
-    });
+    while (n-- > 0 && this.out.length) {
+      const s = this.out.shift()!;
+      this.room.emit(TOPIC, JSON.parse(s)).catch((e: any) => {
+        if (e?.code === 'not_permitted') { this.out = []; this.h.denied?.({}); }
+        else console.warn('[Mehrspieler] Nachricht nicht gesendet:', e?.code || e);
+      });
+    }
   }
 
   private fillQueue() {
@@ -160,7 +201,7 @@ export class RoomLink implements Link {
 
   private pushPresence() {
     if (this.closed) return;
-    const p: Record<string, unknown> = { id: this.me.id, name: this.me.name, host: this.isHost, cur: this.cur, chat: this.chatMsg };
+    const p: Record<string, unknown> = { id: this.me.id, name: this.me.name, host: this.isHost, rd: this.isHost || this.ready, cur: this.cur, chat: this.chatMsg };
     if (!this.isHost) { p.q = this.queue; p.req = this.req; }
     this.room.presence(p).catch(() => {});
   }
@@ -169,6 +210,12 @@ export class RoomLink implements Link {
     if (m.sameTab || this.isHost) return;
     // nur dem Gastgeber dieser Partie glauben
     const host = this.room.peers().find((p: any) => p.peer === m.peer);
+    // Beitritt per Code: Gastgeber am Absender erkennen, falls die Anwesenheitsliste noch nicht da war
+    if (!this.ownerId && host?.presence?.host && typeof host.presence.id === 'string') {
+      this.ownerId = clean(host.presence.id, 64);
+      this.h.owner?.({ id: this.ownerId, name: clean(host.presence.name) || 'Gastgeber' });
+      if (!this.hostSeen) { this.hostSeen = true; this.onReady(); }
+    }
     if (!host || host.presence?.id !== this.ownerId || !host.presence?.host) return;
     let d = m.data;
     if (d && d.k === 'part') {
@@ -201,12 +248,12 @@ export class RoomLink implements Link {
     const alive = new Set<string>();
     for (const p of peers) {
       const pr = p.presence || {};
-      if (p.sameTab) { this.myPeer = p.peer; players.push({ id: this.me.id, name: this.me.name, world: this.ownerId }); continue; }
+      if (p.sameTab) { this.myPeer = p.peer; players.push({ id: this.me.id, name: this.me.name, world: this.ownerId, ready: this.isHost || this.ready }); continue; }
       if (typeof pr.id !== 'string' || !pr.id) continue;
       const id = clean(pr.id, 64);
       const name = clean(pr.name) || 'Spieler';
       alive.add(p.peer);
-      if (!players.some((x) => x.id === id)) players.push({ id, name, world: this.ownerId });
+      if (!players.some((x) => x.id === id)) players.push({ id, name, world: this.ownerId, ready: !!pr.rd || !!pr.host });
       let s = this.seen.get(p.peer);
       if (!s) { s = { seq: 0, req: 0, chat: 0 }; this.seen.set(p.peer, s); }
       // Chat (von allen)
@@ -230,7 +277,9 @@ export class RoomLink implements Link {
           }
         }
         if (typeof pr.req === 'number' && pr.req > s.req) { s.req = pr.req; this.h.sync_req?.({}); }
-      } else if (pr.host && id === this.ownerId && !this.hostSeen) {
+      } else if (pr.host && !this.hostSeen && (id === this.ownerId || !this.ownerId)) {
+        // Beitritt per Code: der Gastgeber ist, wer sich als Gastgeber meldet
+        if (!this.ownerId) { this.ownerId = id; this.h.owner?.({ id, name }); }
         this.hostSeen = true;
         this.onReady();
       }

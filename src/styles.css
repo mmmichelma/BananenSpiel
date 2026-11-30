@@ -491,3 +491,12 @@ html.compact .minimap { bottom: 64px; }
 .pause-overlay { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(10,12,16,.45); backdrop-filter: blur(3px); cursor: pointer; }
 .pause-overlay b { font-size: 44px; font-weight: 900; color: #ffd21f; letter-spacing: -1px; }
 .pause-overlay span { opacity: .8; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,210,31,.1); border: 1px solid rgba(255,210,31,.35); }
+.invite span { font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.invite b { font-size: 24px; letter-spacing: .18em; color: #ffd21f; font-variant-numeric: tabular-nums; }
+.invite small { flex-basis: 100%; opacity: .75; }
+.room-host { display: flex; gap: 8px; flex-wrap: wrap; }
+.room-host .btn { flex: 1 1 180px; }
+.room-code { display: flex; gap: 6px; }
+.room-code input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.25); color: inherit; font: inherit; letter-spacing: .12em; text-transform: uppercase; }
+.bad-note { color: #ff8a7a !important; font-weight: 600; }
