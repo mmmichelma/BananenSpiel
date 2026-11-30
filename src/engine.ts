@@ -258,6 +258,28 @@ export class Engine {
 
   // ================================================================ Hauptmenü & Desktop (Steam)
   paused = false;
+  hold = false;               // Pause (Taste P) – nur allein
+  togglePause() {
+    if (this.mode !== 'offline') { this.toast('Im Mehrspieler läuft die Fabrik für alle weiter.', 'bad'); return; }
+    this.hold = !this.hold;
+    if (this.hold) this.save();
+    this.emit();
+  }
+  // Sammler ohne Bananen in Reichweite melden (einmal pro Sammler)
+  private warned = new Set<number>();
+  private warnTimer = 0;
+  private checkIdleCollectors() {
+    if (++this.warnTimer < 10) return; // alle ~2 s
+    this.warnTimer = 0;
+    for (const b of this.sim.buildingList()) {
+      if (BUILDINGS[b.type].category !== 'collector' || this.warned.has(b.id)) continue;
+      if (b.status === 'idle' && this.sim.bananasInRadius(b) === 0) {
+        this.warned.add(b.id);
+        this.toast(`${BUILDINGS[b.type].name} hat keine Bananen mehr in Reichweite – versetz ihn näher an den Berg.`, 'bad');
+        if (this.warned.size > 3) break;
+      }
+    }
+  }
   get desktop(): DesktopApi | null { return (window as unknown as { bmDesktop?: DesktopApi }).bmDesktop ?? null; }
   startFromTitle() { this.paused = false; this.setView(this.settings.startView); this.emit(); }
   showTitle() { this.paused = true; this.emit(); }
@@ -283,6 +305,7 @@ export class Engine {
       }
     }
     if (this.paused) { this.tut = null; this.r?.setBeacon(null); return; }
+    if (!this.syncing) this.checkIdleCollectors();
     if (!this.tutInit) {
       this.tutInit = true;
       const saved = ls.get('bm-tutorial');
@@ -626,6 +649,7 @@ export class Engine {
     on(window, 'keyup', (e: KeyboardEvent) => this.onKey(e, false));
     on(document, 'visibilitychange', () => { if (document.hidden) this.save(); });
     on(window, 'beforeunload', () => this.save());
+    on(window, 'pagehide', () => this.save());
     this.cleanup.push(() => ro.disconnect());
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.loop);
@@ -652,7 +676,8 @@ export class Engine {
     if (this.paused) {
       this.acc = 0;
       if (this.r) { const c = this.r.cam; c.follow = false; c.yaw += dt * 0.06; c.tx += (64 - c.tx) * dt; c.tz += (58 - c.tz) * dt; c.dist += (52 - c.dist) * dt; c.pitch += (0.72 - c.pitch) * dt; }
-    } else this.stepSim(dt);
+    } else if (this.hold && this.mode === 'offline') this.acc = 0;
+    else this.stepSim(dt);
     if (this.view === 'walk') this.updateWalk(dt);
     else {
       this.keyboardCamera(dt);
@@ -1500,6 +1525,7 @@ export class Engine {
     if (!down) return;
     if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.undo(); return; }
     if ((k === 'h' || k === 'f1' || k === '?') && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); this.showHelp = !this.showHelp; this.emit(); return; }
+    if (k === 'p' && !(e.ctrlKey || e.metaKey) && !this.paused) { this.togglePause(); return; }
     if (k === 'v' && !(e.ctrlKey || e.metaKey)) { this.toggleView(); return; }
     if (k === 'r') this.rotateTool();
     else if (k === 'escape') { this.setTool({ kind: 'select' }); this.select([]); }

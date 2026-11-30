@@ -21,6 +21,7 @@ const KEYS: [string, string][] = [
   ['Strg + C / Strg + V', 'Bereich kopieren / einfügen'],
   ['Shift + Ziehen', 'Mehrere auswählen'],
   ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
+  ['P', 'Pause (allein)'],
   ['F8', 'Demo: Greifarm + Band zur Base bauen'],
   ['F9', 'Mega-Fabrik rund um den Berg bauen'],
   ['F10', 'Endausbau: Bananen-Kraftwerk mit Reaktoren'],

@@ -17,6 +17,7 @@ import { GoalsModal, GoalTracker } from './ui/Goals';
 import { HelpModal } from './ui/Help';
 import { RobotsModal } from './ui/Robots';
 import { TitleScreen } from './ui/Title';
+import { Minimap } from './ui/Minimap';
 
 export const SOLO = import.meta.env.VITE_SOLO === '1';
 // Gerät erkennen: Touch-Bedienung und kleine Bildschirme bekommen eine eigene Anordnung
@@ -109,6 +110,8 @@ export default function App() {
             </div>
           )}
           <TouchControls engine={engine} />
+          {engine.view === 'build' && !dev.small && <Minimap engine={engine} />}
+          {engine.hold && <div className="pause-overlay" onClick={() => engine.togglePause()}><b>Pausiert</b><span>P oder Klick zum Weiterspielen</span></div>}
           <PlayersBar engine={engine} />
           <ChatBox engine={engine} />
           {engine.tut && (

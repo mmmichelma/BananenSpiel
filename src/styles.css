@@ -482,3 +482,12 @@ html.compact .build-tabs .tool span { display: none; }
 .title-buttons .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .title-foot { opacity: .55; font-size: 12px; }
 @media (max-width: 700px) { .title-screen { background: rgba(12,14,19,.85); justify-content: center; } }
+/* Minikarte & Pause */
+.minimap { position: fixed; right: 10px; bottom: 76px; z-index: 9; padding: 5px; border-radius: 12px; background: rgba(20,22,28,.82); box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.minimap canvas { display: block; width: 192px; height: 168px; border-radius: 8px; image-rendering: pixelated; cursor: crosshair; touch-action: none; }
+html.compact .minimap { bottom: 64px; }
+.app:has(.info) .minimap { display: none; }
+.app:has(.minimap) .chat-btn, .app:has(.minimap) .chat { bottom: 270px; }
+.pause-overlay { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(10,12,16,.45); backdrop-filter: blur(3px); cursor: pointer; }
+.pause-overlay b { font-size: 44px; font-weight: 900; color: #ffd21f; letter-spacing: -1px; }
+.pause-overlay span { opacity: .8; }
