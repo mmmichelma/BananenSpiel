@@ -1489,13 +1489,13 @@ function buildReactor(type: string): Model {
   // zwei Kühltürme
   const emitters: THREE.Object3D[] = [];
   for (const z of [-2.3, 2.3]) {
-    const t = add(d, new THREE.Mesh(hyperboloid(2.0, 1.25, 1.45, 8.5, 6.0), concreteMat!), 1.9, 0.15, z);
+    const t = add(d, new THREE.Mesh(hyperboloid(2.05, 1.3, 1.5, 13, 9.2), concreteMat!), 1.9, 0.15, z);
     void t;
-    add(d, new THREE.Mesh(new THREE.TorusGeometry(1.47, 0.07, 8, 48).rotateX(Math.PI / 2), m.dark), 1.9, 8.62, z);
+    add(d, new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.07, 8, 48).rotateX(Math.PI / 2), m.dark), 1.9, 13.12, z);
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; box(d, 0.18, 0.5, 0.18, m.dark, 1.9 + Math.cos(a) * 1.9, 0.4, z + Math.sin(a) * 1.9); }
     // rot-weiße Warnstreifen oben
-    add(d, new THREE.Mesh(new THREE.CylinderGeometry(1.46, 1.44, 0.35, 48, 1, true), m.red), 1.9, 8.2, z);
-    emitters.push(group(d, 1.9, 8.9, z), group(d, 1.9, 9.6, z));
+    add(d, new THREE.Mesh(new THREE.CylinderGeometry(1.51, 1.49, 0.5, 48, 1, true), m.red), 1.9, 12.55, z);
+    emitters.push(group(d, 1.9, 13.4, z), group(d, 1.9, 14.2, z));
   }
   // Reaktorkuppel
   cyl(d, 1.7, 1.75, 2.2, m.white, -2.2, 1.25, -1.6, 48);
@@ -1530,7 +1530,7 @@ function buildReactor(type: string): Model {
   const warn: THREE.Mesh[] = [];
   for (const [x, z] of [[-4, 4], [4, 4], [-4, -4]] as const) { const l = sphere(d, 0.12, LAMP_MATS.off, x, 2.6, z); l.castShadow = false; cyl(d, 0.03, 0.03, 2.4, m.dark, x, 1.3, z, 6); warn.push(l); }
   flatten(d, [lamp, ...warn, ...turb, ...emitters]);
-  return finish(type, d, lamp, 9, (c) => {
+  return finish(type, d, lamp, 14, (c) => {
     const w = c.status === 'working';
     coreMat.emissiveIntensity = w ? 1.4 + Math.sin(c.t * 4) * 0.6 : 0.4;
     for (const g of turb) g.rotation.x += c.dt * (w ? 6 : 0.3);
@@ -1543,48 +1543,58 @@ function buildPort(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   basePlate(d, 6, 6);
-  // Startplatz
-  cyl(d, 1.6, 1.8, 0.35, m.dark, 0.6, 0.32, 0, 40);
-  add(d, new THREE.Mesh(new THREE.RingGeometry(1.2, 1.55, 40).rotateX(-Math.PI / 2), m.hazard), 0.6, 0.51, 0);
-  // Startturm (Gitter)
-  const tw = group(d, -1.3, 0, 0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(tw, 0.1, 5.2, 0.1, m.red, sx * 0.35, 2.75, sz * 0.35);
-  for (let i = 0; i < 9; i++) { box(tw, 0.8, 0.06, 0.06, m.red, 0, 0.6 + i * 0.55, 0.35); box(tw, 0.8, 0.06, 0.06, m.red, 0, 0.6 + i * 0.55, -0.35); }
-  box(tw, 1.0, 0.12, 0.25, m.steel, 0.75, 4.2, 0);
+  const S = 2.6; // Maßstab der Rakete: ~14 Felder hoch (≈ 25 m bei 1,75 m pro Feld)
+  // Startplatz mit Flammenschacht
+  cyl(d, 2.15, 2.35, 0.45, m.dark, 0.5, 0.37, 0, 48);
+  add(d, new THREE.Mesh(new THREE.RingGeometry(1.55, 2.0, 48).rotateX(-Math.PI / 2), m.hazard), 0.5, 0.61, 0);
+  cyl(d, 0.95, 0.95, 0.05, m.darker, 0.5, 0.62, 0, 32);
+  // Startturm (Gitter) – ragt über die Hallenwand
+  const TH = 16;
+  const tw = group(d, -2.05, 0, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(tw, 0.14, TH, 0.14, m.red, sx * 0.4, TH / 2 + 0.15, sz * 0.4);
+  for (let i = 0; i < 28; i++) {
+    const y = 0.6 + i * 0.56;
+    box(tw, 0.9, 0.07, 0.07, m.red, 0, y, 0.4); box(tw, 0.9, 0.07, 0.07, m.red, 0, y, -0.4);
+    box(tw, 0.07, 0.07, 0.9, m.red, 0.4, y, 0); box(tw, 0.07, 0.07, 0.9, m.red, -0.4, y, 0);
+  }
+  for (const y of [4.5, 9, 13]) box(tw, 1.7, 0.16, 0.32, m.steel, 1.15, y, 0);   // Versorgungsarme zur Rakete
+  sphere(tw, 0.14, LAMP_MATS.blocked, 0, TH + 0.25, 0).castShadow = false;        // Warnlicht oben
   // Rakete (fliegt regelmäßig los)
-  const rocket = group(d, 0.6, 0.5, 0);
+  const rocket = group(d, 0.5, 0.6, 0);
+  rocket.scale.setScalar(S);
   cyl(rocket, 0.42, 0.42, 3.2, m.white, 0, 1.9, 0, 32);
   add(rocket, new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 32), m.yellow), 0, 4.05, 0);
   add(rocket, new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.05, 8, 32).rotateX(Math.PI / 2), m.dark), 0, 2.6, 0);
+  add(rocket, new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.03, 8, 32).rotateX(Math.PI / 2), m.dark), 0, 1.2, 0);
   for (let k = 0; k < 4; k++) { const f = box(rocket, 0.08, 0.8, 0.6, m.red, 0, 0.55, 0); f.rotation.y = k * Math.PI / 2; f.position.set(Math.cos(k * Math.PI / 2) * 0.45, 0.55, Math.sin(k * Math.PI / 2) * 0.45); }
+  for (let k = 0; k < 4; k++) cyl(rocket, 0.12, 0.16, 0.25, m.darker, Math.cos(k * Math.PI / 2 + 0.78) * 0.2, 0.2, Math.sin(k * Math.PI / 2 + 0.78) * 0.2, 12); // Triebwerksdüsen
   const bb = bananaMesh(2.4); bb.position.set(0.43, 2.0, 0); bb.rotation.z = Math.PI / 2; rocket.add(bb);
   const flameMat = std('#ffb347', 0.3, 0, { emissive: '#ff7a00', emissiveIntensity: 2.2, transparent: true, opacity: 0.9 });
-  const flame = add(rocket, new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.6, 20).rotateX(Math.PI), flameMat), 0, -0.5, 0);
+  const flame = add(rocket, new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.6, 20).rotateX(Math.PI), flameMat), 0, -0.6, 0);
   flame.castShadow = false;
-  const smoke = group(d, 0.6, 0.6, 0);
-  // Container-Stapel am Rand
+  const smoke = group(d, 0.5, 0.8, 0);
+  // Container-Stapel und Leitstand an den Ecken
   const cols = [m.red, m.blue, m.green, m.orange, m.panelBlue, m.yellow];
   let k2 = 0;
-  for (const z of [-2.4, 2.4]) for (let i = 0; i < 4; i++) for (let h = 0; h < (i % 2 ? 2 : 3); h++) box(d, 1.1, 0.5, 0.55, cols[(k2++) % cols.length], -2.0 + i * 1.2, 0.42 + h * 0.52, z);
-  // Leitstand
-  box(d, 1.2, 1.0, 1.0, m.panel, 2.2, 0.65, -2.2);
-  box(d, 1.0, 0.4, 0.04, m.screen, 2.2, 0.9, -1.68);
-  const dish = group(d, 2.2, 1.4, -2.2);
+  for (const z of [-2.65, 2.65]) for (let i = 0; i < 2; i++) for (let h = 0; h < (i ? 2 : 3); h++) box(d, 1.1, 0.5, 0.5, cols[(k2++) % cols.length], -2.4 + i * 1.2 + (z > 0 ? 0 : 0), 0.42 + h * 0.52, z);
+  box(d, 1.0, 1.0, 0.8, m.panel, 2.45, 0.65, -2.55);
+  box(d, 0.8, 0.4, 0.04, m.screen, 2.45, 0.9, -2.13);
+  const dish = group(d, 2.45, 1.4, -2.55);
   add(dish, new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 10, 0, Math.PI * 2, 0, Math.PI / 3), std('#e0e4ea', 0.4, 0.3, { side: THREE.DoubleSide })), 0, 0.2, 0).rotation.x = 2.4;
   const lamp = lampAt(d, 2.6, 1.4, 2.6);
   flatten(rocket, [flame]);
   flatten(d, [lamp, rocket, dish, smoke]);
   let cycle = 0;
-  return finish(type, d, lamp, 6, (c) => {
+  return finish(type, d, lamp, 16, (c) => {
     const w = c.status === 'working';
     dish.rotation.y += c.dt * 0.5;
     if (w || cycle > 0) cycle += c.dt;
-    if (cycle > 9) cycle = 0;
-    // 0–3 s: Countdown (Flamme flackert), 3–7 s: Start, 7–9 s: neue Rakete fährt hoch
-    if (cycle < 3) { rocket.position.y = 0.5; flame.visible = w && cycle > 1.8; flame.scale.setScalar(0.6 + Math.random() * 0.3); }
-    else if (cycle < 7) { const t = cycle - 3; rocket.position.y = 0.5 + t * t * 3.2; flame.visible = true; flame.scale.set(1, 1.2 + Math.random() * 0.5, 1); }
-    else { rocket.position.y = 0.5 - (9 - cycle) * 2.6; flame.visible = false; }
-    rocket.visible = rocket.position.y < 60;
+    if (cycle > 11) cycle = 0;
+    // 0–3 s: Countdown (Flamme flackert), 3–8 s: Start, 8–11 s: neue Rakete fährt aus dem Boden hoch
+    if (cycle < 3) { rocket.position.y = 0.6; flame.visible = w && cycle > 1.8; flame.scale.setScalar(0.6 + Math.random() * 0.3); }
+    else if (cycle < 8) { const t = cycle - 3; rocket.position.y = 0.6 + t * t * 6; flame.visible = true; flame.scale.set(1, 1.2 + Math.random() * 0.5, 1); }
+    else { rocket.position.y = 0.6 - (11 - cycle) * 5.5; flame.visible = false; }
+    rocket.visible = rocket.position.y < 160;
   }, [smoke]);
 }
 
