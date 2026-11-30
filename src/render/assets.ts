@@ -451,48 +451,43 @@ export function beltPath(curve: number, p: number, out: { x: number; z: number; 
 }
 
 // ---------------------------------------------------------------- Texturen
-// Industrie-Betonboden: 4×4 Felder pro Kachel, feine Feldlinien zum Bauen, Fugen alle 4 Felder
+// Versiegelter Industrieboden (Epoxid auf Beton): 8×8 Felder pro Kachel, feine Körnung, Fugen nur an den Plattenrändern.
+// Keine Flecken in der Kachel – großflächige Unterschiede kommen aus den Vertex-Farben des Bodens (wiederholen sich nicht).
 export function floorTexture() {
-  const S = 512, F = S / 4;
+  const S = 1024;
   return canvasTexture(S, S, (ctx) => {
     const r = rand(7);
-    // Grundton mit großen, weichen Flecken (Beton ist nie gleichmäßig)
-    ctx.fillStyle = '#8a8d92';
+    ctx.fillStyle = '#8c8e90';
     ctx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 26; i++) {
-      const x = r() * S, y = r() * S, rad = 40 + r() * 140;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      const v = r() < 0.5 ? '60,58,55' : '170,170,168';
-      g.addColorStop(0, `rgba(${v},${0.05 + r() * 0.07})`);
-      g.addColorStop(1, `rgba(${v},0)`);
-      ctx.fillStyle = g;
-      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { ctx.save(); ctx.translate(dx, dy); ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); ctx.restore(); }
+    for (let i = 0; i < 26000; i++) {
+      const v = 135 + r() * 50;
+      ctx.fillStyle = `rgba(${v},${v},${v - 2},${0.06 + r() * 0.08})`;
+      ctx.fillRect(r() * S, r() * S, 1 + r() * 1.5, 1 + r() * 1.5);
     }
-    // Körnung
-    for (let i = 0; i < 9000; i++) {
-      const v = 95 + r() * 90;
-      ctx.fillStyle = `rgba(${v},${v},${v + 3},${0.08 + r() * 0.12})`;
-      ctx.fillRect(r() * S, r() * S, 1 + r() * 2, 1 + r() * 2);
+    // ganz feine, kaum sichtbare Gebrauchsspuren (Reifen, Kratzer)
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 18; i++) {
+      ctx.strokeStyle = `rgba(70,70,70,${0.015 + r() * 0.02})`;
+      ctx.lineWidth = 6 + r() * 10;
+      const x = r() * S, y = r() * S, a = r() * Math.PI, l = 120 + r() * 300;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 80, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
     }
-    // feine Kratzer
-    ctx.strokeStyle = 'rgba(60,60,60,0.12)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 40; i++) {
-      const x = r() * S, y = r() * S, a = r() * Math.PI, l = 8 + r() * 40;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
-    }
-    // feine Feldlinien (Bauraster) – dezent
-    ctx.strokeStyle = 'rgba(40,44,50,0.16)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (let k = 1; k < 4; k++) { ctx.moveTo(k * F, 0); ctx.lineTo(k * F, S); ctx.moveTo(0, k * F); ctx.lineTo(S, k * F); }
-    ctx.stroke();
-    // Dehnungsfugen alle 4 Felder: dunkle Fuge mit heller Kante
-    ctx.fillStyle = 'rgba(35,37,40,0.55)';
-    ctx.fillRect(0, 0, S, 3); ctx.fillRect(0, 0, 3, S);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(0, 3, S, 1); ctx.fillRect(3, 0, 1, S);
+    // Plattenfuge am Rand (alle 8 Felder): schmal und dezent
+    ctx.fillStyle = 'rgba(40,42,45,0.35)';
+    ctx.fillRect(0, 0, S, 2); ctx.fillRect(0, 0, 2, S);
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(0, 2, S, 1); ctx.fillRect(2, 0, 1, S);
   });
+}
+
+// Bauraster: eine Linie pro Feld, nur in der Bau-Ansicht sichtbar
+export function gridTexture() {
+  const t = canvasTexture(64, 64, (ctx) => {
+    ctx.clearRect(0, 0, 64, 64);
+    ctx.fillStyle = 'rgba(30,34,40,0.6)';
+    ctx.fillRect(0, 0, 64, 1); ctx.fillRect(0, 0, 1, 64);
+  });
+  return t;
 }
 
 export function beltTexture(accent: string, arrows = true) {

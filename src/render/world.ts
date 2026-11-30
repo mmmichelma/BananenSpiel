@@ -8,7 +8,7 @@ import { PileView } from './pileView';
 import { BeltView } from './beltView';
 import { Effects } from './effects';
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
-import { floorTexture, wallTexture, hazardTexture, canvasTexture, bananaGeometry } from './assets';
+import { floorTexture, wallTexture, hazardTexture, canvasTexture, bananaGeometry, gridTexture } from './assets';
 import { DroneView } from './droneView';
 import { Character, nameSprite } from './character';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -154,13 +154,52 @@ export class GameRenderer {
 
   private buildHall() {
     const ft = floorTexture();
-    ft.repeat.set(MAP_W / 4, MAP_H / 4);
+    ft.repeat.set(MAP_W / 8, MAP_H / 8);
     ft.anisotropy = 16;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.78, metalness: 0.05 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(MAP_W / 2, 0, MAP_H / 2);
+    // Boden mit großflächigen Helligkeitsunterschieden und Bananenstaub rund um den Berg (Vertex-Farben)
+    const fg = new THREE.PlaneGeometry(MAP_W, MAP_H, MAP_W, MAP_H).rotateX(-Math.PI / 2).translate(MAP_W / 2, 0, MAP_H / 2);
+    const fp = fg.attributes.position;
+    const col = new Float32Array(fp.count * 3);
+    const h2 = (x: number, y: number) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+    const vnoise = (x: number, y: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = h2(ix, iy), b = h2(ix + 1, iy), c = h2(ix, iy + 1), d = h2(ix + 1, iy + 1);
+      return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+    };
+    for (let i = 0; i < fp.count; i++) {
+      const x = fp.getX(i), z = fp.getZ(i);
+      const n = vnoise(x / 22, z / 22) * 0.6 + vnoise(x / 7 + 40, z / 7) * 0.3 + vnoise(x / 2.5, z / 2.5 + 9) * 0.1;
+      let rr = 0.9 + n * 0.14, gg = rr, bb = rr * 1.01;
+      // Bananenstaub: leicht gelblich und etwas dunkler direkt am Berg
+      const dPile = Math.hypot(x - PILE_CX, z - PILE_CY) - PILE_R;
+      const dust = Math.max(0, 1 - dPile / 9) * (0.75 + vnoise(x / 3, z / 3) * 0.5);
+      rr *= 1 - dust * 0.04; gg *= 1 - dust * 0.08; bb *= 1 - dust * 0.22;
+      // Ränder der Halle etwas dunkler (weniger begangen, mehr Staub)
+      const edge = Math.min(x, z, MAP_W - x, MAP_H - z);
+      const e = Math.max(0, 1 - edge / 5) * 0.08;
+      col[i * 3] = rr - e; col[i * 3 + 1] = gg - e; col[i * 3 + 2] = bb - e;
+    }
+    fg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.6 }));
     floor.receiveShadow = true;
     this.scene.add(floor);
+    // Bauraster (nur in der Bau-Ansicht)
+    const gt = gridTexture();
+    gt.repeat.set(MAP_W, MAP_H);
+    gt.anisotropy = 8;
+    this.grid = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: gt, transparent: true, opacity: 0.3, depthWrite: false }));
+    this.grid.position.set(MAP_W / 2, 0.006, MAP_H / 2);
+    this.grid.renderOrder = 1;
+    this.scene.add(this.grid);
+    // Gelbe Sicherheitslinien entlang der Wände (Gehweg für Arbeiter)
+    const lineMat = new THREE.MeshStandardMaterial({ color: '#f2c230', roughness: 0.5 });
+    for (const [x, z, w, d] of [[MAP_W / 2, 1.6, MAP_W - 2.4, 0.14], [MAP_W / 2, MAP_H - 1.6, MAP_W - 2.4, 0.14], [1.6, MAP_H / 2, 0.14, MAP_H - 3.2], [MAP_W - 1.6, MAP_H / 2, 0.14, MAP_H - 3.2]] as const) {
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), lineMat);
+      l.position.set(x, 0.008, z);
+      l.receiveShadow = true;
+      this.scene.add(l);
+    }
     const outside = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: '#23272e', roughness: 1 }));
     outside.rotation.x = -Math.PI / 2;
     outside.position.set(MAP_W / 2, -0.05, MAP_H / 2);
@@ -243,6 +282,9 @@ export class GameRenderer {
 
   private drones = new DroneView();
   private lastFly = new Map<number, number>();
+
+  private grid!: THREE.Mesh;
+  setGrid(on: boolean) { if (this.grid) this.grid.visible = on; }
 
   // ---------------------------------------------------------------- Tag & Nacht
   private hemi!: THREE.HemisphereLight;

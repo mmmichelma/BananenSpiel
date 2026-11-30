@@ -841,6 +841,7 @@ export class Engine {
     if (!r) return;
     const c = r.cam;
     c.follow = v === 'walk';
+    r.setGrid(v === 'build');
     if (v === 'walk') {
       c.dist = 5; c.pitch = 0.3;
       c.tx = this.player.x; c.tz = this.player.z; c.ty = this.player.y;
