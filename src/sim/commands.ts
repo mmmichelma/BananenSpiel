@@ -20,6 +20,7 @@ export type Cmd =
   | { k: 'paste'; bp: Blueprint; x: number; y: number }
   | { k: 'salvage' }
   | { k: 'demo' }
+  | { k: 'mega' }
   | { k: 'money'; amount: number }
   | { k: 'undo' }
   | { k: 'take'; tile: number }
@@ -50,7 +51,7 @@ export function validCmd(c: unknown): c is Cmd {
         && bp.entries.every((e) => e && int(e.dx, 0, 500) && int(e.dy, 0, 500) && int(e.dir, 0, 3)
           && (e.belt ? int(e.tier ?? 0, 0, BELT_TIERS.length - 1) : typeof e.type === 'string' && !!BUILDINGS[e.type] && int(e.level ?? 1, 1, 10)));
     }
-    case 'salvage': case 'demo': case 'undo': return true;
+    case 'salvage': case 'demo': case 'undo': case 'mega': return true;
     case 'money': return typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount >= 1 && o.amount <= 1e12;
     case 'sellHand': return int(o.station, 1, 1e9) && (o.peeledOnly === undefined || typeof o.peeledOnly === 'boolean');
     case 'take': return int(o.tile, -1, 1e6);
@@ -64,7 +65,7 @@ export function validCmd(c: unknown): c is Cmd {
 export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
   // Für die Rangliste mitzählen, wie viele Teile jemand gebaut hat
   const before = sim.stats.built;
-  const countsBelts = c.k === 'belts' || c.k === 'paste' || c.k === 'demo';
+  const countsBelts = c.k === 'belts' || c.k === 'paste' || c.k === 'demo' || c.k === 'mega';
   const belts = countsBelts ? countBelts(sim) : 0;
   const firstId = sim.nextId;
   const ok = applyCmdInner(sim, pid, c);
@@ -93,6 +94,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'paste': return sim.paste(c.bp, c.x, c.y);
     case 'salvage': return sim.sellSalvage() > 0;
     case 'demo': return !!sim.buildDemoLine();
+    case 'mega': return 'cost' in sim.buildMegaFactory();
     case 'money': sim.money += Math.floor(c.amount); sim.stats.gifted = (sim.stats.gifted ?? 0) + Math.floor(c.amount); return true;
     case 'undo': return sim.undo(pid);
     case 'take': return sim.manualTake(c.tile, pid) > 0;

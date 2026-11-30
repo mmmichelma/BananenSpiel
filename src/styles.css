@@ -452,3 +452,4 @@ html.compact .buildbar { max-width: calc(100vw - 12px); bottom: 6px; }
 html.compact .build-tabs button { padding: 7px 9px; font-size: 12.5px; }
 html.compact .build-tabs .tool span { display: none; }
 @media (max-width: 1000px) { .build-tabs .tool span { display: none; } }
+.mega-btn { background: linear-gradient(180deg, #b48cff, #7b3fe4); color: #fff; box-shadow: 0 3px 0 #4a1fa0; }

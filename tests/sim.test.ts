@@ -324,3 +324,31 @@ describe('Aufgaben', () => {
     expect(copy.stats.goals).toBe(sim.stats.goals);
   });
 });
+
+describe('Mega-Fabrik', () => {
+  it('baut Ring + komplette Kette, verkauft Premium-Bananen und hält die Bilanz', () => {
+    const sim = Sim.newGame();
+    const m0 = sim.money;
+    const r = sim.buildMegaFactory();
+    expect('cost' in r).toBe(true);
+    expect(sim.money).toBeCloseTo(m0, 6);
+    const samples: string[] = [];
+    for (let i = 0; i < SIM_HZ * 60 * 40; i++) {
+      sim.step();
+      if (i % (SIM_HZ * 60 * 5) === SIM_HZ * 60 * 5 - 1) {
+        const st: Record<string, number> = { working: 0, blocked: 0, idle: 0 };
+        for (const b of sim.buildingList()) if (b.type === 'mega') st[b.status] = (st[b.status] || 0) + 1;
+        samples.push(`${Math.round((i + 1) / SIM_HZ / 60)}min ${Math.round(sim.rates().income / 1e6)}Mio$/s ${sim.rates().sold.toFixed(0)}/s robots=${JSON.stringify(st)}`);
+      }
+    }
+    console.log('Verlauf:\n' + samples.join('\n'));
+    expect(sim.stats.bestStage).toBe(9);
+    expect(sim.stats.factorySold).toBeGreaterThan(500);
+    const st = { working: 0, blocked: 0, idle: 0, off: 0 } as Record<string, number>;
+    for (const b of sim.buildingList()) if (b.type !== 'base') st[b.status]++;
+    console.log('Mega:', JSON.stringify(st), 'Einnahmen/s', Math.round(sim.rates().income), 'verkauft/s', sim.rates().sold.toFixed(1));
+    expect(sim.audit().total).toBe(TOTAL);
+    // zweites Mal geht nicht (Platz belegt)
+    expect('error' in sim.buildMegaFactory()).toBe(true);
+  });
+});

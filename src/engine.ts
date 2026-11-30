@@ -1065,6 +1065,21 @@ export class Engine {
     return { ok: true, text };
   }
 
+  // Mega-Fabrik: Ring um den Berg + zwei komplette Produktionsketten (Geld wird geschenkt)
+  buildMega() {
+    if (this.mode === 'guest') { this.toast('Die Mega-Fabrik geht nur in deiner eigenen Fabrik.', 'bad'); return; }
+    // vorher prüfen (auf einer Kopie), damit wir einen verständlichen Grund anzeigen können
+    const test = Sim.deserialize(this.sim.serialize());
+    const r = test.buildMegaFactory();
+    if ('error' in r) { this.toast(r.error, 'bad'); sfx.error(); return; }
+    this.run({ k: 'mega' });
+    sfx.fanfare();
+    this.setView('build');
+    const c = this.r?.cam;
+    if (c) { c.tx = 64; c.tz = 58; c.dist = 120; c.pitch = 0.95; c.yaw = 0; }
+    this.toast(`Mega-Fabrik gebaut (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Mega-Sammler, Hyper-Ring und zwei Ketten bis zum Premium-Produkt.`, 'good');
+  }
+
   sellSalvage() {
     this.run({ k: 'salvage' });
     this.toast('Bergungskiste wird verkauft.', 'good');
@@ -1432,6 +1447,7 @@ export class Engine {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     if (k === 'f8') { e.preventDefault(); if (down && !e.repeat) this.buildDemo(); return; }
+    if (k === 'f9') { e.preventDefault(); if (down && !e.repeat) this.buildMega(); return; }
     if (this.view === 'walk' && k === 'e') {
       if (down && !e.repeat) {
         if (this.stationNear && this.myManual().slots.length) this.manualSellAll();

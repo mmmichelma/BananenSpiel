@@ -657,7 +657,8 @@ export class GameRenderer {
       const far = v.center.distanceTo(camPos) > this.lodDist * 1.3;
       v.model.detail.visible = !far;
       v.model.lod.visible = far;
-      v.model.lamp.material = LAMP_MATS[e.status];
+      // Sammler, die nur warten, weil das Band voll ist: gelb statt rot (kein Fehler)
+      v.model.lamp.material = LAMP_MATS[e.status === 'blocked' && BUILDINGS[e.type].category === 'collector' ? 'idle' : e.status];
       if (far) continue;
       const def = BUILDINGS[e.type];
       let target: { x: number; z: number } | null = null;

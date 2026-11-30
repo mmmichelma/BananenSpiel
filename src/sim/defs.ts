@@ -135,7 +135,8 @@ export const machineSpeed = (def: BuildingDef, level: number) => (def.speed || 0
 export const qualityMult = (level: number) => 1 + 0.15 * (level - 1);
 export const upgradeCost = (def: BuildingDef, level: number) => def.price * ipow(1.8, level);
 export const collectorRadius = (def: BuildingDef, level: number) => (def.radius || 0) + (level - 1);
-export const bufferCap = (speed: number) => Math.max(4, Math.ceil(speed * 0.6));
+// Zwischenspeicher: höchstens 120 – sonst „horten“ sehr schnelle Maschinen tausende Bananen
+export const bufferCap = (speed: number) => Math.min(120, Math.max(4, Math.ceil(speed * 0.6)));
 
 // ---------------------------------------------------------------- Hand-Upgrades (Phase 1)
 export interface ManualUpgradeDef {

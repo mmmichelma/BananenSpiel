@@ -27,11 +27,11 @@ describe('Förderband-Mechanik', () => {
     sim.place('vacuum', X, Y, 0);                       // 10 Bananen/s
     line(sim, X + 2, X + 4, Y + 1, 0, 2);               // Turbo-Band
     const sp = sim.place('splitter', X + 5, Y + 1, 0, { level: 3 })!;
-    line(sim, X + 6, X + 8, Y + 1, 0);                  // vorne
+    line(sim, X + 6, X + 8, Y + 1, 0, 2);               // vorne
     const a = sim.place('sell1', X + 9, Y, 0)!;
-    line(sim, Y + 2, Y + 4, X + 5, 1);                  // rechts (Süden)
+    line(sim, Y + 2, Y + 4, X + 5, 1, 2);               // rechts (Süden)
     const b = sim.place('sell1', X + 5, Y + 5, 0)!;
-    line(sim, Y - 2, Y, X + 5, 3);                      // links (Norden) – Band zeigt nach oben
+    line(sim, Y - 2, Y, X + 5, 3, 2);                   // links (Norden) – Band zeigt nach oben
     const c = sim.place('sell1', X + 5, Y - 4, 0)!;
     run(sim, 60);
     const counts = [a, b, c].map((s) => s.processed);

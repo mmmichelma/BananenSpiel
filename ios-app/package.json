@@ -1,0 +1,16 @@
+{
+  "name": "banana-mountain-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iPad/iPhone-App für Banana Mountain (WKWebView über Capacitor)",
+  "scripts": {
+    "sync": "cp ../banana-mountain-solo.html www/index.html && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  }
+}

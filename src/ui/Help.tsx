@@ -22,6 +22,7 @@ const KEYS: [string, string][] = [
   ['Shift + Ziehen', 'Mehrere auswählen'],
   ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
   ['F8', 'Demo: Greifarm + Band zur Base bauen'],
+  ['F9', 'Mega-Fabrik rund um den Berg bauen'],
   ['H oder ?', 'Diese Hilfe'],
 ];
 const TOUCH: [string, string][] = [

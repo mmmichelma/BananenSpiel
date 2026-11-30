@@ -783,6 +783,80 @@ export class Sim {
     return null;
   }
 
+  // ---------------------------------------------------------------- Mega-Fabrik: Ring um den Berg + komplette Kette
+  // Ein U-förmiges Hyper-Band läuft links, oben und rechts um den Bananenberg. Drei Sammelroboter füllen es,
+  // rechts geht es senkrecht durch alle neun Maschinen (Stufe 10) bis zum Exportzentrum.
+  // Schenkt genau das nötige Geld. Rückgabe: Kosten oder ein Grund, warum es nicht geht.
+  buildMegaFactory(): { cost: number } | { error: string } {
+    let x0 = MAP_W, x1 = 0, y0 = MAP_H, y1 = 0;
+    for (let i = 0; i < this.pile.length; i++) if (this.pile[i]) {
+      const x = i % MAP_W, y = (i / MAP_W) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < x0) return { error: 'Der Bananenberg ist leer.' };
+    const L = x0 - 2, R = x1 + 2, T = Math.max(4, y0 - 2), B = y1;
+    const midY = Math.round((T + B) / 2), midX = Math.round((L + R) / 2);
+    const TIER = BELT_TIERS.length - 1;
+    const RB = B + 1;              // untere Ringseite
+    const chainTop = RB + 1;
+    const belts: [number, number, number][] = [];
+    // oben und unten: von der Mitte nach außen zu den beiden Seiten
+    for (const ry of [T, RB]) {
+      for (let x = L + 1; x < midX; x++) belts.push([x, ry, 2]);
+      for (let x = midX; x < R; x++) belts.push([x, ry, 0]);
+    }
+    // beide Seiten laufen nach unten in die Produktionsketten
+    for (let y = T; y < chainTop; y++) belts.push([L, y, 1], [R, y, 1]);
+    // zwei komplette Ketten: 9 Maschinen (Stufe 10) untereinander, am Ende je ein Exportzentrum
+    const chain = ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack', 'premium'];
+    const parts: { type: string; x: number; y: number; dir: number; level: number }[] = [];
+    let y = chainTop;
+    for (const col of [L, R]) {
+      y = chainTop;
+      for (const t of chain) {
+        const w = BUILDINGS[t].w;
+        parts.push({ type: t, x: w === 3 ? col - 1 : col, y, dir: 1, level: MAX_LEVEL });
+        y += w;
+        belts.push([col, y, 1]);
+        y += 1;
+      }
+      parts.push({ type: 'sell3', x: col - 1, y, dir: 1, level: 1 });
+    }
+    if (y + 3 > MAP_H) return { error: 'Zu wenig Platz unter dem Berg.' };
+    // Acht Mega-Sammler (Stufe 10, Greifradius 21) rund um den Ring, je zwei pro Seite.
+    // Jeder legt ca. 20 Bananen/s aufs Band – zusammen genau so viel, wie die zwei Ketten schaffen.
+    const LV = MAX_LEVEL;
+    for (const dy of [-9, 3]) {
+      parts.push({ type: 'mega', x: L - 4, y: midY + dy, dir: 0, level: LV });   // links, Ausgang nach rechts
+      parts.push({ type: 'mega', x: R + 1, y: midY + dy, dir: 2, level: LV });   // rechts, Ausgang nach links
+    }
+    for (const dx of [-14, 9]) {
+      parts.push({ type: 'mega', x: midX + dx, y: T - 4, dir: 1, level: LV });   // oben, Ausgang nach unten
+      parts.push({ type: 'mega', x: midX + dx, y: RB + 1, dir: 3, level: LV });  // unten, Ausgang nach oben
+    }
+    // Ist alles frei?
+    const used = new Set<number>();
+    for (const [bx, by] of belts) {
+      if (!inBounds(bx, by) || !this.cellFree(bx, by) || used.has(tileIndex(bx, by))) return { error: 'Kein Platz für den Ring – dort steht schon etwas. Reiß es ab oder starte ein neues Spiel.' };
+      used.add(tileIndex(bx, by));
+    }
+    for (const p of parts) {
+      if (!this.canPlace(p.type, p.x, p.y, p.dir)) return { error: 'Kein Platz für die Produktionskette – dort steht schon etwas.' };
+      for (const [fx, fy] of this.footprint(p.type, p.x, p.y, p.dir)) {
+        if (used.has(tileIndex(fx, fy))) return { error: 'Kein Platz für die Produktionskette.' };
+        used.add(tileIndex(fx, fy));
+      }
+    }
+    const cost = belts.length * BELT_TIERS[TIER].price + parts.reduce((a, p) => a + buildCost(p.type, p.level), 0);
+    // Geschenk: genau so viel, wie alles kostet (danach exakt der alte Kontostand – ohne Rundungsfehler)
+    const before = this.money;
+    this.money += cost + 1;
+    for (const p of parts) this.place(p.type, p.x, p.y, p.dir, { level: p.level });
+    for (const [bx, by, d] of belts) this.placeBelt(bx, by, d, TIER);
+    this.money = before;
+    return { cost };
+  }
+
   // ---------------------------------------------------------------- Kopieren & Einfügen
   copy(ids: number[]): Blueprint | null {
     const list = ids.map((id) => this.ents.get(id)).filter(Boolean) as Ent[];
@@ -936,14 +1010,16 @@ export class Sim {
     const spacing = 1 / tier.cap;
     const rel = (moveDir - b.dir + 4) % 4;
     if (rel !== 0 && rel !== b.curve) {
-      // Von der Seite: in der Mitte einfädeln – nur wenn dort eine Lücke ist (Hauptband hat Vorfahrt)
-      const at = 0.5;
-      let idx = b.items.length;
-      for (let k = 0; k < b.items.length; k++) {
-        const q = b.items[k].p;
-        if (Math.abs(q - at) < spacing) return false;
-        if (q < at && idx === b.items.length) idx = k;
+      // Von der Seite: um die Mitte einfädeln – nur in eine Lücke (Hauptband hat Vorfahrt)
+      let at = -1;
+      for (const cand of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+        let ok = true;
+        for (let k = 0; k < b.items.length; k++) if (Math.abs(b.items[k].p - cand) < spacing) { ok = false; break; }
+        if (ok) { at = cand; break; }
       }
+      if (at < 0) return false;
+      let idx = b.items.length;
+      for (let k = 0; k < b.items.length; k++) if (b.items[k].p < at) { idx = k; break; }
       it.p = at;
       it.dp = 0;
       it.o = rel === 1 ? -0.45 : 0.45;
@@ -951,6 +1027,9 @@ export class Sim {
       return true;
     }
     const last = b.items[b.items.length - 1];
+    // Aus einem Gebäude: so weit vorne einsetzen, wie das Band in diesem Takt läuft –
+    // so kann eine schnelle Maschine mehrere Bananen pro Takt aufs Band legen
+    if (p0 < 0) p0 = Math.min(0.5, tier.speed * DT);
     let p = Math.max(0, Math.min(p0, 0.999));
     if (last) {
       if (last.p < spacing) return false;
@@ -1024,7 +1103,7 @@ export class Sim {
     const [ox, oy] = outputCell(b);
     let n = 0;
     while (b.outBuf.length && n < max) {
-      if (!this.pushInto(ox, oy, b.dir, b.outBuf[0], 0)) break;
+      if (!this.pushInto(ox, oy, b.dir, b.outBuf[0], -1)) break; // -1 = aus einem Gebäude
       b.outBuf.shift();
       n++;
     }
