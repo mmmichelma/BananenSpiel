@@ -11,8 +11,8 @@ import { Sim, pileHeight, tileIndex } from '../sim/sim';
 import { bananaGeometry, bananaBunchGeometry, bananaPileTexture } from './assets';
 
 const CHUNK = 8;
-const MAX_PER_TILE = 3;
-const EXTRA_PER_TILE = 4; // zusätzliche Bananen ganz in der Nähe der Kamera
+const MAX_PER_TILE = 5;
+const EXTRA_PER_TILE = 7; // zusätzliche Bananen ganz in der Nähe der Kamera
 
 function hash(a: number, b: number) {
   let n = Math.imul(a, 374761393) + Math.imul(b, 668265263);
@@ -23,7 +23,7 @@ function hash(a: number, b: number) {
 function bananasForCount(c: number) {
   if (c <= 0) return 0;
   if (c < 4) return Math.min(c, 2);
-  if (c < 60) return 2;
+  if (c < 60) return 3;
   return MAX_PER_TILE;
 }
 
@@ -50,8 +50,8 @@ export class PileView {
   private normalsDirty = false;
   private normalsTimer = 0;
   // Wenig Polygone: davon gibt es tausende auf dem Berg
-  private bananaGeo = bananaGeometry({ len: 0.95, radius: 0.12, bend: 0.24, seg: 8, radial: 7, green: 0.3 });
-  private bunchGeo = bananaBunchGeometry(3, { len: 0.85, radius: 0.11, bend: 0.22, seg: 8, radial: 7, green: 0.35 });
+  private bananaGeo = bananaGeometry({ len: 0.5, radius: 0.064, bend: 0.13, seg: 7, radial: 6, green: 0.3 });
+  private bunchGeo = bananaBunchGeometry(4, { len: 0.46, radius: 0.06, bend: 0.12, seg: 7, radial: 6, green: 0.35 });
   private bananaMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.55 });
   lodDistance = 95;
   instancesVisible = true;
@@ -121,9 +121,9 @@ export class PileView {
           vec3 tpW = pow(abs(normalize(vTpN)), vec3(10.0));
           tpW /= (tpW.x + tpW.y + tpW.z);
           vec2 tpOff = vec2(0.37, 0.61);
-          vec4 sampledDiffuseColor = texture2D(map, vTpPos.zy / 5.0 + tpOff) * tpW.x
-            + texture2D(map, vTpPos.xz / 5.0) * tpW.y
-            + texture2D(map, vTpPos.xy / 5.0 + tpOff.yx) * tpW.z;
+          vec4 sampledDiffuseColor = texture2D(map, vTpPos.zy / 2.4 + tpOff) * tpW.x
+            + texture2D(map, vTpPos.xz / 2.4) * tpW.y
+            + texture2D(map, vTpPos.xy / 2.4 + tpOff.yx) * tpW.z;
           diffuseColor *= sampledDiffuseColor;`);
     };
     this.mesh = new THREE.Mesh(this.geo, mat);
@@ -229,7 +229,7 @@ export class PileView {
       qs.setFromUnitVectors(up, nrm);
       e.set((r3 - 0.5) * 0.5, r4 * Math.PI * 2, (hash(ti, b * 7 + 5) - 0.5) * 0.5);
       q.setFromEuler(e).premultiply(qs);
-      p.set(px, h, pz).addScaledVector(nrm, 0.07);
+      p.set(px, h, pz).addScaledVector(nrm, 0.04);
       const sc = 0.9 + hash(ti, b * 7 + 6) * 0.35;
       s.set(sc, sc, sc);
       m.compose(p, q, s);

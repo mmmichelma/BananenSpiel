@@ -33,7 +33,7 @@ export class Effects {
 
   constructor() {
     this.flyMesh = new THREE.InstancedMesh(
-      bananaGeometry({ len: 0.8, radius: 0.09, bend: 0.2, seg: 9 }),
+      bananaGeometry({ len: 0.45, radius: 0.06, bend: 0.12, seg: 9 }),
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }),
       160,
     );

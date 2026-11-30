@@ -94,7 +94,7 @@ export class GameRenderer {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 600);
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.25, 600);
     this.scene.background = new THREE.Color('#2b3038');
     this.scene.fog = new THREE.Fog('#2b3038', 140, 320);
 
@@ -271,7 +271,7 @@ export class GameRenderer {
   private scatterPos: { x: number; z: number; m: THREE.Matrix4 }[] = [];
   private scatterVersion = -1;
   private buildScatter(): THREE.InstancedMesh {
-    const geo = bananaGeometry({ len: 0.9, radius: 0.11, bend: 0.22, seg: 9, radial: 7, green: 0.3 });
+    const geo = bananaGeometry({ len: 0.48, radius: 0.062, bend: 0.12, seg: 9, radial: 7, green: 0.3 });
     const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.55 }), 140);
     let seed = 7;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -380,7 +380,7 @@ export class GameRenderer {
     this.cam.tz = Math.max(-5, Math.min(MAP_H + 5, this.cam.tz + dz));
   }
   zoom(f: number) {
-    this.cam.dist = this.cam.follow ? Math.max(2.5, Math.min(25, this.cam.dist * f)) : Math.max(7, Math.min(170, this.cam.dist * f));
+    this.cam.dist = this.cam.follow ? Math.max(1.8, Math.min(25, this.cam.dist * f)) : Math.max(7, Math.min(170, this.cam.dist * f));
   }
   rotate(dyaw: number, dpitch: number) {
     this.cam.yaw += dyaw;
@@ -406,7 +406,7 @@ export class GameRenderer {
     const r = Math.cos(c.pitch) * c.dist;
     if (c.follow) {
       // Dritte-Person-Kamera hinter der Spielfigur
-      const ty = c.ty + 1.5;
+      const ty = c.ty + 0.95;
       let cy = ty + h;
       const cx = c.tx + Math.sin(c.yaw) * r, cz = c.tz + Math.cos(c.yaw) * r;
       cy = Math.max(cy, this.groundHeight(cx, cz) + 0.6);
@@ -654,7 +654,8 @@ export class GameRenderer {
       const visible = e.x + e.w >= vr.x0 && e.x <= vr.x1 && e.y + e.h >= vr.y0 && e.y <= vr.y1;
       v.model.group.visible = visible;
       if (!visible) continue;
-      const far = v.center.distanceTo(camPos) > this.lodDist * 1.3;
+      // Große Gebäude bleiben länger detailliert (man sieht sie von weit her)
+      const far = v.center.distanceTo(camPos) > this.lodDist * (1.3 + Math.max(0, e.w - 2) * 0.35);
       v.model.detail.visible = !far;
       v.model.lod.visible = far;
       // Sammler, die nur warten, weil das Band voll ist: gelb statt rot (kein Fehler)
@@ -693,11 +694,11 @@ export class GameRenderer {
         if (this.tuning.effects && Math.random() < 0.12) this.rollFrom(ev.tile);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined && ev.pid !== undefined && ev.pid !== this.myPid) {
         const cur = this.cursorViews.get(ev.pid);
-        if (cur) this.fx.fly(this.pile.tileTop(ev.tile), cur.position.clone().setY(1.5), 0.5, 1.5);
+        if (cur) this.fx.fly(this.pile.tileTop(ev.tile), cur.position.clone().setY(0.9), 0.5, 1.5);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined && this.cam.follow) {
         if (this.tuning.effects && Math.random() < 0.6) this.rollFrom(ev.tile);
         // Im Laufen-Modus fliegt die Banane in die Hand der Figur
-        this.fx.fly(this.pile.tileTop(ev.tile), this.player.root.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0.4, 0.8);
+        this.fx.fly(this.pile.tileTop(ev.tile), this.player.root.position.clone().add(new THREE.Vector3(0, 0.7, 0)), 0.4, 0.8);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined) {
         // Fliegt zur Kamera (in den Schälbereich unten rechts)
         const to = new THREE.Vector3(0.72, -0.75, 0.5).unproject(this.camera);
@@ -807,7 +808,7 @@ export class GameRenderer {
       r.g.position.y += ((c.walk ? c.y ?? 0 : 0) - r.g.position.y) * 0.2;
       r.ring.visible = !c.walk;
       r.ch.root.visible = !!c.walk;
-      r.label.position.y = c.walk ? 2.3 : 1.6;
+      r.label.position.y = c.walk ? 1.45 : 1.6;
       r.ring.rotation.y += 0.03;
       if (c.walk) {
         r.speed += (before.distanceTo(r.g.position) * 60 - r.speed) * 0.2;

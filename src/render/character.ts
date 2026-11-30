@@ -46,6 +46,9 @@ const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 -
 
 let heldGeo: THREE.BufferGeometry | null = null;
 
+// Maßstab: ein Arbeiter ist etwa ein Feld groß – Maschinen ragen über ihn hinaus
+export const CHAR_SCALE = 0.58;
+
 export class Character {
   root = new THREE.Group();
   private J: Record<string, THREE.Object3D> = {};
@@ -64,6 +67,7 @@ export class Character {
     const refl = std('#e8e8e8', 0.2, 0.6, { emissive: '#555555', emissiveIntensity: 0.4 });
     const glove = std('#4b5563', 0.85);
     const J = this.J;
+    this.root.scale.setScalar(CHAR_SCALE);
     const body = j(this.root);
     J.hips = j(body, 0, 0.74, 0);
     const hip = m(J.hips, G.hips, pants, 0, 0, 0);
@@ -149,7 +153,8 @@ export class Character {
   setHolding(v: boolean) { this.held.visible = v; }
   grab() { this.grabTimer = 0.45; }
 
-  update(dt: number, speed: number, air: boolean) {
+  update(dt: number, speedWorld: number, air: boolean) {
+    const speed = speedWorld / CHAR_SCALE; // Animation in Körpergröße rechnen (keine rutschenden Füße)
     this.t += dt;
     this.grabTimer = Math.max(0, this.grabTimer - dt);
     const J = this.J, w = this.w;

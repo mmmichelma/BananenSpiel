@@ -227,7 +227,7 @@ export function stageVisuals(): StageVisual[] {
     { geo: banana({ body: '#ffcf40', tip: '#b88a10', stem: '#c99a20', radius: 0.064 }), mat: m(0.25, 0.85, '#6a4a00') },
     { geo: box('#c49a6c', '#8a5a2a', '#ffd21f'), mat: m(0.8) },
     { geo: box('#7b3fe4', '#ffcf40', '#ffffff'), mat: m(0.35, 0.3, '#2a1060') },
-  ];
+  ].map((v) => { v.geo.scale(0.72, 0.72, 0.72); return v; }); // echte Größe im Verhältnis zum Arbeiter
 }
 
 // ---------------------------------------------------------------- Zahnrad

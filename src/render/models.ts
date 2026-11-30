@@ -132,7 +132,7 @@ function gear(p: THREE.Object3D, r: number, m: THREE.Material, x: number, y: num
 
 let smallBanana: THREE.BufferGeometry | null = null;
 function bananaMesh(scale = 1) {
-  if (!smallBanana) smallBanana = bananaGeometry({ len: 0.5, radius: 0.065, bend: 0.12, seg: 9 });
+  if (!smallBanana) smallBanana = bananaGeometry({ len: 0.38, radius: 0.05, bend: 0.1, seg: 9 });
   const m = new THREE.Mesh(smallBanana, mats().banana);
   m.scale.setScalar(scale);
   m.castShadow = true;

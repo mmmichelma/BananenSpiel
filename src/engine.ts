@@ -822,7 +822,7 @@ export class Engine {
     const c = r.cam;
     c.follow = v === 'walk';
     if (v === 'walk') {
-      c.dist = 7.5; c.pitch = 0.32;
+      c.dist = 5; c.pitch = 0.3;
       c.tx = this.player.x; c.tz = this.player.z; c.ty = this.player.y;
     } else {
       c.dist = 40; c.pitch = 0.95;
@@ -833,13 +833,13 @@ export class Engine {
 
   // Kann die Figur hier stehen? (Gebäude blockieren, Bänder und Logistik nicht)
   private blocked(x: number, z: number, fromY: number): boolean {
-    const R = 0.28;
+    const R = 0.18;
     for (const [dx, dz] of [[-R, -R], [R, -R], [-R, R], [R, R]]) {
       const tx = Math.floor(x + dx), tz = Math.floor(z + dz);
       if (tx < 0 || tz < 0 || tx >= 128 || tz >= 112) return true;
       const e = this.sim.entAt(tx, tz);
       if (e && e.kind === 'building' && BUILDINGS[e.type].category !== 'logistic') return true;
-      if (this.r!.groundHeight(x + dx, z + dz) - fromY > 0.9) return true; // zu steil
+      if (this.r!.groundHeight(x + dx, z + dz) - fromY > 0.75) return true; // zu steil
     }
     return false;
   }
@@ -861,7 +861,7 @@ export class Engine {
     const len = Math.hypot(ix, iz);
     if (len > 1) { ix /= len; iz /= len; }
     const run = this.running !== (k.has('shift'));
-    const maxSpeed = run ? 8 : 4.2;
+    const maxSpeed = run ? 6.2 : 3.3;
     const tvx = ix * maxSpeed, tvz = iz * maxSpeed;
     const a = 1 - Math.exp(-(p.air ? 3 : 12) * dt);
     p.vx += (tvx - p.vx) * a;
@@ -880,7 +880,7 @@ export class Engine {
     const ground = r.groundHeight(p.x, p.z);
     p.vy -= 22 * dt;
     p.y += p.vy * dt;
-    if (p.y <= ground || (!p.air && ground - p.y < 0.9 && p.y - ground < 0.25)) {
+    if (p.y <= ground || (!p.air && ground - p.y < 0.75 && p.y - ground < 0.2)) {
       if (p.air && p.vy < -5) sfx.land();
       p.y = ground;
       p.vy = 0;
@@ -936,7 +936,7 @@ export class Engine {
 
   jump() {
     if (this.view !== 'walk' || this.player.air) return;
-    this.player.vy = 7.5;
+    this.player.vy = 5.8;
     this.player.air = true;
     sfx.jump();
   }
