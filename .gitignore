@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-solo/
+*.log
+banana-mountain-solo.html
+banana-mountain.apk
+desktop/out/
+desktop/game/index.html
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+ios-app/www/
+ios-app/ios/App/App/public/

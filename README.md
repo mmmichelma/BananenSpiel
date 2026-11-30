@@ -9,13 +9,28 @@ Der Berg ist endlich. Es wachsen nie neue Bananen nach.
 Du brauchst [Node.js](https://nodejs.org) (Version 18 oder neuer).
 
 ```bash
-cd banana-mountain
 npm install        # einmalig
 npm run dev        # Entwicklungsserver -> http://localhost:5173
 ```
 
 Fertige Version bauen: `npm run build` (liegt dann in `dist/`, kann auf jeden Webserver).
 Tests: `npm test`
+
+## Alle Versionen
+
+| Version | Ordner | Bauen |
+|---|---|---|
+| Website / Einzeldatei | `src/` | `npm run solo` → `banana-mountain-solo.html` |
+| Android (APK) | `android/` | `npm run apk` (Android SDK nötig) |
+| Windows / Linux (Steam) | `desktop/` | siehe `steam/ANLEITUNG-STEAM.md` |
+| iPad / iPhone | `ios-app/` | siehe `ios-app/ANLEITUNG-IPAD.md` (Mac mit Xcode nötig) |
+
+Steam-Shopbilder, Screenshots und Erfolge liegen in `steam/`.
+
+## Mehrspieler (im Browser)
+
+Auf der claude.ai-Seite des Spiels: **Mehrspieler** → Fabrik öffentlich oder privat (mit Einladungscode) öffnen.
+Freunde treten über die Liste oder den Code bei. Geht der Gastgeber, übernimmt automatisch ein Mitspieler.
 
 ## So spielst du
 
