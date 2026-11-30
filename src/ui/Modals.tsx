@@ -114,6 +114,8 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
       </div>
       <button className="btn ghost wide-btn" onClick={() => { onClose(); onSettings(); }}>Einstellungen (Grafik, Audio, Steuerung)</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>
+      <button className="btn ghost wide-btn" onClick={() => { engine.save(); engine.showTitle(); onClose(); }}>Hauptmenü</button>
+      {engine.desktop && <button className="btn ghost wide-btn" onClick={() => { engine.save().finally(() => engine.desktop!.quit()); }}>Spiel beenden</button>}
       <CodeBox engine={engine} />
       <p className="note">{engine.mode === 'guest' ? 'Der Besitzer der Fabrik speichert automatisch.' : engine.mode === 'host' ? 'Online gespeichert' : 'Automatisch gespeichert'} {engine.mode !== 'guest' && engine.lastSaved ? ` (zuletzt um ${new Date(engine.lastSaved).toLocaleTimeString('de-DE')})` : ''}. Wenn das Spiel geschlossen ist, steht die Fabrik still.</p>
     </Modal>

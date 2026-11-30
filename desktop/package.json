@@ -1,0 +1,23 @@
+{
+  "name": "banana-mountain-desktop",
+  "productName": "Banana Mountain",
+  "version": "1.0.0",
+  "description": "Banana Mountain – Fabrik-Simulator",
+  "main": "main.js",
+  "private": true,
+  "author": "Banana Mountain",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^18.4.4",
+    "electron": "^33.4.11",
+    "@fontsource/inter": "^5.0.0"
+  },
+  "dependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "build:win": "node build.js win32",
+    "build:linux": "node build.js linux"
+  }
+}

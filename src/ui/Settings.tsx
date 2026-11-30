@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Engine, Settings } from '../engine';
 import { QUALITIES } from '../render/world';
 import { IconClose } from './Icons';
@@ -43,6 +43,8 @@ export function SettingsModal({ engine, onClose }: { engine: Engine; onClose: ()
   const set = (p: Partial<Settings>) => engine.setSettings(p);
   const confirmReset = useRef(false);
   const [resetAsk, setResetAsk] = useState(false);
+  const [full, setFull] = useState<boolean | null>(null);
+  useEffect(() => { engine.desktop?.isFullscreen().then(setFull).catch(() => {}); }, [engine]);
   void confirmReset;
 
   return (
@@ -66,6 +68,7 @@ export function SettingsModal({ engine, onClose }: { engine: Engine; onClose: ()
             <Choice label="Bildrate begrenzen" value={s.fpsLimit} options={[[0, 'Aus'], [30, '30'], [60, '60'], [120, '120']]} onChange={(v) => set({ fpsLimit: v })} />
             <Toggle label="Automatische Qualität" note="senkt die Grafik, wenn es ruckelt" value={s.autoQuality} onChange={(v) => set({ autoQuality: v })} />
             <Toggle label="Effekte" note="Dampf, Funken, kullernde Bananen" value={s.effects} onChange={(v) => set({ effects: v })} />
+ {engine.desktop && full !== null && <Toggle label="Vollbild" note="auch mit F11" value={full} onChange={(v) => { engine.desktop!.setFullscreen(v); setFull(v); }} />}
             <Toggle label="Tag und Nacht" note="ein Tag dauert 10 Minuten, nachts gehen die Hallenlampen an" value={s.dayNight} onChange={(v) => set({ dayNight: v })} />
             <Toggle label="FPS anzeigen" value={s.showFps} onChange={(v) => set({ showFps: v })} />
             <p className="note">Läuft es ruckelig? Qualität „Niedrig“ wählen oder die Auflösung senken.</p>

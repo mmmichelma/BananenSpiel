@@ -1,0 +1,28 @@
+"AppBuild"
+{
+	"AppID" "DEINE_APP_ID"
+	"Desc" "Banana Mountain 1.0"
+	"ContentRoot" "..\..\desktop\out\"
+	"BuildOutput" ".\build_output\"
+	"Depots"
+	{
+		"DEINE_WINDOWS_DEPOT_ID"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "BananaMountain-win32-x64\*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+		}
+		"DEINE_LINUX_DEPOT_ID"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "BananaMountain-linux-x64\*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+		}
+	}
+}

@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hints: true, startView: 'walk', dayNight: true,
 };
 export type View = 'walk' | 'build';
+export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
 
 const SETTINGS_KEY = 'banana-mountain-settings';
 
@@ -255,6 +256,19 @@ export class Engine {
     }
   }
 
+  // ================================================================ Hauptmenü & Desktop (Steam)
+  paused = false;
+  get desktop(): DesktopApi | null { return (window as unknown as { bmDesktop?: DesktopApi }).bmDesktop ?? null; }
+  startFromTitle() { this.paused = false; this.setView(this.settings.startView); this.emit(); }
+  showTitle() { this.paused = true; this.emit(); }
+  // alle bereits geschafften Aufgaben an Steam melden (z. B. nach dem Laden)
+  syncAchievements() {
+    const d = this.desktop;
+    if (!d) return;
+    const mask = this.sim.stats.goals ?? 0;
+    for (let i = 0; i < GOALS.length; i++) if (mask & (1 << i)) d.achievement(`GOAL_${i}`);
+  }
+
   // ================================================================ Tutorial
   private updateTutorial() {
     if (!this.loaded) return;
@@ -264,9 +278,11 @@ export class Engine {
       if (!this.syncing) for (const i of list.slice(-3)) {
         const g = GOALS[i];
         this.toast(`🏆 Aufgabe geschafft: ${g.name} – +${formatMoney(g.reward)}`, 'good');
+        this.desktop?.achievement(`GOAL_${i}`);
         sfx.fanfare();
       }
     }
+    if (this.paused) { this.tut = null; this.r?.setBeacon(null); return; }
     if (!this.tutInit) {
       this.tutInit = true;
       const saved = ls.get('bm-tutorial');
@@ -632,7 +648,11 @@ export class Engine {
     this.lastRender = now;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    this.stepSim(dt);
+    // Hauptmenü: Spiel pausiert, Kamera kreist langsam um die Fabrik
+    if (this.paused) {
+      this.acc = 0;
+      if (this.r) { const c = this.r.cam; c.follow = false; c.yaw += dt * 0.06; c.tx += (64 - c.tx) * dt; c.tz += (58 - c.tz) * dt; c.dist += (52 - c.dist) * dt; c.pitch += (0.72 - c.pitch) * dt; }
+    } else this.stepSim(dt);
     if (this.view === 'walk') this.updateWalk(dt);
     else {
       this.keyboardCamera(dt);

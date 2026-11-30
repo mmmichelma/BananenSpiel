@@ -16,6 +16,7 @@ import { RoomModal } from './ui/RoomUI';
 import { GoalsModal, GoalTracker } from './ui/Goals';
 import { HelpModal } from './ui/Help';
 import { RobotsModal } from './ui/Robots';
+import { TitleScreen } from './ui/Title';
 
 export const SOLO = import.meta.env.VITE_SOLO === '1';
 // Gerät erkennen: Touch-Bedienung und kleine Bildschirme bekommen eine eigene Anordnung
@@ -50,7 +51,8 @@ export default function App() {
     engine.attach(canvas.current);
     // Solo-Version (ohne Server): direkt offline starten
     if (SOLO) {
-      engine.startOffline().then(() => { if (alive) setReady(true); engine.initRoom(); });
+      engine.paused = true; // mit dem Hauptmenü beginnen
+      engine.startOffline().then(() => { if (alive) setReady(true); engine.initRoom(); engine.syncAchievements(); });
       return () => { alive = false; engine.detach(); };
     }
     // Angemeldet geblieben? Dann direkt in die eigene Fabrik
@@ -90,7 +92,14 @@ export default function App() {
           <span>Der Bananenberg wird aufgeschüttet …</span>
         </div>
       )}
-      {ready && (
+      {ready && engine.paused && modal === 'none' && <TitleScreen engine={engine} onSettings={() => setModal('settings')} onHelp={() => setModal('help')} />}
+      {ready && engine.paused && (modal === 'settings' || modal === 'help') && (
+        <>
+          {modal === 'settings' && <SettingsModal engine={engine} onClose={() => setModal('none')} />}
+          {modal === 'help' && <HelpModal engine={engine} onClose={() => setModal('none')} />}
+        </>
+      )}
+      {ready && !engine.paused && (
         <>
           <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} onGoals={() => setModal('goals')} onHelp={() => setModal('help')} onRobots={() => setModal('robots')} />
           {!dev.small && <GoalTracker engine={engine} onOpen={() => setModal('goals')} />}

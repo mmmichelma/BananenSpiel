@@ -1,0 +1,43 @@
+/*
+ * Hauptmenü (Titelbildschirm): erscheint beim Start. Hinter dem Menü kreist die Kamera um die Fabrik.
+ */
+import { useEffect, useState } from 'react';
+import type { Engine } from '../engine';
+import { TOTAL } from '../sim/defs';
+import { fmtInt, formatMoney } from './format';
+
+export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; onSettings: () => void; onHelp: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [steam, setSteam] = useState<string | null>(null);
+  const d = engine.desktop;
+  useEffect(() => { d?.steamInfo().then((i) => setSteam(i.available ? (i.name || '') : null)).catch(() => {}); }, [d]);
+  const sim = engine.sim;
+  const hasSave = sim.stats.time > 5 || sim.stats.sold > 0;
+  return (
+    <div className="title-screen">
+      <div className="title-card">
+        <div className="title-logo">
+          <svg width="92" height="92" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
+          <div><h1>BANANA<br />MOUNTAIN</h1><p>Fabrik-Simulator · 1.000.000 Bananen</p></div>
+        </div>
+        {hasSave && (
+          <div className="title-save">
+            <span>Dein Spielstand</span>
+            <b>{formatMoney(sim.money)}</b>
+            <small>{fmtInt(sim.stats.sold)} von {fmtInt(TOTAL)} Bananen verkauft</small>
+          </div>
+        )}
+        <div className="title-buttons">
+          <button className="btn big" autoFocus onClick={() => engine.startFromTitle()}>{hasSave ? 'Weiterspielen' : 'Spiel starten'}</button>
+          {hasSave && (!confirm
+            ? <button className="btn ghost" onClick={() => setConfirm(true)}>Neues Spiel</button>
+            : <div className="confirm"><span>Den alten Spielstand löschen?</span><button className="btn danger" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Ja, neu anfangen</button><button className="btn ghost" onClick={() => setConfirm(false)}>Nein</button></div>)}
+          <button className="btn ghost" onClick={onSettings}>Einstellungen</button>
+          <button className="btn ghost" onClick={onHelp}>Steuerung</button>
+          {d && <button className="btn ghost" onClick={() => { engine.save().finally(() => d.quit()); }}>Beenden</button>}
+        </div>
+        <small className="title-foot">{steam !== null ? `Steam verbunden${steam ? ` · ${steam}` : ''}` : d ? 'Steam nicht verbunden – Erfolge werden nicht übertragen' : ''}</small>
+      </div>
+    </div>
+  );
+}

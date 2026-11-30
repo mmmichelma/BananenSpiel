@@ -465,3 +465,20 @@ html.compact .build-tabs .tool span { display: none; }
 .robot-actions .btn { flex: 1 1 auto; }
 .emoji-ico { font-size: 16px; line-height: 1; }
 .reactor-btn { background: linear-gradient(180deg, #4ee8ff, #0f9fb8); color: #04232a; box-shadow: 0 3px 0 #08616f; }
+
+/* Hauptmenü */
+.title-screen { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; padding: 6vh 6vw; background: linear-gradient(90deg, rgba(12,14,19,.92) 0%, rgba(12,14,19,.75) 38%, rgba(12,14,19,0) 70%); animation: tutIn .5s ease-out; }
+.title-card { display: flex; flex-direction: column; gap: 22px; width: min(440px, 90vw); }
+.title-logo { display: flex; align-items: center; gap: 16px; }
+.title-logo h1 { margin: 0; font-size: clamp(34px, 5vw, 56px); line-height: .95; font-weight: 900; letter-spacing: -1px; color: #ffd21f; text-shadow: 0 4px 0 #a07800, 0 10px 30px rgba(0,0,0,.5); }
+.title-logo p { margin: 8px 0 0; opacity: .8; font-weight: 600; }
+.title-save { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.title-save span { font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.title-save b { font-size: 22px; color: #7dff9a; }
+.title-save small { opacity: .75; }
+.title-buttons { display: flex; flex-direction: column; gap: 10px; }
+.title-buttons .btn { padding: 13px 16px; font-size: 16px; text-align: left; }
+.title-buttons .btn.big { font-size: 19px; padding: 16px 18px; }
+.title-buttons .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.title-foot { opacity: .55; font-size: 12px; }
+@media (max-width: 700px) { .title-screen { background: rgba(12,14,19,.85); justify-content: center; } }
