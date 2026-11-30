@@ -52,7 +52,9 @@ export interface BuildingDef {
   desc: string;
   speed?: number;      // Sammler & Maschinen: Bananen pro Sekunde
   radius?: number;     // Sammler: Arbeitsradius in Feldern
-  inStage?: number;    // Maschinen: benötigter Zustand
+  inStage?: number;    // Maschinen: benötigter Zustand (bei Werken: niedrigster angenommener)
+  outStage?: number;   // Werke: Zustand nach der Verarbeitung (Standard: inStage + 1)
+  big?: boolean;       // Großanlage (Endgame)
   rate?: number;       // Verkauf & Lager: Bananen pro Sekunde
   capacity?: number;   // Lager
   upgradable?: boolean;
@@ -68,6 +70,9 @@ const B: BuildingDef[] = [
   { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 15000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
   { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 100000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
   { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1000000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
+  { id: 'tower', name: 'Saugturm', category: 'collector', price: 40000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
+  { id: 'crane', name: 'Portalkran', category: 'collector', price: 400000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
+  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 5000000, w: 6, h: 6, speed: 1500, radius: 20, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 100, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 250, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
@@ -78,12 +83,17 @@ const B: BuildingDef[] = [
   { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 25000, w: 2, h: 2, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
   { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 75000, w: 2, h: 2, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
   { id: 'premium', name: 'Premium-Produktionsmaschine', category: 'machine', price: 250000, w: 3, h: 3, speed: 5, inStage: 8, upgradable: true, desc: 'Verpackt → Premium' },
+  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 150000, w: 5, h: 5, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
+  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 2000000, w: 5, h: 5, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
+  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 20000000, w: 5, h: 5, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
+  { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 9, h: 9, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
   { id: 'sell1', name: 'Standard-Verkauf', category: 'sell', price: 200, w: 2, h: 2, rate: 10, desc: 'Verkauft 10 Bananen/s. Nimmt von allen Seiten an.' },
   { id: 'sell2', name: 'Großhandel', category: 'sell', price: 15000, w: 3, h: 3, rate: 50, desc: 'Verkauft 50 Bananen/s.' },
   { id: 'sell3', name: 'Exportzentrum', category: 'sell', price: 250000, w: 3, h: 3, rate: 250, desc: 'Verkauft 250 Bananen/s.' },
   { id: 'sell4', name: 'Globales Vertriebszentrum', category: 'sell', price: 2000000, w: 4, h: 4, rate: 1000, desc: 'Verkauft 1.000 Bananen/s.' },
+  { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 6, h: 6, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   // ---------------------------------------------------------------- Lager
   { id: 'buffer', name: 'Puffer', category: 'storage', price: 100, w: 1, h: 1, capacity: 50, rate: 20, desc: 'Kleiner Zwischenspeicher (50).' },
   { id: 'storage', name: 'Lager', category: 'storage', price: 1500, w: 2, h: 2, capacity: 1000, rate: 60, desc: 'Großes Lager (1.000).' },

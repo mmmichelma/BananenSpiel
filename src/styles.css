@@ -464,3 +464,4 @@ html.compact .build-tabs .tool span { display: none; }
 .robot-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .robot-actions .btn { flex: 1 1 auto; }
 .emoji-ico { font-size: 16px; line-height: 1; }
+.reactor-btn { background: linear-gradient(180deg, #4ee8ff, #0f9fb8); color: #04232a; box-shadow: 0 3px 0 #08616f; }

@@ -242,6 +242,7 @@ export class GameRenderer {
   }
 
   private drones = new DroneView();
+  private lastFly = new Map<number, number>();
 
   // ---------------------------------------------------------------- Tag & Nacht
   private hemi!: THREE.HemisphereLight;
@@ -416,7 +417,9 @@ export class GameRenderer {
       this.camera.position.set(cx, cy, cz);
       this.camera.lookAt(c.tx, ty, c.tz);
     } else {
-      this.camera.position.set(c.tx + Math.sin(c.yaw) * r, h, c.tz + Math.cos(c.yaw) * r);
+      const px = c.tx + Math.sin(c.yaw) * r, pz = c.tz + Math.cos(c.yaw) * r;
+      // nie in den Bananenberg (oder Boden) hineinfahren
+      this.camera.position.set(px, Math.max(h, this.groundHeight(px, pz) + 1.5), pz);
       this.camera.lookAt(c.tx, 0, c.tz);
     }
     // Sichtbarer Bereich (grob) für das Ausblenden entfernter Objekte
@@ -693,6 +696,10 @@ export class GameRenderer {
       if (ev.t === 'grab' && flyBudget > 0 && ev.tile !== undefined) {
         const v = this.views.get(ev.id!);
         if (!v || !v.model.group.visible) continue;
+        // höchstens ~3 fliegende Bananen pro Sekunde und Sammler (schnelle Bagger sonst ein Bananen-Sturm)
+        const lf = this.lastFly.get(ev.id!) ?? -1;
+        if (this.time - lf < 0.33) continue;
+        this.lastFly.set(ev.id!, this.time);
         flyBudget--;
         this.fx.fly(this.pile.tileTop(ev.tile), v.center.clone().setY(1.2), 0.5, 1.5);
         if (this.tuning.effects && Math.random() < 0.12) this.rollFrom(ev.tile);

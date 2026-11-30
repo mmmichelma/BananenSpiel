@@ -8,7 +8,7 @@
 import {
   TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, DT, DX, DY, STAGES,
   BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
-  machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap,
+  machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
   DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST,
 } from './defs';
@@ -972,6 +972,59 @@ export class Sim {
     return { cost };
   }
 
+  // ---------------------------------------------------------------- Endausbau: das Bananen-Kraftwerk
+  // Ring um den Berg, 8 Schaufelradbagger, 2 Fusionsreaktoren mit Kühltürmen, 2 Raumhäfen.
+  buildEndgame(): { cost: number } | { error: string } {
+    let x0 = MAP_W, x1 = 0, y0 = MAP_H, y1 = 0;
+    for (let i = 0; i < this.pile.length; i++) if (this.pile[i]) {
+      const x = i % MAP_W, y = (i / MAP_W) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < x0) return { error: 'Der Bananenberg ist leer.' };
+    const L = x0 - 2, R = x1 + 2, T = Math.max(7, y0 - 2), B = y1;
+    const midY = Math.round((T + B) / 2), midX = Math.round((L + R) / 2);
+    const TIER = BELT_TIERS.length - 1;
+    const RB = B + 1, top = RB + 1;
+    const belts: [number, number, number][] = [];
+    for (const ry of [T, RB]) {
+      for (let x = L + 1; x < midX; x++) belts.push([x, ry, 2]);
+      for (let x = midX; x < R; x++) belts.push([x, ry, 0]);
+    }
+    for (let y = T; y < top; y++) belts.push([L, y, 1], [R, y, 1]);
+    const parts: { type: string; x: number; y: number; dir: number; level: number }[] = [];
+    for (const col of [L, R]) {
+      parts.push({ type: 'reactor', x: col - 4, y: top, dir: 1, level: MAX_LEVEL });
+      belts.push([col, top + 9, 1]);
+      parts.push({ type: 'port', x: col - 2, y: top + 10, dir: 1, level: 1 });
+    }
+    if (top + 16 > MAP_H) return { error: 'Zu wenig Platz unter dem Berg.' };
+    for (const dy of [-10, 2]) {
+      parts.push({ type: 'wheel', x: L - 6, y: midY + dy, dir: 0, level: 1 });
+      parts.push({ type: 'wheel', x: R + 1, y: midY + dy, dir: 2, level: 1 });
+    }
+    for (const dx of [-15, 9]) parts.push({ type: 'wheel', x: midX + dx, y: T - 6, dir: 1, level: 1 });
+    for (const dx of [-14, 8]) parts.push({ type: 'wheel', x: midX + dx, y: RB + 1, dir: 3, level: 1 });
+    const used = new Set<number>();
+    for (const [bx, by] of belts) {
+      if (!inBounds(bx, by) || !this.cellFree(bx, by) || used.has(tileIndex(bx, by))) return { error: 'Kein Platz für das Kraftwerk – dort steht schon etwas. Am besten in einem neuen Spiel bauen.' };
+      used.add(tileIndex(bx, by));
+    }
+    for (const p of parts) {
+      if (!this.canPlace(p.type, p.x, p.y, p.dir)) return { error: 'Kein Platz für das Kraftwerk – dort steht schon etwas. Am besten in einem neuen Spiel bauen.' };
+      for (const [fx, fy] of this.footprint(p.type, p.x, p.y, p.dir)) {
+        if (used.has(tileIndex(fx, fy))) return { error: 'Kein Platz für das Kraftwerk.' };
+        used.add(tileIndex(fx, fy));
+      }
+    }
+    const cost = belts.length * BELT_TIERS[TIER].price + parts.reduce((a, p) => a + buildCost(p.type, p.level), 0);
+    const before = this.money;
+    this.money += cost + 1;
+    for (const p of parts) this.place(p.type, p.x, p.y, p.dir, { level: p.level });
+    for (const [bx, by, d] of belts) this.placeBelt(bx, by, d, TIER);
+    this.money = before;
+    return { cost };
+  }
+
   // ---------------------------------------------------------------- Kopieren & Einfügen
   copy(ids: number[]): Blueprint | null {
     const list = ids.map((id) => this.ents.get(id)).filter(Boolean) as Ent[];
@@ -1169,7 +1222,7 @@ export class Sim {
         return true;
       }
       case 'machine': {
-        if (moveDir !== b.dir || it.s !== def.inStage) return false;
+        if (moveDir !== b.dir || it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
         if (b.inBuf.length >= bufferCap(machineSpeed(def, b.level))) return false;
         b.inBuf.push(it);
         return true;
@@ -1339,10 +1392,13 @@ export class Sim {
         if (active) {
           b.progress += speed * DT;
           const q = qualityMult(b.level);
+          const out = def.outStage ?? def.inStage! + 1;
           while (b.progress >= 1 && b.inBuf.length && b.outBuf.length < cap) {
             const it = b.inBuf.shift()!;
-            it.s++;
-            it.q *= q;
+            // Werke überspringen mehrere Schritte – der Qualitätsbonus gilt für jeden übersprungenen Schritt
+            const jump = out - it.s;
+            it.s = out;
+            it.q *= ipow(q, jump);
             b.outBuf.push(it);
             b.progress -= 1;
             b.processed++;

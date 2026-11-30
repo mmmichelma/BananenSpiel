@@ -388,3 +388,18 @@ describe('Roboter', () => {
     expect(sim.buildingList().find((b) => b.type === 'grab1')!.level).toBeGreaterThan(1);
   });
 });
+
+describe('Endausbau', () => {
+  it('Kraftwerk: Bagger, Reaktoren und Raumhäfen laufen und verkaufen Premium', () => {
+    const sim = Sim.newGame();
+    const r = sim.buildEndgame();
+    expect('cost' in r).toBe(true);
+    for (let i = 0; i < SIM_HZ * 60 * 5; i++) sim.step();
+    const st: Record<string, string> = {};
+    for (const b of sim.buildingList()) if (b.type !== 'base') st[b.type + '@' + b.x + ',' + b.y] = b.status;
+    console.log('Endausbau:', Math.round(sim.rates().sold), 'Bananen/s', Math.round(sim.rates().income / 1e3), 'Tsd $/s', JSON.stringify(st));
+    expect(sim.stats.bestStage).toBe(9);
+    expect(sim.rates().sold).toBeGreaterThan(100);
+    expect(sim.audit().total).toBe(TOTAL);
+  });
+});

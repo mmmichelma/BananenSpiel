@@ -1181,6 +1181,413 @@ function buildTunnel(type: string, entrance: boolean): Model {
 }
 
 // ================================================================ Fabrik
+
+// ================================================================ Großanlagen (Endgame)
+/*
+ * Verschmilzt alle unbeweglichen Teile unterhalb von `root` zu einem Objekt pro Material
+ * (aus hunderten Draw-Calls werden wenige). Bewegliche Teile in `keep` bleiben einzeln.
+ */
+function flatten(root: THREE.Object3D, keep: THREE.Object3D[] = []) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const remove: THREE.Mesh[] = [];
+  const skip = new Set(keep);
+  const walk = (o: THREE.Object3D) => {
+    for (const c of [...o.children]) {
+      if (skip.has(c)) continue;
+      const mesh = c as THREE.Mesh;
+      if (mesh.isMesh && !Array.isArray(mesh.material)) {
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        let g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+        g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld));
+        const needUv = !!(mat.map || mat.roughnessMap || mat.bumpMap);
+        for (const name of Object.keys(g.attributes)) {
+          if (name === 'position' || name === 'normal') continue;
+          if (name === 'uv' && needUv) continue;
+          if (name === 'color' && mat.vertexColors) continue;
+          g.deleteAttribute(name);
+        }
+        if (needUv && !g.attributes.uv) continue; // passt nicht zusammen – einzeln lassen
+        if (!byMat.has(mat)) byMat.set(mat, []);
+        byMat.get(mat)!.push(g);
+        remove.push(mesh);
+      }
+      walk(c);
+    }
+  };
+  walk(root);
+  for (const m of remove) m.parent?.remove(m);
+  for (const [mat, list] of byMat) {
+    const merged = mergeGeometries(list);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+}
+
+// Hilfen: Fachwerk-Träger (Gitterbalken) entlang x, Seil/Stab zwischen zwei Punkten
+function truss(p: THREE.Object3D, len: number, hgt: number, wid: number, mat: THREE.Material, x = 0, y = 0, z = 0) {
+  const g = group(p, x, y, z);
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) box(g, len, 0.12, 0.12, mat, 0, sy * hgt / 2, sz * wid / 2);
+  const n = Math.max(2, Math.round(len / 0.8));
+  for (let i = 0; i <= n; i++) {
+    const xx = -len / 2 + (i / n) * len;
+    for (const sz of [-1, 1]) box(g, 0.07, hgt, 0.07, mat, xx, 0, sz * wid / 2);
+    box(g, 0.07, 0.07, wid, mat, xx, hgt / 2, 0);
+    if (i < n) for (const sz of [-1, 1]) {
+      const d = box(g, Math.hypot(len / n, hgt), 0.06, 0.06, mat, xx + len / n / 2, 0, sz * wid / 2);
+      d.rotation.z = (i % 2 ? 1 : -1) * Math.atan2(hgt, len / n);
+    }
+  }
+  return g;
+}
+function rod(p: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) {
+  const len = a.distanceTo(b);
+  const m = add(p, new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), mat));
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return m;
+}
+function railing(p: THREE.Object3D, r: number, y: number, mat: THREE.Material, n = 16) {
+  add(p, new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 6, 48).rotateX(Math.PI / 2), mat), 0, y + 0.45, 0);
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; cyl(p, 0.025, 0.025, 0.45, mat, Math.cos(a) * r, y + 0.22, Math.sin(a) * r, 6); }
+}
+
+// ---------------------------------------------------------------- Saugturm (4×4)
+function buildTower(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 4, 4);
+  ports(d, 4, 4, false, true);
+  cyl(d, 1.35, 1.5, 0.6, m.dark, -0.2, 0.45, 0, 32);
+  const H = 4.6;
+  for (let i = 0; i < 5; i++) {
+    const y = 0.75 + i * (H / 5);
+    const r = 1.0 - i * 0.06;
+    cyl(d, r - 0.03, r, H / 5 - 0.04, i % 2 ? m.white : m.panelBlue, -0.2, y + H / 10, 0, 32);
+    add(d, new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.05, 8, 48).rotateX(Math.PI / 2), m.steel), -0.2, y, 0);
+  }
+  // Leiter und Plattform
+  for (const s of [-1, 1]) box(d, 0.05, H, 0.05, m.steel, -0.2 - 1.05, 0.75 + H / 2, s * 0.2);
+  for (let i = 0; i < 14; i++) box(d, 0.05, 0.04, 0.4, m.steel, -0.2 - 1.05, 0.9 + i * 0.32, 0);
+  const top = 0.75 + H;
+  cyl(d, 1.2, 1.2, 0.12, m.dark, -0.2, top, 0, 32);
+  const rail = group(d, -0.2, top, 0);
+  railing(rail, 1.15, 0.06, m.yellow);
+  add(d, new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), m.orange), -0.2, top + 0.06, 0);
+  // schwenkbarer Saugrüssel
+  const yawG = group(d, -0.2, top + 0.3, 0);
+  box(yawG, 1.6, 0.35, 0.45, m.orange, 0.9, 0.2, 0);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(1.6, 0.2, 0), new THREE.Vector3(3.2, 0.1, 0), new THREE.Vector3(4.6, -1.6, 0), new THREE.Vector3(5.2, -3.6, 0)]);
+  add(yawG, new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.22, 14, false), m.rubber));
+  for (let i = 1; i < 10; i++) {
+    const pt = curve.getPoint(i / 10), tg = curve.getTangent(i / 10);
+    const ring = add(yawG, new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.035, 6, 20), m.steel), pt.x, pt.y, pt.z);
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tg);
+  }
+  cyl(yawG, 0.32, 0.22, 0.5, m.orange, 5.2, -3.9, 0, 16);
+  const lamp = lampAt(d, 1.5, 1.2, 1.5);
+  flatten(yawG);
+  flatten(d, [yawG, lamp]);
+  return finish(type, d, lamp, 5.6, (c) => {
+    const w = c.status === 'working';
+    yawG.rotation.y = dampAngle(yawG.rotation.y, w ? yawTo(c.target) : 0, 1.5, c.dt);
+    yawG.rotation.z = w ? Math.sin(c.t * 3) * 0.03 : 0;
+  });
+}
+
+// ---------------------------------------------------------------- Portalkran (5×5)
+function buildCrane(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 5, 5);
+  ports(d, 5, 5, false, true);
+  const H = 6.2;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    box(d, 0.45, H, 0.45, m.yellow, sx * 1.9, H / 2 + 0.15, sz * 1.9);
+    box(d, 0.7, 0.3, 0.7, m.dark, sx * 1.9, 0.3, sz * 1.9);
+  }
+  for (const sz of [-1, 1]) truss(d, 4.3, 0.6, 0.35, m.yellow, 0, H - 0.2, sz * 1.9);
+  for (const sx of [-1, 1]) truss(d, 0.35, 0.6, 3.9, m.yellow, sx * 1.9, H - 0.2, 0);
+  // Drehkranz und Ausleger
+  cyl(d, 1.1, 1.1, 0.35, m.dark, 0, H + 0.3, 0, 32);
+  const yawG = group(d, 0, H + 0.5, 0);
+  box(yawG, 2.2, 1.2, 1.6, m.orange, -0.8, 0.6, 0);               // Maschinenhaus
+  box(yawG, 0.8, 0.8, 1.2, m.glass, 0.6, 0.4, 0.6);               // Kabine
+  box(yawG, 1.4, 1.2, 1.4, m.darker, -2.4, 0.4, 0);               // Gegengewicht
+  truss(yawG, 9, 0.8, 0.8, m.yellow, 4.2, 0.6, 0);
+  const mast = new THREE.Vector3(-0.4, 3.2, 0);
+  box(yawG, 0.3, 2.4, 0.3, m.yellow, -0.4, 2.0, 0);
+  rod(yawG, mast, new THREE.Vector3(8.4, 1.0, 0), 0.03, m.steel);
+  rod(yawG, mast, new THREE.Vector3(-2.8, 1.0, 0), 0.03, m.steel);
+  const trolley = group(yawG, 6, 0.05, 0);
+  box(trolley, 0.9, 0.35, 1.0, m.dark, 0, 0, 0);
+  const cable = add(trolley, new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), m.darker));
+  const claw = group(trolley, 0, -2, 0);
+  box(claw, 0.7, 0.3, 0.7, m.orange, 0, 0, 0);
+  const fingers: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) { const f = box(claw, 0.12, 0.7, 0.12, m.dark, Math.cos(i * Math.PI / 2) * 0.32, -0.45, Math.sin(i * Math.PI / 2) * 0.32); fingers.push(f); }
+  const load = group(claw, 0, -0.55, 0);
+  for (let i = 0; i < 5; i++) { const b = bananaMesh(1); b.position.set((i % 3 - 1) * 0.12, (i > 2 ? 0.08 : 0), (i % 2) * 0.1 - 0.05); b.rotation.y = i; load.add(b); }
+  const lamp = lampAt(d, 1.4, 1.2, -1.4);
+  flatten(load);
+  flatten(yawG, [trolley]);
+  flatten(d, [yawG, lamp]);
+  return finish(type, d, lamp, 7.5, (c) => {
+    const w = c.status === 'working';
+    yawG.rotation.y = dampAngle(yawG.rotation.y, w ? yawTo(c.target) : 0, 0.8, c.dt);
+    const ph = w ? (c.t * 0.35) % 1 : 0.5;
+    // Laufkatze fährt raus, Greifer senkt sich, greift, fährt zurück
+    const out = ph < 0.5 ? ease(ph * 2) : 1 - ease((ph - 0.5) * 2);
+    trolley.position.x = 1.6 + out * 6.4;
+    const drop = Math.max(0, Math.sin(Math.min(1, Math.max(0, (out - 0.75) / 0.25)) * Math.PI)) * 4.5;
+    const len = 1.2 + drop;
+    claw.position.y = -len - 0.2;
+    cable.scale.y = len; cable.position.y = -len / 2;
+    const closed = ph > 0.5 ? 1 : 0;
+    fingers.forEach((f, i) => { f.rotation.x = (i % 2 ? 1 : -1) * (0.4 - closed * 0.35); });
+    load.visible = w && ph > 0.5;
+  });
+}
+
+// ---------------------------------------------------------------- Schaufelradbagger (6×6)
+function buildWheel(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 6, 6);
+  ports(d, 6, 6, false, true);
+  // Raupenketten
+  for (const sz of [-1, 1]) {
+    box(d, 5.2, 0.9, 1.3, m.darker, -0.2, 0.65, sz * 2.0);
+    for (let i = 0; i < 7; i++) cyl(d, 0.32, 0.32, 1.35, m.dark, -2.6 + i * 0.8, 0.6, sz * 2.0, 16).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 18; i++) box(d, 0.18, 0.06, 1.34, m.steel, -2.7 + i * 0.3, 1.12, sz * 2.0);
+  }
+  box(d, 3.6, 0.6, 3.0, m.dark, -0.2, 1.3, 0);
+  cyl(d, 1.5, 1.6, 0.4, m.steel, -0.2, 1.8, 0, 40);
+  // drehender Oberbau
+  const yawG = group(d, -0.2, 2.0, 0);
+  box(yawG, 3.4, 1.8, 2.6, m.yellow, -0.6, 0.9, 0);
+  box(yawG, 3.5, 0.15, 2.7, m.dark, -0.6, 1.85, 0);
+  box(yawG, 1.0, 1.0, 1.0, m.glass, 0.7, 2.3, 0.9);               // Fahrerkabine oben
+  box(yawG, 1.1, 0.1, 1.1, m.dark, 0.7, 2.85, 0.9);
+  for (let i = 0; i < 4; i++) box(yawG, 0.06, 0.6, 2.0, m.darker, -2.0 + i * 0.4, 0.9, 1.31);  // Lüftungsgitter
+  // Mast mit Abspannseilen
+  const mastTop = new THREE.Vector3(-0.6, 6.2, 0);
+  for (const sz of [-1, 1]) rod(yawG, new THREE.Vector3(-1.4, 1.8, sz * 0.9), mastTop, 0.12, m.yellow);
+  // Gegengewichtsausleger
+  truss(yawG, 4.5, 0.7, 1.0, m.yellow, -4.0, 2.2, 0).rotation.z = 0.15;
+  box(yawG, 1.6, 1.6, 1.6, m.darker, -6.0, 2.3, 0);
+  // Hauptausleger (steigt zum Rad hin an)
+  const boom = group(yawG, 0.8, 1.9, 0);
+  boom.rotation.z = 0.16;
+  truss(boom, 7.6, 0.9, 1.1, m.yellow, 3.8, 0, 0);
+  box(boom, 7.4, 0.08, 0.7, m.rubber, 3.7, -0.3, 0);               // Förderband im Ausleger
+  rod(yawG, mastTop, new THREE.Vector3(8.0, 3.4, 0), 0.04, m.steel);
+  rod(yawG, mastTop, new THREE.Vector3(-6.2, 3.0, 0), 0.04, m.steel);
+  // Schaufelrad
+  const wheelG = group(boom, 7.8, 0, 0.75);
+  const wheel = group(wheelG);
+  add(wheel, new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.12, 12, 64), m.dark));
+  add(wheel, new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.08, 12, 48), m.steel));
+  cyl(wheel, 0.35, 0.35, 0.5, m.yellow, 0, 0, 0, 20).rotation.x = Math.PI / 2;
+  const N = 14;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const sp = box(wheel, 1.9, 0.08, 0.08, m.steel, Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0);
+    sp.rotation.z = a;
+    const bk = group(wheel, Math.cos(a) * 2.0, Math.sin(a) * 2.0, 0);
+    bk.rotation.z = a;
+    box(bk, 0.55, 0.5, 0.8, m.orange, 0.1, 0, 0);
+    for (let k = 0; k < 3; k++) box(bk, 0.08, 0.14, 0.12, m.steel, 0.4, -0.18 + k * 0.18, 0.3);  // Zähne
+    if (i % 2 === 0) { const b = bananaMesh(1.2); b.position.set(0.2, 0.05, 0); bk.add(b); }
+  }
+  const lamp = lampAt(d, 2.5, 1.6, 2.5);
+  const beacon = sphere(yawG, 0.12, LAMP_MATS.idle, 0.7, 3.0, 0.9);
+  flatten(wheel);
+  flatten(boom, [wheelG]);
+  flatten(yawG, [boom, beacon]);
+  flatten(d, [yawG, lamp]);
+  return finish(type, d, lamp, 7.5, (c) => {
+    const w = c.status === 'working';
+    yawG.rotation.y = dampAngle(yawG.rotation.y, w ? yawTo(c.target) : 0, 0.6, c.dt);
+    boom.rotation.z = 0.16 + (w ? Math.sin(c.t * 0.4) * 0.06 : 0);
+    wheel.rotation.z -= c.dt * (w ? 1.3 : 0.05);
+    beacon.material = w && Math.floor(c.t * 2) % 2 ? LAMP_MATS.idle : LAMP_MATS.off;
+  });
+}
+
+// ---------------------------------------------------------------- Werke (5×5): Fabrikhallen
+const worksLabel = new Map<string, THREE.Texture>();
+function buildWorks(type: string, wall: THREE.Material, accent: THREE.Material, label: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 5, 5);
+  ports(d, 5, 5, true, true);
+  // Halle mit Wellblech-Rippen
+  box(d, 3.8, 2.6, 3.9, wall, -0.1, 1.45, 0);
+  for (let i = 0; i < 12; i++) for (const sz of [-1, 1]) box(d, 0.08, 2.5, 0.04, m.steel, -1.9 + i * 0.33, 1.45, sz * 1.97);
+  box(d, 3.9, 0.18, 4.0, m.dark, -0.1, 2.82, 0);
+  // Sheddach (Sägezahn mit Oberlichtern)
+  for (let i = 0; i < 4; i++) {
+    const r = box(d, 0.95, 0.08, 3.8, accent, -1.5 + i * 0.95, 3.2, 0);
+    r.rotation.z = 0.6;
+    box(d, 0.05, 0.62, 3.7, m.glass, -1.5 + i * 0.95 + 0.38, 3.18, 0);
+  }
+  // Rolltor und Firmenschild
+  box(d, 0.05, 1.5, 1.6, m.darker, 1.82, 0.95, -0.9);
+  for (let i = 0; i < 8; i++) box(d, 0.06, 0.03, 1.55, m.steel, 1.85, 0.3 + i * 0.18, -0.9);
+  if (!worksLabel.has(label)) worksLabel.set(label, labelTexture(label, '#ffd21f', '#1b1f27', 'bold 54px Inter, Arial, sans-serif', 512, 96));
+  const sign = add(d, new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.6), std('#ffffff', 0.5, 0, { map: worksLabel.get(label)!, emissive: '#332200', emissiveIntensity: 0.3 })), -0.1, 2.45, 1.98);
+  void sign;
+  // Schornsteine, Silos, Rohre
+  const ch1 = cyl(d, 0.22, 0.3, 2.6, m.brick, -1.5, 4.0, -1.5, 16);
+  const ch2 = cyl(d, 0.18, 0.25, 2.1, m.brick, -0.6, 3.75, -1.5, 16);
+  for (const c2 of [ch1, ch2]) add(c2, new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 24).rotateX(Math.PI / 2), m.steel), 0, 0.9, 0);
+  const em1 = group(d, -1.5, 5.4, -1.5), em2 = group(d, -0.6, 4.9, -1.5);
+  for (const [x, z] of [[1.2, 1.6], [0.4, 1.6]] as const) {
+    cyl(d, 0.42, 0.42, 2.2, accent, x, 1.25, z + 0.55, 24);
+    add(d, new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.4, 24), accent), x, 2.55, z + 0.55);
+  }
+  for (let i = 0; i < 3; i++) cyl(d, 0.08, 0.08, 3.6, m.steel, -0.1, 3.0 + i * 0.18, -2.05 + 0.0, 10).rotation.z = Math.PI / 2;
+  // Lüfter auf dem Dach
+  const fans: THREE.Object3D[] = [];
+  for (const x of [-1.2, 0.6]) {
+    cyl(d, 0.35, 0.35, 0.25, m.dark, x, 3.5, 0.9, 20);
+    const f = group(d, x, 3.64, 0.9);
+    for (let k = 0; k < 4; k++) box(f, 0.6, 0.02, 0.12, m.steel, 0, 0, 0).rotation.y = k * Math.PI / 4;
+    fans.push(f);
+  }
+  const lamp = lampAt(d, 2.2, 1.4, 2.2);
+  flatten(d, [lamp, em1, em2, ...fans]);
+  return finish(type, d, lamp, 3.4, (c) => {
+    const w = c.status === 'working';
+    for (const f of fans) f.rotation.y += c.dt * (w ? 9 : 0.5);
+  }, [em1, em2]);
+}
+
+// ---------------------------------------------------------------- Bananen-Fusionsreaktor (9×9): Kraftwerk
+function hyperboloid(rBottom: number, rWaist: number, rTop: number, h: number, waistAt: number) {
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const y = (i / 24) * h;
+    const t = (y - waistAt) / (y < waistAt ? waistAt : h - waistAt);
+    const edge = y < waistAt ? rBottom : rTop;
+    const r = Math.sqrt(rWaist * rWaist + (edge * edge - rWaist * rWaist) * t * t);
+    pts.push(new THREE.Vector2(r, y));
+  }
+  return new THREE.LatheGeometry(pts, 48);
+}
+let concreteMat: THREE.MeshStandardMaterial | null = null;
+function buildReactor(type: string): Model {
+  const m = mats();
+  if (!concreteMat) concreteMat = std('#c8c4bb', 0.9, 0, { map: (m.panel as THREE.MeshStandardMaterial).map, side: THREE.DoubleSide });
+  const d = new THREE.Group();
+  basePlate(d, 9, 9);
+  ports(d, 9, 9, true, true);
+  // zwei Kühltürme
+  const emitters: THREE.Object3D[] = [];
+  for (const z of [-2.3, 2.3]) {
+    const t = add(d, new THREE.Mesh(hyperboloid(2.0, 1.25, 1.45, 8.5, 6.0), concreteMat!), 1.9, 0.15, z);
+    void t;
+    add(d, new THREE.Mesh(new THREE.TorusGeometry(1.47, 0.07, 8, 48).rotateX(Math.PI / 2), m.dark), 1.9, 8.62, z);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; box(d, 0.18, 0.5, 0.18, m.dark, 1.9 + Math.cos(a) * 1.9, 0.4, z + Math.sin(a) * 1.9); }
+    // rot-weiße Warnstreifen oben
+    add(d, new THREE.Mesh(new THREE.CylinderGeometry(1.46, 1.44, 0.35, 48, 1, true), m.red), 1.9, 8.2, z);
+    emitters.push(group(d, 1.9, 8.9, z), group(d, 1.9, 9.6, z));
+  }
+  // Reaktorkuppel
+  cyl(d, 1.7, 1.75, 2.2, m.white, -2.2, 1.25, -1.6, 48);
+  add(d, new THREE.Mesh(new THREE.SphereGeometry(1.7, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), m.white), -2.2, 2.35, -1.6);
+  add(d, new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.08, 8, 64).rotateX(Math.PI / 2), m.yellow), -2.2, 2.3, -1.6);
+  const coreMat = std('#7df9ff', 0.2, 0, { emissive: '#19e3ff', emissiveIntensity: 1.6 });
+  const core = add(d, new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.9, 32, 1, true, -0.6, 1.2), coreMat), -2.2, 1.4, -1.6);
+  void core;
+  // Turbinenhalle mit Generatoren
+  box(d, 3.0, 2.0, 2.4, m.panelBlue, -2.4, 1.15, 2.0);
+  box(d, 3.1, 0.15, 2.5, m.dark, -2.4, 2.2, 2.0);
+  for (let i = 0; i < 6; i++) box(d, 0.06, 1.9, 0.04, m.steel, -3.8 + i * 0.55, 1.15, 3.22);
+  if (!worksLabel.has('KRAFTWERK')) worksLabel.set('KRAFTWERK', labelTexture('BANANEN-KRAFTWERK', '#7df9ff', '#10161f', 'bold 46px Inter, Arial, sans-serif', 512, 80));
+  add(d, new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.45), std('#ffffff', 0.4, 0, { map: worksLabel.get('KRAFTWERK')!, emissive: '#0a3a44', emissiveIntensity: 0.6 })), -2.4, 1.75, 3.23);
+  const turb: THREE.Object3D[] = [];
+  for (const x of [-3.2, -1.6]) {
+    cyl(d, 0.45, 0.45, 0.9, m.steel, x, 2.75, 2.0, 24).rotation.z = Math.PI / 2;
+    const g = gear(d, 0.4, m.gold, x + 0.5, 2.75, 2.0);
+    g.rotation.y = Math.PI / 2;
+    turb.push(g);
+  }
+  // Rohrleitungen Kuppel -> Türme, Turbine -> Türme
+  const pipe = (a: THREE.Vector3, b: THREE.Vector3) => { rod(d, a, b, 0.16, m.steel); };
+  pipe(new THREE.Vector3(-0.5, 1.6, -1.6), new THREE.Vector3(0.2, 1.6, -2.3));
+  pipe(new THREE.Vector3(-0.9, 1.0, 2.0), new THREE.Vector3(0.2, 1.0, 2.3));
+  pipe(new THREE.Vector3(-2.2, 2.0, 0.2), new THREE.Vector3(-2.2, 2.0, 0.8));
+  for (const z of [-0.5, 0.5]) pipe(new THREE.Vector3(-4.0, 0.5, z), new THREE.Vector3(3.8, 0.5, z));
+  // Hochspannungsmast
+  for (const sx of [-1, 1]) rod(d, new THREE.Vector3(3.6 + sx * 0.35, 0.2, -4.0), new THREE.Vector3(3.6, 3.6, -4.0), 0.05, m.steel);
+  box(d, 1.2, 0.08, 0.08, m.steel, 3.6, 3.2, -4.0);
+  const lamp = lampAt(d, -4.0, 2.4, -4.0);
+  const warn: THREE.Mesh[] = [];
+  for (const [x, z] of [[-4, 4], [4, 4], [-4, -4]] as const) { const l = sphere(d, 0.12, LAMP_MATS.off, x, 2.6, z); l.castShadow = false; cyl(d, 0.03, 0.03, 2.4, m.dark, x, 1.3, z, 6); warn.push(l); }
+  flatten(d, [lamp, ...warn, ...turb, ...emitters]);
+  return finish(type, d, lamp, 9, (c) => {
+    const w = c.status === 'working';
+    coreMat.emissiveIntensity = w ? 1.4 + Math.sin(c.t * 4) * 0.6 : 0.4;
+    for (const g of turb) g.rotation.x += c.dt * (w ? 6 : 0.3);
+    warn.forEach((l, i) => { l.material = w && Math.floor(c.t * 1.5 + i) % 2 ? LAMP_MATS.blocked : LAMP_MATS.off; });
+  }, emitters);
+}
+
+// ---------------------------------------------------------------- Bananen-Raumhafen (6×6)
+function buildPort(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 6, 6);
+  // Startplatz
+  cyl(d, 1.6, 1.8, 0.35, m.dark, 0.6, 0.32, 0, 40);
+  add(d, new THREE.Mesh(new THREE.RingGeometry(1.2, 1.55, 40).rotateX(-Math.PI / 2), m.hazard), 0.6, 0.51, 0);
+  // Startturm (Gitter)
+  const tw = group(d, -1.3, 0, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(tw, 0.1, 5.2, 0.1, m.red, sx * 0.35, 2.75, sz * 0.35);
+  for (let i = 0; i < 9; i++) { box(tw, 0.8, 0.06, 0.06, m.red, 0, 0.6 + i * 0.55, 0.35); box(tw, 0.8, 0.06, 0.06, m.red, 0, 0.6 + i * 0.55, -0.35); }
+  box(tw, 1.0, 0.12, 0.25, m.steel, 0.75, 4.2, 0);
+  // Rakete (fliegt regelmäßig los)
+  const rocket = group(d, 0.6, 0.5, 0);
+  cyl(rocket, 0.42, 0.42, 3.2, m.white, 0, 1.9, 0, 32);
+  add(rocket, new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 32), m.yellow), 0, 4.05, 0);
+  add(rocket, new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.05, 8, 32).rotateX(Math.PI / 2), m.dark), 0, 2.6, 0);
+  for (let k = 0; k < 4; k++) { const f = box(rocket, 0.08, 0.8, 0.6, m.red, 0, 0.55, 0); f.rotation.y = k * Math.PI / 2; f.position.set(Math.cos(k * Math.PI / 2) * 0.45, 0.55, Math.sin(k * Math.PI / 2) * 0.45); }
+  const bb = bananaMesh(2.4); bb.position.set(0.43, 2.0, 0); bb.rotation.z = Math.PI / 2; rocket.add(bb);
+  const flameMat = std('#ffb347', 0.3, 0, { emissive: '#ff7a00', emissiveIntensity: 2.2, transparent: true, opacity: 0.9 });
+  const flame = add(rocket, new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.6, 20).rotateX(Math.PI), flameMat), 0, -0.5, 0);
+  flame.castShadow = false;
+  const smoke = group(d, 0.6, 0.6, 0);
+  // Container-Stapel am Rand
+  const cols = [m.red, m.blue, m.green, m.orange, m.panelBlue, m.yellow];
+  let k2 = 0;
+  for (const z of [-2.4, 2.4]) for (let i = 0; i < 4; i++) for (let h = 0; h < (i % 2 ? 2 : 3); h++) box(d, 1.1, 0.5, 0.55, cols[(k2++) % cols.length], -2.0 + i * 1.2, 0.42 + h * 0.52, z);
+  // Leitstand
+  box(d, 1.2, 1.0, 1.0, m.panel, 2.2, 0.65, -2.2);
+  box(d, 1.0, 0.4, 0.04, m.screen, 2.2, 0.9, -1.68);
+  const dish = group(d, 2.2, 1.4, -2.2);
+  add(dish, new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 10, 0, Math.PI * 2, 0, Math.PI / 3), std('#e0e4ea', 0.4, 0.3, { side: THREE.DoubleSide })), 0, 0.2, 0).rotation.x = 2.4;
+  const lamp = lampAt(d, 2.6, 1.4, 2.6);
+  flatten(rocket, [flame]);
+  flatten(d, [lamp, rocket, dish, smoke]);
+  let cycle = 0;
+  return finish(type, d, lamp, 6, (c) => {
+    const w = c.status === 'working';
+    dish.rotation.y += c.dt * 0.5;
+    if (w || cycle > 0) cycle += c.dt;
+    if (cycle > 9) cycle = 0;
+    // 0–3 s: Countdown (Flamme flackert), 3–7 s: Start, 7–9 s: neue Rakete fährt hoch
+    if (cycle < 3) { rocket.position.y = 0.5; flame.visible = w && cycle > 1.8; flame.scale.setScalar(0.6 + Math.random() * 0.3); }
+    else if (cycle < 7) { const t = cycle - 3; rocket.position.y = 0.5 + t * t * 3.2; flame.visible = true; flame.scale.set(1, 1.2 + Math.random() * 0.5, 1); }
+    else { rocket.position.y = 0.5 - (9 - cycle) * 2.6; flame.visible = false; }
+    rocket.visible = rocket.position.y < 60;
+  }, [smoke]);
+}
+
 const BUILDERS: Record<string, (type: string) => Model> = {
   grab1: buildGrab1, grab2: buildGrab2, vacuum: buildVacuum, robot: buildRobot, digger: buildDigger, mega: buildMega,
   peeler: buildPeeler, cutter: buildCutter, oven: buildOven, caramel: buildCaramel, choco: buildChoco,
@@ -1189,6 +1596,10 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
+  tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
+  works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),
+  works2: (t) => buildWorks(t, mats().pink, mats().chocolate, 'SÜSSWARENWERK'),
+  works3: (t) => buildWorks(t, mats().purple, mats().gold, 'VEREDELUNGSWERK'),
 };
 
 export function createModel(type: string): Model {

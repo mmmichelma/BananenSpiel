@@ -81,7 +81,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Bananen im Radius</dt><dd>{fmtInt(sim.bananasInRadius(b))}</dd>
         </>}
         {cat === 'machine' && <>
-          <dt>Verarbeitung</dt><dd>{STAGES[def.inStage!].short} → {STAGES[def.inStage! + 1].short}</dd>
+          <dt>Verarbeitung</dt><dd>{def.outStage && def.outStage - def.inStage! > 1 ? `${STAGES[def.inStage!].short} … ${STAGES[def.outStage - 1].short}` : STAGES[def.inStage!].short} → {STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
           <dt>Qualitätsbonus</dt><dd>×{qualityMult(b.level).toFixed(2).replace('.', ',')}</dd>
         </>}
         {cat === 'sell' && <><dt>Kapazität</dt><dd>{def.rate} Bananen/s</dd><dt>Verkauft</dt><dd>{fmtInt(b.processed)}</dd></>}

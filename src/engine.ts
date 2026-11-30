@@ -1080,6 +1080,20 @@ export class Engine {
     this.toast(`Mega-Fabrik gebaut (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Mega-Sammler, Hyper-Ring und zwei Ketten bis zum Premium-Produkt.`, 'good');
   }
 
+  // Endausbau: das Bananen-Kraftwerk (Reaktoren, Schaufelradbagger, Raumhäfen)
+  buildEndgame() {
+    if (this.mode === 'guest') { this.toast('Das Kraftwerk geht nur in deiner eigenen Fabrik.', 'bad'); return; }
+    const test = Sim.deserialize(this.sim.serialize());
+    const r = test.buildEndgame();
+    if ('error' in r) { this.toast(r.error, 'bad'); sfx.error(); return; }
+    this.run({ k: 'endgame' });
+    sfx.fanfare();
+    this.setView('build');
+    const c = this.r?.cam;
+    if (c) { c.tx = 64; c.tz = 60; c.dist = 95; c.pitch = 0.6; c.yaw = 0; }
+    this.toast(`Das Bananen-Kraftwerk steht (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Schaufelradbagger, 2 Fusionsreaktoren, 2 Raumhäfen.`, 'good');
+  }
+
   sellSalvage() {
     this.run({ k: 'salvage' });
     this.toast('Bergungskiste wird verkauft.', 'good');
@@ -1448,6 +1462,7 @@ export class Engine {
     const k = e.key.toLowerCase();
     if (k === 'f8') { e.preventDefault(); if (down && !e.repeat) this.buildDemo(); return; }
     if (k === 'f9') { e.preventDefault(); if (down && !e.repeat) this.buildMega(); return; }
+    if (k === 'f10') { e.preventDefault(); if (down && !e.repeat) this.buildEndgame(); return; }
     if (this.view === 'walk' && k === 'e') {
       if (down && !e.repeat) {
         if (this.stationNear && this.myManual().slots.length) this.manualSellAll();
