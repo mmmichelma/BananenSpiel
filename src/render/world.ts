@@ -97,7 +97,7 @@ export class GameRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.25, 600);
     this.scene.background = new THREE.Color('#2b3038');
-    this.scene.fog = new THREE.Fog('#2b3038', 140, 320);
+    this.scene.fog = new THREE.Fog('#2b3038', 70, 260);
 
     // Licht
     // Umgebungsspiegelung: Metall, Lack und Glas glänzen realistisch
@@ -724,10 +724,12 @@ export class GameRenderer {
         fill: def.category === 'storage' ? e.inBuf.length / cap : 0, target, filterStage: e.filter,
         outMask: e.outMask, tier: e.level - 1, prio: e.prio,
       });
-      if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * 5) {
+      if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * (e.type === 'reactor' ? 9 : 5)) {
+        // Kühltürme: große, langsam aufsteigende Dampfwolken
+        const big = e.type === 'reactor' ? 5 + Math.random() * 2.5 : e.type.startsWith('works') ? 1.6 : 1;
         for (const em of v.model.emitters) {
           const wp = em.getWorldPosition(new THREE.Vector3());
-          this.fx.steam(wp, e.type === 'digger' ? '#555555' : '#ffffff');
+          this.fx.steam(wp, e.type === 'digger' ? '#555555' : e.type === 'reactor' ? '#dfe3e8' : '#ffffff', big);
         }
       }
     }
@@ -771,7 +773,7 @@ export class GameRenderer {
     this.sim.events.length = 0;
     this.moneyTimer -= dt;
     if (this.moneyTimer <= 0) {
-      this.moneyTimer = 0.45;
+      this.moneyTimer = 1.4;
       for (const [id, val] of this.moneyAcc) {
         const v = this.views.get(id);
         if (v && v.model.group.visible) this.fx.money(v.center.clone().setY(v.height + 0.6), val);

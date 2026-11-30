@@ -20,6 +20,13 @@ function hash(a: number, b: number) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
+function smoothNoise(x: number, y: number) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
 function bananasForCount(c: number) {
   if (c <= 0) return 0;
   if (c < 4) return Math.min(c, 2);
@@ -182,11 +189,26 @@ export class PileView {
     const avg = sum / wsum;
     const h = max > 0 ? avg : avg > 0.15 ? avg * 0.6 : -0.08;
     pos[k * 3 + 1] = h;
-    // Tiefer = dunkler (Schatten zwischen den Bananen)
-    const shade = h > 0 ? 0.62 + Math.min(0.3, h * 0.035) + hash(x, y) * 0.08 : 0.45;
-    col[k * 3] = shade;
-    col[k * 3 + 1] = shade * 0.97;
-    col[k * 3 + 2] = shade * 0.9;
+    // Umgebungsverdeckung: Mulden und der Fuß des Berges bekommen weniger Licht
+    let wide = 0, wn = 0;
+    for (let ty = y - 4; ty <= y + 3; ty += 1) for (let tx = x - 4; tx <= x + 3; tx += 1) {
+      wide += tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H ? 0 : this.heights[tileIndex(tx, ty)];
+      wn++;
+    }
+    wide /= wn;
+    const cavity = Math.max(0, Math.min(1, (wide - h) * 0.35));      // tiefer als die Umgebung = Mulde
+    const foot = Math.max(0, 1 - h / 2.2);                            // unten am Berg
+    const ao = Math.max(0.42, 1 - cavity * 0.45 - foot * 0.28);
+    const top = Math.min(1, h / 14) * 0.12;                           // Gipfel bekommt mehr Licht
+    let r = (0.82 + top + hash(x, y) * 0.06) * ao, g = r * 0.97, b = r * 0.9;
+    if (h <= 0) { r = 0.45; g = 0.44; b = 0.4; }
+    // Reife-Flecken: großflächig etwas grüner oder brauner
+    const n1 = smoothNoise(x / 9, y / 9), n2 = smoothNoise(x / 6 + 31, y / 6 + 17);
+    if (n1 > 0.62) { const t = (n1 - 0.62) * 2.2; g *= 1 + t * 0.04; r *= 1 - t * 0.12; b *= 1 - t * 0.2; }
+    if (n2 > 0.66) { const t = (n2 - 0.66) * 2.5; r *= 1 - t * 0.12; g *= 1 - t * 0.22; b *= 1 - t * 0.4; }
+    col[k * 3] = r;
+    col[k * 3 + 1] = g;
+    col[k * 3 + 2] = b;
   }
 
   surfaceHeight(x: number, z: number): number {
@@ -280,7 +302,7 @@ export class PileView {
         this.heights[ti] = pileHeight(this.sim.pile[ti]);
         const x = ti % MAP_W, y = (ti / MAP_W) | 0;
         // Glättung reicht zwei Felder weit
-        for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
+        for (let dy = -3; dy <= 4; dy++) for (let dx = -3; dx <= 4; dx++) {
           const i = x + dx - this.x0, j = y + dy - this.y0;
           if (i >= 0 && j >= 0 && i < this.vw && j < this.vh) this.updateVertex(i, j);
         }
