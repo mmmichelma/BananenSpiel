@@ -25,6 +25,9 @@ export interface Quality {
   lod: number;
   pileInstances: boolean;
 }
+// weitester Abstand der Bau-Kamera: die ganze Halle passt ins Bild, aber sie schwebt nie im Leeren
+const MAX_BUILD_DIST = 92;
+
 export const QUALITIES: Quality[] = [
   { name: 'Niedrig', shadows: false, shadowRes: 1024, pixelRatio: 0.85, lod: 45, pileInstances: true },
   { name: 'Mittel', shadows: true, shadowRes: 1024, pixelRatio: 1, lod: 70, pileInstances: true },
@@ -422,11 +425,11 @@ export class GameRenderer {
 
   // ---------------------------------------------------------------- Kamera
   pan(dx: number, dz: number) {
-    this.cam.tx = Math.max(-5, Math.min(MAP_W + 5, this.cam.tx + dx));
-    this.cam.tz = Math.max(-5, Math.min(MAP_H + 5, this.cam.tz + dz));
+    this.cam.tx = Math.max(6, Math.min(MAP_W - 6, this.cam.tx + dx));
+    this.cam.tz = Math.max(6, Math.min(MAP_H - 6, this.cam.tz + dz));
   }
   zoom(f: number) {
-    this.cam.dist = this.cam.follow ? Math.max(1.8, Math.min(25, this.cam.dist * f)) : Math.max(7, Math.min(170, this.cam.dist * f));
+    this.cam.dist = this.cam.follow ? Math.max(1.8, Math.min(25, this.cam.dist * f)) : Math.max(7, Math.min(MAX_BUILD_DIST, this.cam.dist * f));
   }
   rotate(dyaw: number, dpitch: number) {
     this.cam.yaw += dyaw;
@@ -448,6 +451,12 @@ export class GameRenderer {
 
   private updateCamera() {
     const c = this.cam;
+    // nie so weit raus, dass die Halle im Leeren schwebt; Blickpunkt bleibt in der Halle
+    if (!c.follow) {
+      c.dist = Math.min(c.dist, MAX_BUILD_DIST);
+      c.tx = Math.max(6, Math.min(MAP_W - 6, c.tx));
+      c.tz = Math.max(6, Math.min(MAP_H - 6, c.tz));
+    }
     const h = Math.sin(c.pitch) * c.dist;
     const r = Math.cos(c.pitch) * c.dist;
     if (c.follow) {
@@ -704,7 +713,8 @@ export class GameRenderer {
       v.model.group.visible = visible;
       if (!visible) continue;
       // Große Gebäude bleiben länger detailliert (man sieht sie von weit her)
-      const far = v.center.distanceTo(camPos) > this.lodDist * (1.3 + Math.max(0, e.w - 2) * 0.35);
+      // Platzhalter-Klötze nur noch auf großer Entfernung (praktisch nur bei „Niedrig“)
+      const far = v.center.distanceTo(camPos) > this.lodDist * (2.4 + Math.max(0, e.w - 2) * 0.5);
       v.model.detail.visible = !far;
       v.model.lod.visible = far;
       // Sammler, die nur warten, weil das Band voll ist: gelb statt rot (kein Fehler)
