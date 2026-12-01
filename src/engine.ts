@@ -34,13 +34,13 @@ export interface Settings {
   // Audio
   master: number; music: number; sfx: number; musicOn: boolean;
   // Steuerung
-  sensitivity: number; invertY: boolean; runToggle: boolean; camFollow: boolean; autoQuality: boolean;
+  sensitivity: number; invertY: boolean; runToggle: boolean; camFollow: boolean; autoQuality: boolean; mouseAim: boolean;
   // Spiel
   hints: boolean; startView: 'walk' | 'build'; dayNight: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 2, showFps: false, shadows: 'auto', ao: 'auto', resScale: 1, lodScale: 1, fpsLimit: 0, effects: true, fov: 42,
-  master: 0.8, music: 0.5, sfx: 0.8, musicOn: true, sensitivity: 1, invertY: false, runToggle: false, camFollow: true, autoQuality: true,
+  master: 0.8, music: 0.5, sfx: 0.8, musicOn: true, sensitivity: 1, invertY: false, runToggle: false, camFollow: true, autoQuality: true, mouseAim: true,
   hints: true, startView: 'walk', dayNight: true,
 };
 export type View = 'walk' | 'build';
@@ -1019,6 +1019,8 @@ export class Engine {
   // ---------------------------------------------------------------- Laufen & Ansicht
   setView(v: View) {
     this.view = v;
+    if (v === 'walk' && this.mouseAimActive && !this.aimHintShown && this.loaded) { this.aimHintShown = true; setTimeout(() => this.toast('🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.'), 600); }
+    if (v !== 'walk') { this.quickMenu = false; this.r?.setAim(null, 0); }
     const r = this.r;
     if (!r) return;
     const c = r.cam;
@@ -1059,8 +1061,12 @@ export class Engine {
     }
     const c = r.cam;
     const k = this.keys;
-    const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
-    const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+    // PC-Maussteuerung: der Mauszeiger ist die Blick- und Bewegungsachse (W läuft zum Zeiger, S zurück, A/D seitwärts)
+    const aim = this.mouseAimActive && this.lastPointer ? r.groundPoint(this.lastPointer.x, this.lastPointer.y) : null;
+    if (aim && Math.hypot(aim.x - p.x, aim.z - p.z) > 0.7) this.aimAng = Math.atan2(aim.z - p.z, aim.x - p.x);
+    r.setAim(aim ? aim.x : null, aim ? aim.z : 0);
+    const fx = aim ? Math.cos(this.aimAng) : -Math.sin(c.yaw), fz = aim ? Math.sin(this.aimAng) : -Math.cos(c.yaw);
+    const rx = aim ? -fz : Math.cos(c.yaw), rz = aim ? fx : -Math.sin(c.yaw);
     let ix = 0, iz = 0;
     if (k.has('w') || k.has('arrowup')) { ix += fx; iz += fz; }
     if (k.has('s') || k.has('arrowdown')) { ix -= fx; iz -= fz; }
@@ -1099,8 +1105,8 @@ export class Engine {
       p.air = true;
     }
     p.speed = Math.hypot(p.vx, p.vz);
-    if (p.speed > 0.3) {
-      const target = Math.atan2(-p.vz, p.vx);
+    if (aim || p.speed > 0.3) {
+      const target = aim ? -this.aimAng : Math.atan2(-p.vz, p.vx);
       let d = target - p.yaw;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
@@ -1108,7 +1114,7 @@ export class Engine {
     }
     // Kamera schwenkt beim Vorwärtslaufen automatisch hinter die Figur
     const fwdInput = ix * fx + iz * fz;
-    if (this.settings.camFollow && fwdInput > 0.25 && p.speed > 1 && performance.now() - this.lastCamDrag > 1200) {
+    if (!aim && this.settings.camFollow && fwdInput > 0.25 && p.speed > 1 && performance.now() - this.lastCamDrag > 1200) {
       const behind = Math.atan2(-p.vx, -p.vz);
       let dy = behind - c.yaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
@@ -1547,7 +1553,7 @@ export class Engine {
       return;
     }
     // Im Laufen-Modus dreht Ziehen die Kamera (statt sie zu verschieben)
-    if (this.view === 'walk' && this.gesture === 'pending' && moved > 6) this.gesture = 'rotate';
+    if (this.view === 'walk' && this.gesture === 'pending' && moved > 6 && !this.mouseAimActive) this.gesture = 'rotate';
     if ((this.gesture === 'pending' && moved > 6) || (this.gesture === 'place' && p && p.type !== 'mouse' && moved > 14)) this.gesture = 'pan';
     if (this.gesture === 'pan') {
       const gp = this.r.groundPoint(e.clientX, e.clientY);
@@ -1681,6 +1687,18 @@ export class Engine {
   }
 
   // Konami-Code: ↑ ↑ ↓ ↓ ← → ← → B A
+  // PC: Mauszeiger steuert Blick und Bewegung; Tab öffnet das Bau-Menü
+  private aimAng = 0;
+  quickMenu = false;
+  private aimHintShown = false;
+  get mouseAimActive(): boolean {
+    return this.settings.mouseAim && this.view === 'walk' && typeof matchMedia !== 'undefined' && !matchMedia('(pointer: coarse)').matches;
+  }
+  toggleQuickMenu() {
+    if (!this.mouseAimActive) return;
+    this.quickMenu = !this.quickMenu;
+    this.emit();
+  }
   private konami = 0;
   private static KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
   private baseClicks: number[] = [];
@@ -1737,10 +1755,11 @@ export class Engine {
     if (!down) return;
     if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.undo(); return; }
     if ((k === 'h' || k === 'f1' || k === '?') && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); this.showHelp = !this.showHelp; this.emit(); return; }
+    if (k === 'tab' && this.mouseAimActive) { e.preventDefault(); this.toggleQuickMenu(); return; }
     if (k === 'p' && !(e.ctrlKey || e.metaKey) && !this.paused) { this.togglePause(); return; }
     if (k === 'v' && !(e.ctrlKey || e.metaKey)) { this.toggleView(); return; }
     if (k === 'r') this.rotateTool();
-    else if (k === 'escape') { this.setTool({ kind: 'select' }); this.select([]); }
+    else if (k === 'escape') { this.setTool({ kind: 'select' }); this.select([]); if (this.quickMenu) { this.quickMenu = false; this.emit(); } }
     else if (k === 'delete' || k === 'backspace') this.demolishSelection();
     else if (k === 'u') this.upgradeSelection();
     else if (k === 'c' && (e.ctrlKey || e.metaKey)) this.copySelection();

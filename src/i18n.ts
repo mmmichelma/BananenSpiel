@@ -133,6 +133,10 @@ const PAIRS: [string, string][] = [
   ['. Wenn das Spiel geschlossen ist, steht die Fabrik still.', '. While the game is closed, the factory stands still.'], ['Bananen/s verkauft', 'bananas/s sold'], ['/s Einnahmen', '/s income'],
   ['Großanlage: Roh, Geschält oder Geschnitten → Gebacken', 'Large plant: Raw, Peeled or Sliced → Baked'], ['Großanlage: Gebacken bis Schoko → Glasiert', 'Large plant: Baked through Choco → Glazed'], ['Großanlage: Glasiert bis Verpackt → Premium', 'Large plant: Glazed through Packed → Premium'],
   ['Einlässe', 'Inlets'], ['Haupt: Bodentunnel (grün) · Neben: Trichter (blau)', 'Main: floor tunnel (green) · Side: hopper (blue)'],
+  ['Maus-Steuerung (PC)', 'Mouse control (PC)'], ['Figur läuft und schaut zum Mauszeiger; Tab öffnet das Bau-Menü', 'Character walks and looks toward the cursor; Tab opens the build menu'],
+  ['Maus (Laufen)', 'Mouse (walking)'], ['Die Figur schaut und läuft zum Mauszeiger – W vor, S zurück, A/D seitwärts', 'The character looks and walks toward the cursor – W forward, S back, A/D sideways'],
+  ['Tab', 'Tab'], ['Bau-Menü öffnen/schließen (im Laufen-Modus am PC)', 'Open/close the build menu (walk mode on PC)'],
+  ['🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.', '🖱 The character walks toward the cursor (W forward, S back, A/D sideways). Tab opens the build menu.'],
   // Nebenprodukte
   ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
   ['Geschält → Smoothie (schnelles Geld)', 'Peeled → Smoothie (quick cash)'], ['Geschnitten → Chips (schnelles Geld)', 'Sliced → Chips (quick cash)'],

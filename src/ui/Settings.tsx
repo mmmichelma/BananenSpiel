@@ -90,6 +90,7 @@ export function SettingsModal({ engine, onClose }: { engine: Engine; onClose: ()
         {tab === 'steuerung' && (
           <div className="set-list">
             <Slider label="Maus-Empfindlichkeit" value={s.sensitivity} min={0.3} max={3} step={0.1} fmt={(v) => v.toFixed(1) + '×'} onChange={(v) => set({ sensitivity: v })} />
+            <Toggle label="Maus-Steuerung (PC)" note="Figur läuft und schaut zum Mauszeiger; Tab öffnet das Bau-Menü" value={s.mouseAim} onChange={(v) => set({ mouseAim: v })} />
             <Toggle label="Kamera folgt beim Laufen" note="schwenkt automatisch hinter die Figur" value={s.camFollow} onChange={(v) => set({ camFollow: v })} />
             <Toggle label="Kamera oben/unten umkehren" value={s.invertY} onChange={(v) => set({ invertY: v })} />
             <Toggle label="Immer rennen" note="Shift zum Gehen" value={s.runToggle} onChange={(v) => { set({ runToggle: v }); engine.running = v; }} />

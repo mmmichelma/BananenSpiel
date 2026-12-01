@@ -285,6 +285,18 @@ export class GameRenderer {
   nearGold(x: number, z: number) { return !this.goldFound && Math.hypot(x - this.goldPos.x, z - this.goldPos.z) < 1.8; }
   /** Boden-Ring an einer Stelle (Bauen, Aufrüsten, Auswählen) */
   pulse(x: number, z: number, color = '#ffe14a', size = 1.6) { this.fx.pulse(new THREE.Vector3(x, this.groundHeight(x, z) + 0.1, z), color, size); }
+  // Zielmarke der Maussteuerung: Ring am Boden unter dem Mauszeiger
+  private aimMark: THREE.Mesh | null = null;
+  setAim(x: number | null, z: number) {
+    if (x === null) { if (this.aimMark) this.aimMark.visible = false; return; }
+    if (!this.aimMark) {
+      this.aimMark = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe14a', transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }));
+      this.aimMark.renderOrder = 9;
+      this.scene.add(this.aimMark);
+    }
+    this.aimMark.visible = true;
+    this.aimMark.position.set(x, this.groundHeight(x, z) + 0.06, z);
+  }
   private shakeT = 0;
   shake(amount: number) { this.shakeT = Math.max(this.shakeT, amount); }
   private snowAcc = 0;

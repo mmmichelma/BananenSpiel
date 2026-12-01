@@ -22,6 +22,8 @@ const KEYS: [string, string][] = [
   ['Shift + Ziehen', 'Mehrere auswählen'],
   ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
   ['P', 'Pause (allein)'],
+  ['Maus (Laufen)', 'Die Figur schaut und läuft zum Mauszeiger – W vor, S zurück, A/D seitwärts'],
+  ['Tab', 'Bau-Menü öffnen/schließen (im Laufen-Modus am PC)'],
   ['F2', 'Fotomodus: alle Anzeigen ausblenden'],
   ['F8', 'Fertig bauen: Greifarm + Band zur Base'],
   ['F9', 'Fertig bauen: Mega-Fabrik rund um den Berg'],

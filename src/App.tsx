@@ -140,7 +140,7 @@ export default function App() {
               <button className="btn small" onClick={() => engine.sellSalvage()}>Verkaufen</button>
             </div>
           )}
-          <BuildBar engine={engine} />
+          {(!engine.mouseAimActive || engine.quickMenu) && <BuildBar engine={engine} />}
           {engine.tooltip && (
             <div className={'tooltip' + (engine.tooltip.ok ? '' : ' bad')} style={{ left: engine.tooltip.x + 16, top: engine.tooltip.y + 18 }}>{engine.tooltip.text}</div>
           )}
