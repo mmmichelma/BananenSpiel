@@ -88,14 +88,14 @@ const B: BuildingDef[] = [
   { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 150000, w: 5, h: 5, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
   { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 2000000, w: 5, h: 5, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
   { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 20000000, w: 5, h: 5, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
-  { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 9, h: 9, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt.' },
+  { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
   { id: 'sell1', name: 'Standard-Verkauf', category: 'sell', price: 200, w: 2, h: 2, rate: 10, desc: 'Verkauft 10 Bananen/s. Nimmt von allen Seiten an.' },
   { id: 'sell2', name: 'Großhandel', category: 'sell', price: 15000, w: 3, h: 3, rate: 50, desc: 'Verkauft 50 Bananen/s.' },
   { id: 'sell3', name: 'Exportzentrum', category: 'sell', price: 250000, w: 3, h: 3, rate: 250, desc: 'Verkauft 250 Bananen/s.' },
   { id: 'sell4', name: 'Globales Vertriebszentrum', category: 'sell', price: 2000000, w: 4, h: 4, rate: 1000, desc: 'Verkauft 1.000 Bananen/s.' },
-  { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 6, h: 6, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
+  { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   // ---------------------------------------------------------------- Lager
   { id: 'buffer', name: 'Puffer', category: 'storage', price: 100, w: 1, h: 1, capacity: 50, rate: 20, desc: 'Kleiner Zwischenspeicher (50).' },
   { id: 'storage', name: 'Lager', category: 'storage', price: 1500, w: 2, h: 2, capacity: 1000, rate: 60, desc: 'Großes Lager (1.000).' },

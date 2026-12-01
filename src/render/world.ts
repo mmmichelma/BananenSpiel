@@ -245,7 +245,7 @@ export class GameRenderer {
       t.repeat.set(len / 8, 2);
       return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0.2 });
     };
-    const H = 24; // Hallenhöhe: Kühltürme und Startturm passen hinein
+    const H = 34; // Hallenhöhe: Kühltürme und Startturm passen hinein
     const walls: [number, number, number, number][] = [
       [MAP_W / 2, -0.5, MAP_W + 2, 1], [MAP_W / 2, MAP_H + 0.5, MAP_W + 2, 1],
       [-0.5, MAP_H / 2, 1, MAP_H], [MAP_W + 0.5, MAP_H / 2, 1, MAP_H],
@@ -285,7 +285,7 @@ export class GameRenderer {
         ctx.fillText('BANANA MOUNTAIN', 512, 86);
       }, false),
     }));
-    sign.position.set(MAP_W / 2, 15, 0.05);
+    sign.position.set(MAP_W / 2, 20, 0.05);
     this.scene.add(sign);
     // Hängelampen an den Kranbahnen (leuchten nachts)
     const lampGeo = new THREE.CylinderGeometry(0.45, 0.7, 0.35, 16, 1, true);
@@ -766,7 +766,7 @@ export class GameRenderer {
       });
       if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * (e.type === 'reactor' ? 9 : 5)) {
         // Kühltürme: große, langsam aufsteigende Dampfwolken
-        const big = e.type === 'reactor' ? 5 + Math.random() * 2.5 : e.type.startsWith('works') ? 1.6 : 1;
+        const big = e.type === 'reactor' ? 8 + Math.random() * 4 : e.type.startsWith('works') ? 1.6 : 1;
         for (const em of v.model.emitters) {
           const wp = em.getWorldPosition(new THREE.Vector3());
           this.fx.steam(wp, e.type === 'digger' ? '#555555' : e.type === 'reactor' ? '#dfe3e8' : '#ffffff', big);

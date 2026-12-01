@@ -1490,8 +1490,8 @@ function buildReactor(type: string): Model {
   const m = mats();
   if (!concreteMat) concreteMat = std('#c8c4bb', 0.9, 0, { map: (m.panel as THREE.MeshStandardMaterial).map, side: THREE.DoubleSide });
   const d = new THREE.Group();
-  basePlate(d, 9, 9);
-  ports(d, 9, 9, true, true);
+  basePlate(d, 15, 15);
+  ports(d, 15, 15, true, true);
   // zwei Kühltürme
   const emitters: THREE.Object3D[] = [];
   for (const z of [-2.3, 2.3]) {
@@ -1548,7 +1548,7 @@ function buildReactor(type: string): Model {
 function buildPort(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
-  basePlate(d, 6, 6);
+  basePlate(d, 11, 11);
   const S = 2.6; // Maßstab der Rakete: ~14 Felder hoch (≈ 25 m bei 1,75 m pro Feld)
   // Startplatz mit Flammenschacht
   cyl(d, 2.15, 2.35, 0.45, m.dark, 0.5, 0.37, 0, 48);
@@ -1624,6 +1624,9 @@ const GROW: Record<string, [number, number]> = {};
 for (const t of ['grab1', 'grab2', 'vacuum', 'robot', 'digger', 'mega']) GROW[t] = [1.3, 1.6];
 for (const t of ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack']) GROW[t] = [1.3, 1.65];
 GROW.premium = [1.25, 1.6];
+// Kraftwerk und Raumhafen: ganzer Aufbau maßstäblich auf die große Grundfläche (15×15 bzw. 11×11)
+GROW.reactor = [15 / 9, 15 / 9];
+GROW.port = [11 / 6, 11 / 6];
 for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'storage', 'silo']) GROW[t] = [1.2, 1.5];
 
 export function createModel(type: string): Model {

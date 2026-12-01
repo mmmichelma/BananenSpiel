@@ -985,7 +985,7 @@ export class Sim {
     const L = x0 - 2, R = x1 + 2, T = y0 - 2, RB = y1 + 1;
     const midY = Math.round((T + RB) / 2), midX = Math.round((L + R) / 2);
     const TIER = BELT_TIERS.length - 1;
-    if (T - 17 < 1 || RB + 17 > MAP_H - 1 || L - 7 < 1 || R + 7 > MAP_W - 1) return { error: 'Zu wenig Platz rund um den Berg.' };
+    if (T - 28 < 1 || RB + 28 > MAP_H - 1 || L - 8 < 1 || R + 8 > MAP_W - 1) return { error: 'Zu wenig Platz rund um den Berg.' };
     // Ring um den Berg: jede Seite fließt von ihrer Mitte zu den beiden Ecken
     const belts: [number, number, number][] = [];
     for (const ry of [T, RB]) {
@@ -1000,13 +1000,13 @@ export class Sim {
     const parts: { type: string; x: number; y: number; dir: number; level: number }[] = [];
     for (const cx of [L, R]) {
       belts.push([cx, T, 3]);
-      parts.push({ type: 'reactor', x: cx - 4, y: T - 9, dir: 3, level: MAX_LEVEL });
-      belts.push([cx, T - 10, 3]);
-      parts.push({ type: 'port', x: cx - 2, y: T - 16, dir: 3, level: 1 });
+      parts.push({ type: 'reactor', x: cx - 7, y: T - 15, dir: 3, level: MAX_LEVEL });
+      belts.push([cx, T - 16, 3]);
+      parts.push({ type: 'port', x: cx - 5, y: T - 27, dir: 3, level: 1 });
       belts.push([cx, RB, 1]);
-      parts.push({ type: 'reactor', x: cx - 4, y: RB + 1, dir: 1, level: MAX_LEVEL });
-      belts.push([cx, RB + 10, 1]);
-      parts.push({ type: 'port', x: cx - 2, y: RB + 11, dir: 1, level: 1 });
+      parts.push({ type: 'reactor', x: cx - 7, y: RB + 1, dir: 1, level: MAX_LEVEL });
+      belts.push([cx, RB + 16, 1]);
+      parts.push({ type: 'port', x: cx - 5, y: RB + 17, dir: 1, level: 1 });
     }
     // 14 Schaufelradbagger rund um den Ring
     for (const dy of [-24, -10, 4, 18]) {
@@ -1740,7 +1740,7 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H,
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 2,
       drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
@@ -1793,6 +1793,8 @@ export class Sim {
       sim.manuals[pid] = { ...base, ...m, up: { ...base.up, ...(m.up || {}) }, slots: (m.slots || []).map((b) => ({ mask: b.mask | 0 })) };
     }
     sim.salvage = dec(d.salvage);
+    // Ältere Spielstände: Kraftwerk (9×9) und Raumhafen (6×6) sind jetzt größer – erst zum Schluss einsetzen
+    const later: Building[] = [];
     for (const s of d.ents) {
       if (s.k === 'belt') {
         const belt: Belt = { kind: 'belt', id: s.id, x: s.x, y: s.y, dir: s.dir, tier: s.tier, items: dec(s.items), invested: s.inv, curve: 0 };
@@ -1817,9 +1819,16 @@ export class Sim {
         b.bucket = s.bu;
         b.processed = s.n || 0;
         for (let k = 0; k < s.tr.length; k += 3) b.transit.push({ it: { s: s.tr[k], q: s.tr[k + 1], p: 0, dp: 0 }, t: s.tr[k + 2] });
+        if (d.pv !== 2 && (b.type === 'reactor' || b.type === 'port')) { later.push(b); continue; }
         sim.ents.set(b.id, b);
         sim.occupyPublic(b);
       }
+    }
+    for (const b of later) {
+      if (sim.canPlace(b.type, b.x, b.y, b.dir)) { sim.ents.set(b.id, b); sim.occupyPublic(b); continue; }
+      // Passt nicht mehr: Bananen in die Bergungskiste, Geld voll zurück
+      sim.salvage.push(...b.inBuf, ...b.outBuf, ...b.transit.map((t) => t.it), ...b.lanes.flat());
+      sim.money += b.invested;
     }
     if (d.win) {
       sim.winRevenue = Float64Array.from(d.win[0]);
@@ -1868,6 +1877,7 @@ export interface SaveData {
   manual?: Manual;
   undo?: Record<string, number[][]>;
   mw?: number; mh?: number; // Hallengröße beim Speichern
+  pv?: number; // 2 = Kraftwerk 15×15 und Raumhafen 11×11
   drones?: Drone[];
   droneUp?: { speed: number; cap: number };
   manager?: { owned: boolean; on: boolean; acc: number; done: number };

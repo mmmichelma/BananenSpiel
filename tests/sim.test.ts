@@ -423,3 +423,26 @@ describe('Größere Halle', () => {
     expect(back.audit().total).toBe(TOTAL);
   });
 });
+
+describe('Großes Kraftwerk', () => {
+  it('Endausbau passt, und ältere Spielstände mit zu wenig Platz bekommen Geld und Bananen zurück', () => {
+    const sim = Sim.newGame();
+    const r = sim.buildEndgame();
+    expect('error' in r).toBe(false);
+    const reactors = sim.buildingList().filter((b) => b.type === 'reactor');
+    expect(reactors.length).toBe(4);
+    expect(reactors[0].w).toBe(15);
+    for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
+    expect(sim.stats.factorySold).toBeGreaterThan(0);
+    // alter Spielstand: ein Band liegt dort, wo das Kraftwerk jetzt größer ist
+    const d = JSON.parse(JSON.stringify(sim.serialize()));
+    delete d.pv;
+    const re = d.ents.find((e: { type?: string }) => e.type === 'reactor');
+    d.ents.push({ k: 'belt', id: 999999, x: re.x + 14, y: re.y + 14, dir: 0, tier: 0, items: [], inv: 5 });
+    d.nextId = 1000000;
+    const back = Sim.deserialize(d);
+    expect(back.buildingList().filter((b) => b.type === 'reactor').length).toBe(3);
+    expect(back.money).toBeGreaterThan(sim.money);
+    expect(back.audit().total).toBe(TOTAL);
+  });
+});
