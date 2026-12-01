@@ -119,9 +119,9 @@ export class GameRenderer {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.camera = new THREE.PerspectiveCamera(42, 1, 0.25, 600);
+    this.camera = new THREE.PerspectiveCamera(42, 1, 0.4, 520);
     this.scene.background = new THREE.Color('#d9b48a');
-    this.scene.fog = new THREE.Fog('#d9b48a', 130, 520);
+    this.scene.fog = new THREE.Fog('#d9b48a', 120, 330);
 
     // Licht
     // Umgebungsspiegelung: Metall, Lack und Glas glänzen realistisch

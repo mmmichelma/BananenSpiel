@@ -155,12 +155,12 @@ export class Yard {
 
     // Dschungel hinter der Mauer: Palmen und Büsche
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 1 }));
-    ground.position.set(MAP_W / 2, -0.05, MAP_H / 2);
+    ground.position.set(MAP_W / 2, -0.6, MAP_H / 2);
     this.group.add(ground);
-    const NP = 520;
-    const trunkGeo = new THREE.CylinderGeometry(0.22, 0.4, 1, 6).translate(0, 0.5, 0);
+    const NP = 300;
+    const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 1, 8).translate(0, 0.5, 0);
     const FR = 7;
-    const crownGeo = new THREE.BoxGeometry(3.4, 0.07, 0.85).translate(1.7, 0, 0);
+    const crownGeo = new THREE.BoxGeometry(3.2, 0.22, 1.25).translate(1.6, 0, 0);
     const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: '#6b4f33', roughness: 0.9 }), NP);
     const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), NP * FR);
     let cn = 0;
@@ -168,9 +168,9 @@ export class Yard {
       // Ring außerhalb der Mauer, nach außen dichter
       let x = 0, z = 0;
       for (let tries = 0; tries < 20; tries++) {
-        x = -12 - r() * 90 + (r() < 0.5 ? 0 : MAP_W + 24 + r() * 90 + 90 - 90);
-        z = -90 + r() * (MAP_H + 180);
-        if (r() < 0.35) { x = -20 + r() * (MAP_W + 40); z = r() < 0.5 ? -8 - r() * 80 : MAP_H + 8 + r() * 80; }
+        x = r() < 0.5 ? -10 - r() * 50 : MAP_W + 10 + r() * 50;
+        z = -50 + r() * (MAP_H + 100);
+        if (r() < 0.4) { x = -20 + r() * (MAP_W + 40); z = r() < 0.5 ? -8 - r() * 50 : MAP_H + 8 + r() * 50; }
         if (x < -4 || x > MAP_W + 4 || z < -4 || z > MAP_H + 4) break;
       }
       const h = 5 + r() * 9, lean = (r() - 0.5) * 0.25;
@@ -185,7 +185,7 @@ export class Yard {
       }
     }
     trunks.count = NP; crowns.count = cn;
-    trunks.castShadow = crowns.castShadow = true;
+    trunks.castShadow = crowns.castShadow = false;
     this.group.add(trunks, crowns);
 
     // Arbeiter und Gabelstapler
