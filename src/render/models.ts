@@ -139,9 +139,13 @@ function bananaMesh(scale = 1) {
   return m;
 }
 
+// Beim Vergrößern eines Modells: Bodenplatte und Anschlüsse kommen in diese Gruppe (bleiben in Originalgröße)
+let PLATE_TARGET: THREE.Group | null = null;
+
 // Grundplatte: Sockel, Riffelblech oben, Warnstreifen rundum, Schrauben in den Ecken
 const PLATE_BOLTS = new Map<string, THREE.BufferGeometry>();
 function basePlate(p: THREE.Object3D, w: number, h: number, mat?: THREE.Material) {
+  if (PLATE_TARGET) p = PLATE_TARGET;
   const m = mats();
   box(p, w - 0.04, 0.1, h - 0.04, m.darker, 0, 0.05, 0);
   box(p, w - 0.2, 0.06, h - 0.2, mat || m.tread, 0, 0.12, 0);
@@ -164,6 +168,7 @@ function basePlate(p: THREE.Object3D, w: number, h: number, mat?: THREE.Material
 }
 
 function ports(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean) {
+  if (PLATE_TARGET) p = PLATE_TARGET;
   const m = mats();
   const oz = Math.floor(h / 2) + 0.5 - h / 2;
   if (output) {
@@ -1612,8 +1617,33 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   works3: (t) => buildWorks(t, mats().purple, mats().gold, 'VEREDELUNGSWERK'),
 };
 
+// Größerer, höherer Aufbau (Breite, Höhe) für Sammler, Maschinen, Verkauf und Lager –
+// Bodenplatte und Anschlüsse bleiben exakt auf ihren Feldern, damit die Bänder passen
+const GROW: Record<string, [number, number]> = {};
+for (const t of ['grab1', 'grab2', 'vacuum', 'robot', 'digger', 'mega']) GROW[t] = [1.3, 1.6];
+for (const t of ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack']) GROW[t] = [1.3, 1.65];
+GROW.premium = [1.25, 1.6];
+for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'storage', 'silo']) GROW[t] = [1.2, 1.5];
+
 export function createModel(type: string): Model {
-  return BUILDERS[type](type);
+  const grow = GROW[type];
+  if (!grow) return BUILDERS[type](type);
+  const plate = new THREE.Group();
+  PLATE_TARGET = plate;
+  let m: Model;
+  try { m = BUILDERS[type](type); } finally { PLATE_TARGET = null; }
+  const [sx, sy] = grow;
+  const d = m.detail;
+  m.group.remove(d);
+  d.scale.set(sx, sy, sx);
+  d.position.y = -0.15 * (sy - 1); // Aufbau beginnt weiter auf der Platte (Plattenoberkante ≈ 0,15)
+  const wrap = new THREE.Group();
+  wrap.add(plate, d);
+  m.group.add(wrap);
+  m.detail = wrap;
+  m.lod.scale.y = sy;
+  m.lod.position.y *= sy;
+  return m;
 }
 
 // Durchsichtige Vorschau (grün/rot)
