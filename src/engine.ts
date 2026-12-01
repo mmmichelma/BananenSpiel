@@ -9,7 +9,7 @@ import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells } from './s
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, whoAmI, joinRoom, newCode, setNick } from './net/room';
-import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, MAP_W, MAP_H, PILE_CX, PILE_CY } from './sim/defs';
+import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
@@ -47,7 +47,7 @@ export type View = 'walk' | 'build';
 export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
 
 // Neues Spiel: Strom ist Pflicht (ohne Solarmodul läuft keine Maschine)
-function startSim(map = 'berg', scn = ''): Sim { const s = Sim.newGame(map, scn); s.stats.reqPower = true; return s; }
+function startSim(map = 'berg', scn = '', franchise = 0): Sim { const s = Sim.newGame(map, scn); s.stats.reqPower = true; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
 const SETTINGS_KEY = 'banana-mountain-settings';
 
 export type Mode = 'offline' | 'host' | 'guest';
@@ -312,6 +312,9 @@ export class Engine {
       if (!this.syncing) for (const i of list.slice(-3)) {
         const g = GOALS[i];
         this.toast(`🏆 Aufgabe geschafft: ${g.name} – +${formatMoney(g.reward)}`, 'good');
+        this.r?.shake(0.18);
+        const bs = this.sim.buildingList().find((x) => x.type === 'base');
+        if (bs) this.r?.confettiAt(bs.x + bs.w / 2, bs.y + bs.h + 1.5);
         if (!this.creative) this.desktop?.achievement(`GOAL_${i}`);
         sfx.fanfare();
       }
@@ -800,7 +803,7 @@ export class Engine {
       this.autoTune();
     }
     this.uiTimer += dt;
-    if (this.uiTimer > 0.2) { this.uiTimer = 0; this.updateTutorial(); this.checkScenarioToast(); this.emit(); }
+    if (this.uiTimer > 0.2) { this.uiTimer = 0; this.updateTutorial(); this.checkScenarioToast(); this.checkMilestones(); this.emit(); }
     this.saveTimer += dt;
     if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
   };
@@ -892,6 +895,42 @@ export class Engine {
     return true;
   }
 
+  /** Franchise-Stufe: so oft hast du schon gewonnen */
+  franchiseLevel() { return Math.min(FRANCHISE_MAX, Number(ls.get('bm-franchise') || 0) | 0); }
+  // ---------------------------------------------------------------- Banner, Foto, Ereignisse, Berater
+  banner: { id: number; text: string; sub?: string } | null = null;
+  private bannerId = 0;
+  showBanner(text: string, sub?: string) {
+    const b = { id: ++this.bannerId, text, sub };
+    this.banner = b; this.emit();
+    setTimeout(() => { if (this.banner?.id === b.id) { this.banner = null; this.emit(); } }, 4200);
+  }
+  photo = false;
+  togglePhoto() { this.photo = !this.photo; if (this.photo) this.toast('📷 Fotomodus – F2 beendet ihn. Mach einen Screenshot mit deinem Gerät!'); this.emit(); }
+  private lastPhase = -1;
+  private lastEvent: string | null = null;
+  private checkMilestones() {
+    const ph = this.sim.phase();
+    if (this.lastPhase >= 0 && ph > this.lastPhase && !this.syncing) {
+      this.showBanner(PHASES[ph], 'Neue Phase erreicht!');
+      this.r?.shake(0.5); sfx.fanfare();
+      const b = this.sim.buildingList().find((x) => x.type === 'base');
+      if (b) this.r?.confettiAt(b.x + b.w / 2, b.y + b.h + 2);
+    }
+    this.lastPhase = ph;
+    const ev = marketEvent(this.sim.tick);
+    const key = ev ? ev.kind + Math.floor((this.sim.tick - 12000) / 21000) : null;
+    if (key !== this.lastEvent) {
+      this.lastEvent = key;
+      if (ev && !this.syncing) this.showBanner(ev.kind === 'hype' ? '🔥 Bananen-Hype!' : '📉 Überangebot', ev.kind === 'hype' ? `Verkäufe der Fabrik ×${ev.mult} für 2 Minuten` : 'Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei');
+    }
+    // Franchise: gewonnene Partien zählen (nicht im Kreativmodus)
+    if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone) {
+      this.sim.stats.fcDone = true;
+      ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));
+      this.showBanner('🏆 Geschafft!', 'Neues Spiel+ bringt dauerhaft mehr Erlös');
+    }
+  }
   /** Auswahl für das nächste neue Spiel (Karte und Szenario) */
   optMap = 'berg';
   optScn = '';
@@ -909,7 +948,7 @@ export class Engine {
   async newGame(creative = false) {
     if (this.mode === 'guest') { this.toast('Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     if (this.mode === 'offline') await deleteGame();
-    const sim = startSim(this.optMap, this.optScn);
+    const sim = startSim(this.optMap, this.optScn, creative ? 0 : this.franchiseLevel());
     this.scnSeen = 0;
     sim.stats.creative = creative;
     this.replaceWorld(sim);
@@ -1675,6 +1714,7 @@ export class Engine {
       if (k === Engine.KONAMI[this.konami]) { if (++this.konami === Engine.KONAMI.length) { this.konami = 0; this.toast('🪩 Konami-Code! Disco-Schicht mit Bananenregen.', 'good'); this.disco(); } }
       else this.konami = k === Engine.KONAMI[0] ? 1 : 0;
     }
+    if (k === 'f2') { e.preventDefault(); if (down && !e.repeat) this.togglePhoto(); return; }
     if (k === 'f8') { e.preventDefault(); if (down && !e.repeat) this.buildDemo(); return; }
     if (k === 'f9') { e.preventDefault(); if (down && !e.repeat) this.buildMega(); return; }
     if (k === 'f10') { e.preventDefault(); if (down && !e.repeat) this.buildEndgame(); return; }

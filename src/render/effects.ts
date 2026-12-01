@@ -163,6 +163,17 @@ export class Effects {
     p.sprite.visible = true;
   }
 
+  /** Schneeflocke: fällt langsam, schwankt leicht */
+  flake(pos: THREE.Vector3) {
+    const p = this.puffs.find((x) => !x.active);
+    if (!p) return;
+    p.active = true; p.t = 0; p.life = 4.5 + Math.random() * 2; p.size = 0.22;
+    p.vel.set((Math.random() - 0.5) * 0.8, -(1.6 + Math.random() * 1.2), (Math.random() - 0.5) * 0.8);
+    p.sprite.position.copy(pos);
+    (p.sprite.material as THREE.SpriteMaterial).color.set('#ffffff');
+    p.sprite.visible = true;
+  }
+
   update(dt: number, camDist: number) {
     this.updateRollers(dt);
     // Fliegende Bananen
@@ -202,9 +213,9 @@ export class Effects {
       const k = p.t / p.life;
       if (k >= 1) { p.active = false; p.sprite.visible = false; continue; }
       p.sprite.position.addScaledVector(p.vel, dt);
-      const s = (0.25 + k * 0.8) * (p.size ?? 1);
+      const s = p.size === 0.22 ? 0.22 : (0.25 + k * 0.8) * (p.size ?? 1);
       p.sprite.scale.set(s, s, 1);
-      (p.sprite.material as THREE.SpriteMaterial).opacity = (p.size && p.size > 1 ? 0.92 : 0.45) * Math.min(1, k * 6) * (1 - k);
+      (p.sprite.material as THREE.SpriteMaterial).opacity = (p.size && p.size > 1 ? 0.92 : p.size === 0.22 ? 0.85 : 0.45) * Math.min(1, k * 6) * (1 - k * k);
     }
   }
 }

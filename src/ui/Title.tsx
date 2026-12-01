@@ -7,6 +7,17 @@ import { TOTAL } from '../sim/defs';
 import { fmtInt, formatMoney } from './format';
 import { NewGameOptions } from './NewGameOptions';
 
+const FACTS = [
+  'Wusstest du? Botanisch sind Bananen Beeren – Erdbeeren dagegen nicht.',
+  'Wusstest du? Die Bananenstaude ist kein Baum, sondern die größte krautige Pflanze der Erde.',
+  'Wusstest du? Weltweit werden jedes Jahr über 100 Millionen Tonnen Bananen geerntet.',
+  'Wusstest du? Fast alle Bananen im Supermarkt gehören zur Sorte Cavendish.',
+  'Wusstest du? Bananen sind ganz leicht radioaktiv – wegen ihres Kaliums. Harmlos!',
+  'Wusstest du? Bananen wachsen krumm, weil sie dem Licht entgegen nach oben wachsen.',
+  'Tipp: Ohne Solarmodul läuft keine Maschine. Strom zuerst!',
+  'Tipp: Die Fabrik-Analyse (📊) zeigt dir, wo es stockt.',
+  'Tipp: Mit Strg+C und Strg+V kopierst du ganze Produktionslinien.',
+];
 export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; onSettings: () => void; onHelp: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const [opts, setOpts] = useState(false);
@@ -41,6 +52,7 @@ export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; on
           <button className="btn ghost" onClick={onHelp}>Steuerung</button>
           {d && <button className="btn ghost" onClick={() => { engine.save().finally(() => d.quit()); }}>Beenden</button>}
         </div>
+        <small className="title-fact">{FACTS[Math.floor(Date.now() / 60000) % FACTS.length]}</small>
         <small className="title-foot">{steam !== null ? `Steam verbunden${steam ? ` · ${steam}` : ''}` : d ? 'Steam nicht verbunden – Erfolge werden nicht übertragen' : ''}</small>
       </div>
     </div>

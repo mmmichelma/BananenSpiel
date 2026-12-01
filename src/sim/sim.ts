@@ -10,7 +10,7 @@ import {
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 
 export interface Item {
@@ -113,6 +113,8 @@ export interface Stats {
   droneSold?: number;  // von Drohnen verkauft
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
+  franchise?: number;  // Franchise-Stufe (Neues Spiel+): +10 % Verkaufserlös je Stufe
+  fcDone?: boolean;    // Franchise dieser Partie schon gezählt
   map?: string;        // Kartenform (Standard: Bananenberg)
   scn?: { id: string; state: number }; // Szenario: 0 läuft, 1 geschafft, 2 gescheitert
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
@@ -659,6 +661,7 @@ export class Sim {
   private registerSale(value: number) {
     const mk = this.research.market | 0;
     if (mk) value *= researchMult(RESEARCH[2], mk);
+    if (this.stats.franchise) value *= 1 + FRANCHISE_BONUS * this.stats.franchise;
     this.money += value;
     this.stats.revenue += value;
     this.stats.sold++;

@@ -1,5 +1,5 @@
 import type { Engine } from '../engine';
-import { TOTAL, PHASES, marketMult } from '../sim/defs';
+import { TOTAL, PHASES, marketMult, marketEvent, FRANCHISE_BONUS } from '../sim/defs';
 import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
 import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy, IconHelp } from './Icons';
 import { GOALS, SCENARIOS } from '../sim/defs';
@@ -32,13 +32,14 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
             <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}</span>
           </div>
         )}
+        {!!sim.stats.franchise && <div className="chip" title="Franchise: dauerhafter Bonus aus gewonnenen Partien"><span className="emoji-ico">🏪</span><span>{`Franchise ${sim.stats.franchise} (+${Math.round(sim.stats.franchise * FRANCHISE_BONUS * 100)} %)`}</span></div>}
         {sim.stats.scn && (() => {
           const d = SCENARIOS.find((x) => x.id === sim.stats.scn!.id)!, st = sim.stats.scn!.state;
           const left = Math.max(0, d.limit - sim.stats.time), pct = Math.min(100, Math.round(sim.scenarioValue() / d.target * 100));
           return <div className={'chip' + (st === 2 ? ' warn' : st === 1 ? ' money' : '')} title={d.desc}><span className="emoji-ico">🎯</span><span>{st === 1 ? `${d.name}: geschafft!` : st === 2 ? `${d.name}: gescheitert` : `${d.name} · ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} · ${pct} %`}</span></div>;
         })()}
         <div className="chip" title="Marktpreis: schwankt, alle Verkäufe zählen mit diesem Faktor">
-          <span className="emoji-ico">{marketMult(sim.tick) >= 1 ? '📈' : '📉'}</span><span>{`Markt ${marketMult(sim.tick) >= 1 ? '+' : ''}${Math.round((marketMult(sim.tick) - 1) * 100)} %`}</span>
+          <span className="emoji-ico">{marketEvent(sim.tick) ? (marketEvent(sim.tick)!.kind === 'hype' ? '🔥' : '📉') : marketMult(sim.tick) >= 1 ? '📈' : '📉'}</span><span>{`Markt ${marketMult(sim.tick) >= 1 ? '+' : ''}${Math.round((marketMult(sim.tick) - 1) * 100)} %`}</span>
         </div>
         <div className="chip" title="Entnommene Bananen pro Sekunde"><IconBolt /><span>{fmtNum(r.grab)} B/s</span></div>
       </div>

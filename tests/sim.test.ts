@@ -597,3 +597,27 @@ describe('Strom ist Pflicht', () => {
   });
 });
 
+describe('Franchise und Markt-Ereignisse', () => {
+  it('Ereignisse kommen regelmäßig, sind kurz und für alle gleich', async () => {
+    const { marketEvent, marketMult } = await import('../src/sim/defs');
+    expect(marketEvent(1000)).toBeNull();
+    expect(marketEvent(12000)!.kind).toBe('hype');
+    expect(marketEvent(12000 + 2399)).not.toBeNull();
+    expect(marketEvent(12000 + 2400)).toBeNull();
+    expect(marketEvent(12000 + 21000 + 5)!.kind).toBe('glut');
+    expect(marketMult(12000 + 5)).toBeGreaterThan(marketMult(12000 + 5000));
+  });
+  it('Franchise erhöht den Erlös dauerhaft und bleibt im Spielstand', () => {
+    const a = Sim.newGame(), b = Sim.newGame();
+    b.stats.franchise = 3;
+    for (const s of [a, b]) { s.marketOn = false; s.sellSalvage(); }
+    a.salvage.push({ s: 9, q: 1, p: 0, dp: 0 }); b.salvage.push({ s: 9, q: 1, p: 0, dp: 0 });
+    a.inFactory++; b.inFactory++;
+    a.sellSalvage(); b.sellSalvage();
+    expect(b.money).toBeCloseTo(a.money * 1.3, 5);
+    const c = Sim.newGame(); c.stats.franchise = 3;
+    const back = Sim.deserialize(JSON.parse(JSON.stringify(c.serialize())));
+    expect(back.stats.franchise).toBe(3);
+  });
+});
+

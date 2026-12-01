@@ -22,6 +22,7 @@ const KEYS: [string, string][] = [
   ['Shift + Ziehen', 'Mehrere auswählen'],
   ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
   ['P', 'Pause (allein)'],
+  ['F2', 'Fotomodus: alle Anzeigen ausblenden'],
   ['F8', 'Fertig bauen: Greifarm + Band zur Base'],
   ['F9', 'Fertig bauen: Mega-Fabrik rund um den Berg'],
   ['F10', 'Fertig bauen: Bananen-Kraftwerk mit Reaktoren'],

@@ -276,6 +276,10 @@ export class GameRenderer {
   }
   setGoldFound(found: boolean) { this.goldFound = found; this.gold.visible = !found; }
   nearGold(x: number, z: number) { return !this.goldFound && Math.hypot(x - this.goldPos.x, z - this.goldPos.z) < 1.8; }
+  private shakeT = 0;
+  shake(amount: number) { this.shakeT = Math.max(this.shakeT, amount); }
+  private snowAcc = 0;
+  private inWinter = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); })();
   startDisco(sec: number) { this.discoT = sec; }
   startRain(sec: number) { this.rainT = sec; }
   confettiAt(x: number, z: number) {
@@ -286,6 +290,21 @@ export class GameRenderer {
       this.gold.rotation.y += dt * 1.6;
       this.gold.position.y = 0.9 + Math.sin(this.time * 2) * 0.12;
       if (Math.random() < dt * 4) this.fx.steam(new THREE.Vector3(this.goldPos.x + (Math.random() - 0.5) * 0.8, 1.1, this.goldPos.z + (Math.random() - 0.5) * 0.8), '#ffe066', 0.4);
+    }
+    // Kamerawackeln (Meilensteine)
+    if (this.shakeT > 0.001) {
+      const a = this.shakeT * 0.35;
+      this.camera.position.x += (Math.random() - 0.5) * a; this.camera.position.y += (Math.random() - 0.5) * a; this.camera.position.z += (Math.random() - 0.5) * a;
+      this.shakeT *= Math.exp(-dt * 4);
+    }
+    // Winter: Schneeflocken (Dezember bis 6. Januar)
+    if (this.inWinter && this.tuning.effects) {
+      this.snowAcc += dt * 40;
+      while (this.snowAcc >= 1) {
+        this.snowAcc -= 1;
+        const c = this.cam, rad = Math.min(60, c.dist);
+        this.fx.flake(new THREE.Vector3(c.tx + (Math.random() - 0.5) * rad * 1.6, 12 + Math.random() * 14, c.tz + (Math.random() - 0.5) * rad * 1.2));
+      }
     }
     if (this.discoT > 0) {
       this.discoT -= dt;

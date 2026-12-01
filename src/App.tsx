@@ -85,8 +85,9 @@ export default function App() {
   const salvage = sim.salvage;
 
   return (
-    <div className="app">
+    <div className={'app' + (engine.photo ? ' photo' : '')}>
       <canvas ref={canvas} className="game-canvas" />
+      {engine.banner && <div key={engine.banner.id} className="banner"><b>{engine.banner.text}</b>{engine.banner.sub && <small>{engine.banner.sub}</small>}</div>}
       {needLogin && !ready && <StartScreen engine={engine} onDone={() => { setNeedLogin(false); setReady(true); }} />}
       {!ready && !needLogin && (
         <div className="loading">

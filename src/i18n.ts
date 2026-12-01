@@ -115,6 +115,21 @@ const PAIRS: [string, string][] = [
   ['Solarmodul (klein)', 'Solar module (small)'], ['Solarfeld (mittel)', 'Solar field (medium)'], ['Solarpark (groß)', 'Solar park (large)'], ['Sechs Module: liefert 30 kW Strom.', 'Six modules: supplies 30 kW of power.'], ['Nachgeführte Modulreihen: liefert 100 kW Strom.', 'Sun-tracking panel rows: supplies 100 kW of power.'],
   ['Kein Strom – Solarmodul bauen!', 'No power – build a solar module!'], ['Solarmodul', 'Solar module'], ['Ohne Strom läuft keine Maschine! Liefert 2 kW.', 'No machine runs without power! Supplies 2 kW.'], ['Liefert 30 kW Strom, ganz ohne Brennstoff.', 'Supplies 30 kW of power, no fuel needed.'], ['Verbrennt Bananenschalen: 400 kW Strom.', 'Burns banana peels: 400 kW of power.'],
   ['Strom: Solarmodul', 'Power: solar module'], ['Ohne Strom läuft keine Maschine! Spar 15 $ und bau unter „Strom“ ein Solarmodul (+2 kW) direkt neben den Greifarm – dann legt er los.', 'No machine runs without power! Save $15 and build a solar module (+2 kW) under “Power” right next to the grabber – then it gets going.'],
+  // Berater, Banner, Franchise, Fakten
+  ['Fotomodus: alle Anzeigen ausblenden', 'Photo mode: hide all overlays'], ['Franchise: dauerhafter Bonus aus gewonnenen Partien', 'Franchise: permanent bonus from games you won'],
+  ['Neue Phase erreicht!', 'New phase reached!'], ['🔥 Bananen-Hype!', '🔥 Banana hype!'], ['📉 Überangebot', '📉 Oversupply'], ['Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei', 'Factory sales ×0.75 for 2 minutes – don\'t worry, it passes'],
+  ['🏆 Geschafft!', '🏆 Done!'], ['Neues Spiel+ bringt dauerhaft mehr Erlös', 'New Game+ gives a permanent revenue bonus'], ['📷 Fotomodus – F2 beendet ihn. Mach einen Screenshot mit deinem Gerät!', '📷 Photo mode – F2 exits. Take a screenshot with your device!'],
+  ['⚡ Alles steht still: Ohne Strom läuft keine Maschine. Baue unter „Strom“ ein Solarmodul (15 $).', '⚡ Everything stopped: no machine runs without power. Build a solar module (15 $) under “Power”.'],
+  ['🍌 Ein Sammler findet keine Bananen mehr in Reichweite. Wähle ihn aus und versetze ihn näher an den Berg.', '🍌 A collector has no bananas left in range. Select it and move it closer to the mountain.'],
+  ['🔬 Du hast genug Geld für deine erste Forschung! Oben auf das Mikroskop klicken – Sammel-Technik macht alle Sammler schneller.', '🔬 You can afford your first research! Click the microscope at the top – collection tech speeds up every collector.'],
+  ['🧠 Tipp: Der Manager-Roboter (🤖 oben) rüstet deine Fabrik automatisch auf.', '🧠 Tip: the manager robot (🤖 at the top) upgrades your factory automatically.'],
+  ['Wusstest du? Botanisch sind Bananen Beeren – Erdbeeren dagegen nicht.', 'Did you know? Botanically, bananas are berries – strawberries are not.'],
+  ['Wusstest du? Die Bananenstaude ist kein Baum, sondern die größte krautige Pflanze der Erde.', 'Did you know? The banana plant is not a tree but the largest herbaceous plant on Earth.'],
+  ['Wusstest du? Weltweit werden jedes Jahr über 100 Millionen Tonnen Bananen geerntet.', 'Did you know? Over 100 million tonnes of bananas are harvested worldwide every year.'],
+  ['Wusstest du? Fast alle Bananen im Supermarkt gehören zur Sorte Cavendish.', 'Did you know? Almost all supermarket bananas are the Cavendish variety.'],
+  ['Wusstest du? Bananen sind ganz leicht radioaktiv – wegen ihres Kaliums. Harmlos!', 'Did you know? Bananas are very slightly radioactive because of their potassium. Harmless!'],
+  ['Wusstest du? Bananen wachsen krumm, weil sie dem Licht entgegen nach oben wachsen.', 'Did you know? Bananas grow curved because they grow upward toward the light.'],
+  ['Tipp: Ohne Solarmodul läuft keine Maschine. Strom zuerst!', 'Tip: no machine runs without a solar module. Power first!'], ['Tipp: Die Fabrik-Analyse (📊) zeigt dir, wo es stockt.', 'Tip: the factory analysis (📊) shows you where it jams.'], ['Tipp: Mit Strg+C und Strg+V kopierst du ganze Produktionslinien.', 'Tip: Ctrl+C and Ctrl+V copy whole production lines.'],
   // Nebenprodukte
   ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
   ['Geschält → Smoothie (schnelles Geld)', 'Peeled → Smoothie (quick cash)'], ['Geschnitten → Chips (schnelles Geld)', 'Sliced → Chips (quick cash)'],
@@ -264,6 +279,9 @@ const DICT = new Map<string, string>(PAIRS);
 
 // Texte mit Zahlen/Namen: Muster -> Übersetzung
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Franchise (\d+) \(\+(\d+) %\)$/, (m) => `Franchise ${m[1]} (+${m[2]}%)`], [/^Neues Spiel\+ \(Franchise (\d+): \+(\d+) % Erlös\)$/, (m) => `New Game+ (Franchise ${m[1]}: +${m[2]}% revenue)`], [/^Verkäufe der Fabrik ×([\d.,]+) für 2 Minuten$/, (m) => `Factory sales ×${m[1]} for 2 minutes`],
+  [/^⚡ Strommangel: Deine Maschinen laufen nur mit (\d+) %\. Baue ein Solarfeld oder einen Solarpark\.$/, (m) => `⚡ Power shortage: your machines only run at ${m[1]}%. Build a solar field or solar park.`],
+  [/^🔎 (\d+) Gebäude sind blockiert – der Ausgang ist voll\. Öffne die Fabrik-Analyse \(📊 oben\) und lass dir zeigen, wo es stockt\.$/, (m) => `🔎 ${m[1]} buildings are blocked – the output is full. Open the factory analysis (📊 at the top) to see where it jams.`],
   [/^(\d+) arbeiten$/, (m) => `${m[1]} working`], [/^(\d+) blockiert$/, (m) => `${m[1]} blocked`], [/^(\d+) leer$/, (m) => `${m[1]} empty`], [/^Strom: (.+) kW$/, (m) => `Power: ${m[1]} kW`],
   [/^Strommangel! Alle Maschinen laufen nur mit (\d+) %\. Baue Solarfelder oder Schalen-Kraftwerke \(Leiste „Strom“\)\.$/, (m) => `Power shortage! All machines only run at ${m[1]}%. Build solar fields or peel power plants (the “Power” tab).`], [/^(.+) Einnahmen · (.+) Bananen\/s verkauft$/, (m) => `${m[1]} income · ${m[2]} bananas/s sold`],
   [/^(.+): geschafft!$/, (m) => `${tr(m[1])}: complete!`], [/^(.+): gescheitert$/, (m) => `${tr(m[1])}: failed`], [/^Markt ([+-]?\d+) %$/, (m) => `Market ${m[1]}%`],

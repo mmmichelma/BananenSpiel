@@ -507,3 +507,10 @@ html.compact .minimap { bottom: 64px; }
 .an-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .an-table td { padding: 5px 8px; border-top: 1px solid rgba(255,255,255,.08); }
 .an-table .ok { color: #7be08a; } .an-table .bad { color: #ff8a7a; font-weight: 700; }
+/* Banner für Meilensteine und Ereignisse */
+.banner { position: fixed; top: 36%; left: 50%; transform: translateX(-50%); z-index: 90; text-align: center; pointer-events: none; animation: bannerIn 4.2s ease both; }
+.banner b { display: block; font: 900 clamp(30px, 5vw, 56px) Inter, Arial, sans-serif; color: #ffd21f; text-shadow: 0 4px 24px rgba(0,0,0,.7), 0 0 3px #000; letter-spacing: -1px; }
+.banner small { display: block; margin-top: 6px; font: 700 clamp(14px, 2vw, 20px) Inter, Arial, sans-serif; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+@keyframes bannerIn { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 16% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-18px); } }
+.app.photo > :not(canvas):not(.banner) { display: none !important; }
+.title-fact { display: block; margin-top: 10px; opacity: .8; font-style: italic; }

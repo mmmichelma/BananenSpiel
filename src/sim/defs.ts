@@ -218,10 +218,21 @@ export function powerDemand(def: BuildingDef, level: number): number {
   return Math.max(1, Math.round(Math.sqrt(def.speed ?? 1) * 1.2)) * (1 + 0.25 * (level - 1));
 }
 // Marktpreis: schwankt langsam um 1 (Tick-basiert, daher in jedem Spiel gleich)
+// Markt-Ereignisse: alle ~17 Minuten ein Hype oder Überangebot für 2 Minuten (ab Minute 10)
+export interface MarketEvent { kind: 'hype' | 'glut'; mult: number; name: string }
+export function marketEvent(tick: number): MarketEvent | null {
+  const t = tick - 12000;
+  if (t < 0 || t % 21000 >= 2400) return null;
+  const k = Math.floor(t / 21000) % 3;
+  return k === 1 ? { kind: 'glut', mult: 0.75, name: 'Überangebot' } : { kind: 'hype', mult: k === 0 ? 1.6 : 1.4, name: 'Bananen-Hype' };
+}
 export function marketMult(tick: number): number {
-  const m = 1 + 0.22 * Math.sin(tick * Math.PI * 2 / 24000) + 0.08 * Math.sin(tick * Math.PI * 2 / 8400 + 1.3);
+  const m = (1 + 0.22 * Math.sin(tick * Math.PI * 2 / 24000) + 0.08 * Math.sin(tick * Math.PI * 2 / 8400 + 1.3)) * (marketEvent(tick)?.mult ?? 1);
   return Math.round(m * 1000) / 1000;
 }
+// Franchise (Neues Spiel+): jede geschaffte Partie bringt dauerhaft +10 % Verkaufserlös für neue Partien
+export const FRANCHISE_BONUS = 0.1;
+export const FRANCHISE_MAX = 10;
 // Karten: Form des Bananenbergs
 export interface MapDef { id: string; name: string; desc: string }
 export const MAPS: MapDef[] = [

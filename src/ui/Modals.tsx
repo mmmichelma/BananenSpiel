@@ -148,7 +148,7 @@ export function EndScreen({ engine, onClose }: { engine: Engine; onClose: () => 
         </div>
         <div className="actions row">
           <button className="btn" onClick={onClose}>Fabrik weiter ansehen</button>
-          <button className="btn ghost" onClick={() => { engine.newGame(); onClose(); }}>Neues Spiel</button>
+          <button className="btn" onClick={() => { engine.newGame(); onClose(); }}>{engine.franchiseLevel() > 0 ? `Neues Spiel+ (Franchise ${engine.franchiseLevel()}: +${engine.franchiseLevel() * 10} % Erlös)` : 'Neues Spiel'}</button>
         </div>
       </div>
     </div>
@@ -166,8 +166,20 @@ export function hintFor(engine: Engine): string | null {
     else if (BUILDINGS[e.type].category === 'machine') machines++;
   }
   // Die ersten Schritte erklärt das Tutorial – hier nur noch Tipps danach
-  if (engine.tut || !collectors) return null;
+  if (engine.tut) return null;
   void slots;
+  // Berater: erkennt typische Probleme und sagt, was zu tun ist
+  const list = sim.buildingList();
+  if (sim.stats.reqPower && collectors + machines > 0 && sim.power.factor <= 0) return '⚡ Alles steht still: Ohne Strom läuft keine Maschine. Baue unter „Strom“ ein Solarmodul (15 $).';
+  if (sim.power.factor < 0.7 && sim.power.demand > 0) return `⚡ Strommangel: Deine Maschinen laufen nur mit ${Math.round(sim.power.factor * 100)} %. Baue ein Solarfeld oder einen Solarpark.`;
+  const blocked = list.filter((b) => b.status === 'blocked' && BUILDINGS[b.type].category !== 'logistic');
+  if (collectors && blocked.length >= 2 && sim.stats.time > 300) return `🔎 ${blocked.length} Gebäude sind blockiert – der Ausgang ist voll. Öffne die Fabrik-Analyse (📊 oben) und lass dir zeigen, wo es stockt.`;
+  const dry = list.filter((b) => BUILDINGS[b.type].category === 'collector' && b.status === 'idle');
+  if (dry.length >= 1 && sim.pileRemaining < 900000) return '🍌 Ein Sammler findet keine Bananen mehr in Reichweite. Wähle ihn aus und versetze ihn näher an den Berg.';
+  if (!collectors) return null;
+  const rc = sim.researchNextCost('collect');
+  if (rc !== null && sim.researchLevel('collect') === 0 && sim.money > rc * 1.5 && sim.stats.time > 600) return '🔬 Du hast genug Geld für deine erste Forschung! Oben auf das Mikroskop klicken – Sammel-Technik macht alle Sammler schneller.';
+  if (!sim.manager.owned && sim.money > 20000 && sim.stats.time > 900) return '🧠 Tipp: Der Manager-Roboter (🤖 oben) rüstet deine Fabrik automatisch auf.';
   if (!belts) return 'Verbinde den orangen Ausgangspfeil des Greifarms mit Förderbändern (ziehen!) bis zur Verkaufsstation.';
   if (!machines && sim.money >= 100) return 'Baue eine Schälmaschine in die Linie – geschälte Bananen bringen 3 $ statt 1 $. Eingang = grüne Pfeile.';
   if (machines && sim.stats.time < 1200 && sim.money >= 250 && machines < 2) return 'Nächster Schritt: Schneidemaschine hinter die Schälmaschine – 6 $ pro Banane!';
