@@ -170,6 +170,16 @@ function basePlate(p: THREE.Object3D, w: number, h: number, mat?: THREE.Material
     box(p, 0.14, 0.22, 0.14, m.dark, sx * (w / 2 - 0.12), 0.11, sz * (h / 2 - 0.12));
     box(p, 0.08, 0.06, 0.08, m.yellow, sx * (w / 2 - 0.12), 0.25, sz * (h / 2 - 0.12));
   }
+  // Geländer an den beiden Längsseiten (Streben + Handlauf), wo keine Anschlüsse sind
+  if (w >= 2 && h >= 2 && w <= 6) {
+    const n = Math.max(2, Math.round((w - 0.6) / 0.55));
+    for (const sz of [-1, 1]) {
+      const z = sz * (h / 2 - 0.13);
+      for (let i = 0; i <= n; i++) box(p, 0.035, 0.34, 0.035, m.yellow, -w / 2 + 0.3 + i * ((w - 0.6) / n), 0.31, z);
+      box(p, w - 0.56, 0.03, 0.035, m.yellow, 0, 0.47, z);
+      box(p, w - 0.56, 0.025, 0.03, m.yellow, 0, 0.34, z);
+    }
+  }
   // Kabelkanal mit Anschlusskasten an einer Seite
   const duct = cyl(p, 0.035, 0.035, Math.max(0.3, w - 0.8), m.dark, 0, 0.19, -h / 2 + 0.2, 8);
   duct.rotation.z = Math.PI / 2;
@@ -1118,6 +1128,23 @@ function edgeArrow(p: THREE.Object3D, k: number, outward: boolean, mat: THREE.Ma
   return a;
 }
 
+// Rohrstutzen mit Farbring an einer Kachelkante (k: 0 vorne, 1 rechts, 2 hinten, 3 links): Förderbänder münden sauber hinein
+function stub(d: THREE.Object3D, k: number, r: number, collar: THREE.Material, y = 0.3, len = 0.3) {
+  const m = mats();
+  const a = -k * Math.PI / 2, cx = Math.cos(a), cz = -Math.sin(a);
+  const set = (o: THREE.Mesh) => { if (k % 2 === 0) o.rotation.z = Math.PI / 2; else o.rotation.x = Math.PI / 2; return o; };
+  set(cyl(d, r, r, len, m.steel, cx * (0.5 - len / 2), y, cz * (0.5 - len / 2), 16));
+  set(cyl(d, r + 0.035, r + 0.035, 0.07, collar, cx * 0.46, y, cz * 0.46, 16));
+  set(cyl(d, r + 0.02, r + 0.02, 0.05, m.dark, cx * (0.5 - len + 0.04), y, cz * (0.5 - len + 0.04), 16));
+}
+// Weißes Kapselgehäuse mit orangem Band (Moon-Sweepers-Stil) in der Mitte eines Knotens
+function nodeBody(d: THREE.Object3D, h = 0.26, w = 0.52) {
+  const m = mats();
+  box(d, w, h, w, m.white, 0, 0.2 + h / 2, 0);
+  box(d, w + 0.03, 0.05, w + 0.03, m.orange, 0, 0.2 + h * 0.62, 0);
+  box(d, w + 0.03, 0.03, w + 0.03, m.dark, 0, 0.2 + 0.02, 0);
+}
+
 function nodeDeck(d: THREE.Group) {
   const m = mats();
   basePlate(d, 1, 1);
@@ -1139,7 +1166,11 @@ function buildSplitter(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   const setTier = nodeDeck(d);
-  const disc = cyl(d, 0.13, 0.13, 0.03, m.orange, 0, 0.245, 0, 16);
+  nodeBody(d);
+  stub(d, 2, 0.15, m.green); stub(d, 0, 0.12, m.orange); stub(d, 1, 0.12, m.orange); stub(d, 3, 0.12, m.orange);
+  // Glaskuppel mit der Weiche darunter
+  add(d, new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), m.glass), 0, 0.46, 0);
+  const disc = cyl(d, 0.13, 0.13, 0.03, m.orange, 0, 0.5, 0, 16);
   box(disc, 0.26, 0.035, 0.05, m.dark, 0, 0.02, 0);
   edgeArrow(d, 2, false, ARROW_IN);
   const outs = [edgeArrow(d, 0, true, ARROW_ON), edgeArrow(d, 1, true, ARROW_ON), edgeArrow(d, 3, true, ARROW_ON)];
@@ -1156,7 +1187,12 @@ function buildMerger(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   const setTier = nodeDeck(d);
-  const funnel = cyl(d, 0.15, 0.08, 0.06, m.steel, 0, 0.26, 0, 12);
+  nodeBody(d, 0.22);
+  stub(d, 2, 0.15, m.green); stub(d, 1, 0.1, m.blueMark); stub(d, 3, 0.1, m.blueMark); stub(d, 0, 0.13, m.orange);
+  // Trichter-Einlauf oben: hier fließen die drei Ströme zusammen
+  cyl(d, 0.3, 0.13, 0.22, m.steel, 0, 0.56, 0, 20);
+  add(d, new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 6, 28).rotateX(Math.PI / 2), m.orange), 0, 0.67, 0);
+  const funnel = cyl(d, 0.12, 0.06, 0.05, m.dark, 0, 0.6, 0, 12);
   const ins = [edgeArrow(d, 2, false, ARROW_IN), edgeArrow(d, 1, false, ARROW_IN), edgeArrow(d, 3, false, ARROW_IN)];
   edgeArrow(d, 0, true, ARROW_ON);
   const lamp = lampAt(d, 0.39, 0.55, -0.39);
@@ -1171,6 +1207,12 @@ function buildFilter(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   const setTier = nodeDeck(d);
+  nodeBody(d, 0.18);
+  stub(d, 2, 0.15, m.green); stub(d, 0, 0.13, m.yellow); stub(d, 1, 0.1, m.orange); stub(d, 3, 0.1, m.orange);
+  // Scanner-Bogen über dem Durchlauf mit Leuchtbalken
+  for (const z of [-0.3, 0.3]) box(d, 0.07, 0.5, 0.07, m.steel, 0, 0.45, z);
+  box(d, 0.1, 0.08, 0.7, m.yellow, 0, 0.72, 0);
+  const scan = box(d, 0.06, 0.03, 0.55, std('#7df9ff', 0.3, 0, { emissive: '#19e3ff', emissiveIntensity: 1.4 }), 0, 0.67, 0); scan.castShadow = false;
   edgeArrow(d, 2, false, ARROW_IN);
   const outs = [edgeArrow(d, 0, true, ARROW_PRIO), edgeArrow(d, 1, true, ARROW_ON), edgeArrow(d, 3, true, ARROW_ON)];
   // Schild mit den Farben der durchgelassenen Zustände
@@ -1199,12 +1241,17 @@ function buildCrossing(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   const setTier = nodeDeck(d);
-  // kleine Brücke über der Kreuzung
-  for (const z of [-0.33, 0.33]) box(d, 0.05, 0.22, 0.05, m.yellow, 0, 0.33, z);
-  box(d, 0.05, 0.05, 0.72, m.yellow, 0, 0.45, 0);
+  // Brücke über der Kreuzung: zwei Ebenen – unten läuft die eine Richtung, oben auf einem Steg die andere
+  nodeBody(d, 0.12, 0.5);
+  for (const sx of [-0.2, 0.2]) for (const sz of [-0.4, 0.4]) box(d, 0.06, 0.26, 0.06, m.steel, sx, 0.33, sz);
+  box(d, 0.5, 0.05, 1.0, m.darker, 0, 0.47, 0);
+  box(d, 0.42, 0.015, 0.9, m.rubber, 0, 0.5, 0);
+  for (const sx of [-0.24, 0.24]) { box(d, 0.03, 0.03, 1.0, m.yellow, sx, 0.64, 0); for (let i = 0; i < 5; i++) box(d, 0.03, 0.16, 0.03, m.yellow, sx, 0.56, -0.44 + i * 0.22); }
+  for (const sz of [-0.5, 0.5]) { const ramp = box(d, 0.5, 0.04, 0.2, m.darker, 0, 0.4, sz * 0.92); ramp.rotation.x = sz > 0 ? 0.35 : -0.35; }
+  for (let k = 0; k < 4; k += 2) { stub(d, k, 0.12, m.orange, 0.28); }
   for (let k = 0; k < 4; k++) edgeArrow(d, k, true, ARROW_ON);
   const lamp = lampAt(d, -0.39, 0.55, -0.39);
-  return finish(type, d, lamp, 0.5, (c) => { setTier(c.tier); });
+  return finish(type, d, lamp, 0.7, (c) => { setTier(c.tier); });
 }
 
 function buildTunnel(type: string, entrance: boolean): Model {
