@@ -4,12 +4,20 @@
  */
 import * as THREE from 'three';
 import { bananaGeometry, softDotTexture } from './assets';
+import { isEn } from '../i18n';
 
 interface Flyer { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; spin: number; arc: number }
 interface Popup { sprite: THREE.Sprite; t: number; base: THREE.Vector3; active: boolean }
 interface Puff { sprite: THREE.Sprite; t: number; life: number; vel: THREE.Vector3; active: boolean; size?: number }
 
 export function formatMoney(v: number): string {
+  if (isEn()) {
+    if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'bn';
+    if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+    if (v >= 1000) return '$' + Math.floor(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    if (v >= 100) return '$' + Math.floor(v);
+    return '$' + v.toFixed(2);
+  }
   if (v >= 1e9) return '$' + (v / 1e9).toFixed(2).replace('.', ',') + ' Mrd.';
   if (v >= 1e6) return '$' + (v / 1e6).toFixed(2).replace('.', ',') + ' Mio.';
   if (v >= 1000) return '$' + Math.floor(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');

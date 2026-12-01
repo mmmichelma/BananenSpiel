@@ -3,6 +3,7 @@
  * Alles wird per Code erzeugt – keine Bilddateien, keine Emojis.
  */
 import * as THREE from 'three';
+import { t } from '../i18n';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -774,7 +775,7 @@ export function labelTexture(text: string, color: string, bg: string, font = 'bo
     ctx.font = font;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, w / 2, h / 2 + 4);
+    ctx.fillText(t(text), w / 2, h / 2 + 4);
   }, false);
 }
 

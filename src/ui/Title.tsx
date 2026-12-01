@@ -29,9 +29,10 @@ export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; on
         )}
         <div className="title-buttons">
           <button className="btn big" autoFocus onClick={() => engine.startFromTitle()}>{hasSave ? 'Weiterspielen' : 'Spiel starten'}</button>
+          {!hasSave && <button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativmodus (alles frei, Geld-Codes)</button>}
           {hasSave && (!confirm
             ? <button className="btn ghost" onClick={() => setConfirm(true)}>Neues Spiel</button>
-            : <div className="confirm"><span>Den alten Spielstand löschen?</span><button className="btn danger" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Ja, neu anfangen</button><button className="btn ghost" onClick={() => setConfirm(false)}>Nein</button></div>)}
+            : <div className="confirm"><span>Den alten Spielstand löschen?</span><button className="btn danger" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Ja, normal</button><button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativmodus</button><button className="btn ghost" onClick={() => setConfirm(false)}>Nein</button></div>)}
           <button className="btn ghost" onClick={onSettings}>Einstellungen</button>
           <button className="btn ghost" onClick={onHelp}>Steuerung</button>
           {d && <button className="btn ghost" onClick={() => { engine.save().finally(() => d.quit()); }}>Beenden</button>}

@@ -4,6 +4,7 @@
  * Mittelpunkt der Grundfläche liegt im Ursprung.
  */
 import * as THREE from 'three';
+import { t } from '../i18n';
 import { BUILDINGS, STAGES, BELT_TIERS } from '../sim/defs';
 import type { Status } from '../sim/sim';
 import { bananaGeometry, gearGeometry, hazardTexture, dripTexture, labelTexture, canvasTexture, rbox, paintTexture, brushedTexture, treadTexture, ventTexture } from './assets';
@@ -816,10 +817,10 @@ function buildBase(type: string): Model {
       ctx.fillStyle = '#ffd21f';
       ctx.font = '900 64px Inter, Arial Black, Arial, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('BANANEN-BASE', 256, 72);
+      ctx.fillText(t('BANANEN-BASE'), 256, 72);
       ctx.font = '700 26px Inter, Arial, sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('ANKAUF  ·  VERKAUF', 256, 126);
+      ctx.fillText(t('ANKAUF · VERKAUF').replace(' · ', '  ·  '), 256, 126);
     }, false);
   }
   const signG = group(house, 0, 2.15, 0.15);
@@ -878,7 +879,7 @@ function buildBase(type: string): Model {
       ctx.strokeRect(8, 8, 240, 112);
       ctx.fillStyle = '#ffd21f'; ctx.font = '900 40px Inter, Arial Black, Arial, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('VERKAUF', 128, 66);
+      ctx.fillText(t('VERKAUF'), 128, 66);
     }, false);
   }
   const zone = add(d, new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: zoneTex, transparent: true, depthWrite: false })), -0.2, 0.175, 2.05);

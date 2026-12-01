@@ -249,7 +249,7 @@ export class Engine {
       const d2 = dx * dx + dz * dz;
       const w = 1 / (1 + d2 / (range * range));
       prox += w;
-      if (!best || d2 < best.d) best = { d: d2, kind: BUILDINGS[e.type].category, dx };
+      if (!best || d2 < best.d) best = { d: d2, kind: e.type, dx };
     }
     setFactoryActivity(Math.min(1, n / 60 + prox * 0.35));
     const now = performance.now();
@@ -290,7 +290,7 @@ export class Engine {
   // alle bereits geschafften Aufgaben an Steam melden (z. B. nach dem Laden)
   syncAchievements() {
     const d = this.desktop;
-    if (!d) return;
+    if (!d || this.creative) return; // im Kreativmodus keine Steam-Erfolge
     const mask = this.sim.stats.goals ?? 0;
     for (let i = 0; i < GOALS.length; i++) if (mask & (1 << i)) d.achievement(`GOAL_${i}`);
   }
@@ -304,7 +304,7 @@ export class Engine {
       if (!this.syncing) for (const i of list.slice(-3)) {
         const g = GOALS[i];
         this.toast(`🏆 Aufgabe geschafft: ${g.name} – +${formatMoney(g.reward)}`, 'good');
-        this.desktop?.achievement(`GOAL_${i}`);
+        if (!this.creative) this.desktop?.achievement(`GOAL_${i}`);
         sfx.fanfare();
       }
     }
@@ -878,12 +878,22 @@ export class Engine {
     }
   }
 
-  async newGame() {
+  get creative() { return !!this.sim.stats.creative; }
+  private needCreative(): boolean {
+    if (this.creative) return true;
+    this.toast('Das gibt es nur im Kreativmodus (Hauptmenü → Neues Spiel → Kreativmodus).', 'bad');
+    sfx.error();
+    return false;
+  }
+
+  async newGame(creative = false) {
     if (this.mode === 'guest') { this.toast('Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     if (this.mode === 'offline') await deleteGame();
-    this.replaceWorld(Sim.newGame());
+    const sim = Sim.newGame();
+    sim.stats.creative = creative;
+    this.replaceWorld(sim);
     await this.save();
-    this.toast('Neues Spiel: 1.000.000 Bananen warten auf dich!', 'good');
+    this.toast(creative ? 'Kreativmodus: Geld-Codes, F8, F9 und F10 sind freigeschaltet.' : 'Neues Spiel: 1.000.000 Bananen warten auf dich!', 'good');
   }
 
   // Ganze Fabrik austauschen (als Gastgeber: Gäste laden neu)
@@ -1147,6 +1157,7 @@ export class Engine {
 
   // Demo: schenkt genau das Geld für Greifarm + Förderband und baut die Linie zur Base
   buildDemo() {
+    if (!this.needCreative()) return;
     const before = new Set([...this.sim.ents.values()].filter((e) => e.kind === 'building' && e.type === 'grab1').map((e) => e.id));
     this.run({ k: 'demo' });
     const focus = () => {
@@ -1178,6 +1189,7 @@ export class Engine {
     const code = raw.trim().toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/\s+/g, ' ');
     if (!code) return { ok: false, text: 'Bitte einen Code eingeben.' };
     if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
+    if (!this.creative) return { ok: false, text: 'Geld-Codes gibt es nur im Kreativmodus.' };
     let amount = 0;
     const m = code.match(/^(GELD|MONEY|\$)\s*([0-9.,]+)\s*(K|TSD|MIO|M|MRD)?$/);
     if (m) {
@@ -1198,6 +1210,7 @@ export class Engine {
 
   // Mega-Fabrik: Ring um den Berg + zwei komplette Produktionsketten (Geld wird geschenkt)
   buildMega() {
+    if (!this.needCreative()) return;
     // vorher prüfen (auf einer Kopie), damit wir einen verständlichen Grund anzeigen können
     const test = Sim.deserialize(this.sim.serialize());
     const r = test.buildMegaFactory();
@@ -1212,6 +1225,7 @@ export class Engine {
 
   // Endausbau: das Bananen-Kraftwerk (Reaktoren, Schaufelradbagger, Raumhäfen)
   buildEndgame() {
+    if (!this.needCreative()) return;
     const test = Sim.deserialize(this.sim.serialize());
     const r = test.buildEndgame();
     if ('error' in r) { this.toast(r.error, 'bad'); sfx.error(); return; }

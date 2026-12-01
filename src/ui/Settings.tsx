@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Engine, Settings } from '../engine';
 import { QUALITIES } from '../render/world';
 import { IconClose } from './Icons';
+import { getLang, setLang, type Lang } from '../i18n';
 
 type Tab = 'grafik' | 'audio' | 'steuerung' | 'spiel';
 
@@ -39,6 +40,7 @@ const pct = (v: number) => Math.round(v * 100) + ' %';
 
 export function SettingsModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('grafik');
+  const [lang, setLangState] = useState<Lang>(getLang());
   const s = engine.settings;
   const set = (p: Partial<Settings>) => engine.setSettings(p);
   const confirmReset = useRef(false);
@@ -107,6 +109,7 @@ export function SettingsModal({ engine, onClose }: { engine: Engine; onClose: ()
           <div className="set-list">
             <Choice label="Ansicht beim Start" value={s.startView} options={[['walk', 'Laufen'], ['build', 'Bau-Ansicht']]} onChange={(v) => set({ startView: v })} />
             <Toggle label="Tipps anzeigen" value={s.hints} onChange={(v) => set({ hints: v })} />
+            <Choice label="Sprache" value={lang} options={[['de', 'Deutsch'], ['en', 'English']]} onChange={(v: Lang) => { setLang(v); setLangState(v); }} />
             {!resetAsk
               ? <button className="btn ghost" onClick={() => setResetAsk(true)}>Alle Einstellungen zurücksetzen</button>
               : <div className="confirm"><span>Wirklich alles zurücksetzen?</span><button className="btn" onClick={() => { engine.resetSettings(); setResetAsk(false); }}>Ja</button><button className="btn ghost" onClick={() => setResetAsk(false)}>Nein</button></div>}

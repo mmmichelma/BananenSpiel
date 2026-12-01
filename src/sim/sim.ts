@@ -111,6 +111,7 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
 export interface BlueprintEntry {
@@ -1783,6 +1784,8 @@ export class Sim {
     sim.tick = d.tick;
     sim.finished = d.finished;
     sim.stats = { ...sim.stats, ...d.stats };
+    // Ältere Spielstände, in denen schon Geld-Codes benutzt wurden, gelten als Kreativmodus
+    if (sim.stats.creative === undefined && (sim.stats.gifted ?? 0) > 0) sim.stats.creative = true;
     // Ältere Spielstände hatten nur einen Handbereich
     const manuals = d.manuals || (d.manual ? { [LOCAL]: d.manual } : {});
     for (const [pid, m] of Object.entries(manuals)) {

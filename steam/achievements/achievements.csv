@@ -1,23 +1,23 @@
-ID;Name (Deutsch);Beschreibung (Deutsch);Symbol;Symbol grau
-GOAL_0;Erster Verkauf;Verkaufe deine erste Banane.;GOAL_0.png;GOAL_0_grau.png
-GOAL_1;Schälprofi;Verkaufe 25 von Hand geschälte Bananen.;GOAL_1.png;GOAL_1_grau.png
-GOAL_2;Helfende Hand;Baue deine erste Sammelmaschine.;GOAL_2.png;GOAL_2_grau.png
-GOAL_3;Die Fabrik läuft;Lass die Fabrik eine Banane verkaufen.;GOAL_3.png;GOAL_3_grau.png
-GOAL_4;Maschinenbauer;Baue deine erste Produktionsmaschine.;GOAL_4.png;GOAL_4_grau.png
-GOAL_5;Bandwurm;Verlege 25 Förderbänder.;GOAL_5.png;GOAL_5_grau.png
-GOAL_6;Tausendsassa;Verkaufe 1.000 Bananen.;GOAL_6.png;GOAL_6_grau.png
-GOAL_7;Aus dem Ofen;Verkaufe eine gebackene Banane.;GOAL_7.png;GOAL_7_grau.png
-GOAL_8;Verkehrsplaner;Baue einen Teiler, Verbinder, Filter oder eine Kreuzung.;GOAL_8.png;GOAL_8_grau.png
-GOAL_9;Aufgerüstet;Rüste Gebäude insgesamt 10-mal auf.;GOAL_9.png;GOAL_9_grau.png
-GOAL_10;Sammelleidenschaft;Besitze 5 Sammelmaschinen.;GOAL_10.png;GOAL_10_grau.png
-GOAL_11;Geldmaschine;Erreiche 100 $ pro Sekunde.;GOAL_11.png;GOAL_11_grau.png
-GOAL_12;Schokoladenseite;Verkaufe eine schokolierte Banane.;GOAL_12.png;GOAL_12_grau.png
-GOAL_13;Zehntausend;Verkaufe 10.000 Bananen.;GOAL_13.png;GOAL_13_grau.png
-GOAL_14;Großbaustelle;Besitze 40 Gebäude.;GOAL_14.png;GOAL_14_grau.png
-GOAL_15;Veredelt;Verkaufe eine veredelte Banane.;GOAL_15.png;GOAL_15_grau.png
-GOAL_16;Goldesel;Erreiche 1.000 $ pro Sekunde.;GOAL_16.png;GOAL_16_grau.png
-GOAL_17;Premium!;Verkaufe ein Premium-Bananenprodukt.;GOAL_17.png;GOAL_17_grau.png
-GOAL_18;Hunderttausend;Verkaufe 100.000 Bananen.;GOAL_18.png;GOAL_18_grau.png
-GOAL_19;Bergfest;Trage den halben Bananenberg ab.;GOAL_19.png;GOAL_19_grau.png
-GOAL_20;Fast geschafft;Verkaufe 900.000 Bananen.;GOAL_20.png;GOAL_20_grau.png
-GOAL_21;Roboter-Staffel;Besitze 5 Helfer-Drohnen.;GOAL_21.png;GOAL_21_grau.png
+ID;Name (Deutsch);Beschreibung (Deutsch);Name (English);Description (English);Symbol;Symbol grau
+GOAL_0;Erster Verkauf;Verkaufe deine erste Banane.;First sale;Sell your first banana.;GOAL_0.png;GOAL_0_grau.png
+GOAL_1;Schälprofi;Verkaufe 25 von Hand geschälte Bananen.;Peeling pro;Sell 25 hand-peeled bananas.;GOAL_1.png;GOAL_1_grau.png
+GOAL_2;Helfende Hand;Baue deine erste Sammelmaschine.;Helping hand;Build your first collector.;GOAL_2.png;GOAL_2_grau.png
+GOAL_3;Die Fabrik läuft;Lass die Fabrik eine Banane verkaufen.;The factory is running;Let the factory sell a banana.;GOAL_3.png;GOAL_3_grau.png
+GOAL_4;Maschinenbauer;Baue deine erste Produktionsmaschine.;Machine builder;Build your first production machine.;GOAL_4.png;GOAL_4_grau.png
+GOAL_5;Bandwurm;Verlege 25 Förderbänder.;Tapeworm;Lay 25 belts.;GOAL_5.png;GOAL_5_grau.png
+GOAL_6;Tausendsassa;Verkaufe 1.000 Bananen.;Jack of all trades;Sell 1,000 bananas.;GOAL_6.png;GOAL_6_grau.png
+GOAL_7;Aus dem Ofen;Verkaufe eine gebackene Banane.;Fresh from the oven;Sell a baked banana.;GOAL_7.png;GOAL_7_grau.png
+GOAL_8;Verkehrsplaner;Baue einen Teiler, Verbinder, Filter oder eine Kreuzung.;Traffic planner;Build a splitter, merger, filter or crossing.;GOAL_8.png;GOAL_8_grau.png
+GOAL_9;Aufgerüstet;Rüste Gebäude insgesamt 10-mal auf.;Upgraded;Upgrade buildings 10 times in total.;GOAL_9.png;GOAL_9_grau.png
+GOAL_10;Sammelleidenschaft;Besitze 5 Sammelmaschinen.;Collector's passion;Own 5 collectors.;GOAL_10.png;GOAL_10_grau.png
+GOAL_11;Geldmaschine;Erreiche 100 $ pro Sekunde.;Money machine;Reach $100 per second.;GOAL_11.png;GOAL_11_grau.png
+GOAL_12;Schokoladenseite;Verkaufe eine schokolierte Banane.;Sweet side;Sell a chocolate banana.;GOAL_12.png;GOAL_12_grau.png
+GOAL_13;Zehntausend;Verkaufe 10.000 Bananen.;Ten thousand;Sell 10,000 bananas.;GOAL_13.png;GOAL_13_grau.png
+GOAL_14;Großbaustelle;Besitze 40 Gebäude.;Mega site;Own 40 buildings.;GOAL_14.png;GOAL_14_grau.png
+GOAL_15;Veredelt;Verkaufe eine veredelte Banane.;Refined;Sell a refined banana.;GOAL_15.png;GOAL_15_grau.png
+GOAL_16;Goldesel;Erreiche 1.000 $ pro Sekunde.;Golden goose;Reach $1,000 per second.;GOAL_16.png;GOAL_16_grau.png
+GOAL_17;Premium!;Verkaufe ein Premium-Bananenprodukt.;Premium!;Sell a premium banana product.;GOAL_17.png;GOAL_17_grau.png
+GOAL_18;Hunderttausend;Verkaufe 100.000 Bananen.;Hundred thousand;Sell 100,000 bananas.;GOAL_18.png;GOAL_18_grau.png
+GOAL_19;Bergfest;Trage den halben Bananenberg ab.;Halfway there;Clear half of the banana mountain.;GOAL_19.png;GOAL_19_grau.png
+GOAL_20;Fast geschafft;Verkaufe 900.000 Bananen.;Almost done;Sell 900,000 bananas.;GOAL_20.png;GOAL_20_grau.png
+GOAL_21;Roboter-Staffel;Besitze 5 Helfer-Drohnen.;Robot squadron;Own 5 helper drones.;GOAL_21.png;GOAL_21_grau.png

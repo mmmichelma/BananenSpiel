@@ -101,22 +101,22 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
         <div className="account"><span>Offline-Modus (ohne Konto)</span><button className="btn small" onClick={onLogout}>Anmelden für Online</button></div>
       )}
       <div className="menu-list">
-        {engine.mode !== 'guest' && <button className="btn" onClick={() => { engine.buildDemo(); onClose(); }}>Demo: Greifarm + Förderband bauen (F8)</button>}
-        {engine.mode !== 'guest' && <button className="btn mega-btn" onClick={() => { engine.buildMega(); onClose(); }}>🍌 Mega-Fabrik um den Berg bauen (F9)</button>}
-        {engine.mode !== 'guest' && <button className="btn reactor-btn" onClick={() => { engine.buildEndgame(); onClose(); }}>☢ Endausbau: Bananen-Kraftwerk bauen (F10)</button>}
+        {engine.mode !== 'guest' && engine.creative && <button className="btn" onClick={() => { engine.buildDemo(); onClose(); }}>Demo: Greifarm + Förderband bauen (F8)</button>}
+        {engine.mode !== 'guest' && engine.creative && <button className="btn mega-btn" onClick={() => { engine.buildMega(); onClose(); }}>🍌 Mega-Fabrik um den Berg bauen (F9)</button>}
+        {engine.mode !== 'guest' && engine.creative && <button className="btn reactor-btn" onClick={() => { engine.buildEndgame(); onClose(); }}>☢ Endausbau: Bananen-Kraftwerk bauen (F10)</button>}
         <button className="btn" onClick={() => { engine.save().then(() => engine.toast('Gespeichert.', 'good')); }}>Jetzt speichern</button>
         {import.meta.env.VITE_SOLO !== '1' && <button className="btn ghost" onClick={() => engine.exportSave()}>Spielstand exportieren</button>}
         {engine.mode !== 'guest' && <button className="btn ghost" onClick={() => file.current?.click()}>Spielstand importieren</button>}
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { engine.importSave(f); onClose(); } e.target.value = ''; }} />
         {engine.mode === 'guest' ? null : !confirm
           ? <button className="btn danger" onClick={() => setConfirm(true)}>Neues Spiel starten …</button>
-          : <div className="confirm"><span>Wirklich? Die aktuelle Fabrik wird gelöscht.</span><button className="btn danger" onClick={() => { engine.newGame(); onClose(); }}>Ja, neu starten</button><button className="btn ghost" onClick={() => setConfirm(false)}>Abbrechen</button></div>}
+          : <div className="confirm"><span>Wirklich? Die aktuelle Fabrik wird gelöscht.</span><button className="btn danger" onClick={() => { engine.newGame(); onClose(); }}>Ja, normal</button><button className="btn ghost" onClick={() => { engine.newGame(true); onClose(); }}>Kreativmodus</button><button className="btn ghost" onClick={() => setConfirm(false)}>Abbrechen</button></div>}
       </div>
       <button className="btn ghost wide-btn" onClick={() => { onClose(); onSettings(); }}>Einstellungen (Grafik, Audio, Steuerung)</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.save(); engine.showTitle(); onClose(); }}>Hauptmenü</button>
       {engine.desktop && <button className="btn ghost wide-btn" onClick={() => { engine.save().finally(() => engine.desktop!.quit()); }}>Spiel beenden</button>}
-      <CodeBox engine={engine} />
+      {engine.creative && <CodeBox engine={engine} />}
       <p className="note">{engine.mode === 'guest' ? 'Der Besitzer der Fabrik speichert automatisch.' : engine.mode === 'host' ? 'Online gespeichert' : 'Automatisch gespeichert'} {engine.mode !== 'guest' && engine.lastSaved ? ` (zuletzt um ${new Date(engine.lastSaved).toLocaleTimeString('de-DE')})` : ''}. Wenn das Spiel geschlossen ist, steht die Fabrik still.</p>
     </Modal>
   );

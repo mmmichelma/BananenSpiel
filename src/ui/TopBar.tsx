@@ -15,7 +15,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
         <div>
           <b>Banana Mountain</b>
-          <small>{PHASES[sim.phase()]}</small>
+          <small>{PHASES[sim.phase()]}{sim.stats.creative ? ' · Kreativ' : ''}</small>
         </div>
       </div>
       <div className="chips">

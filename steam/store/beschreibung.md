@@ -19,7 +19,7 @@ Am Ende füllen Fusionsreaktoren mit dampfenden Kühltürmen, Raumhäfen mit sta
 
 **Und außerdem**
 - Lauf als Arbeiter durch deine Fabrik oder plane von oben
-- Tag-und-Nacht-Wechsel, 22 Erfolge, Tutorial
+- Tag-und-Nacht-Wechsel, 22 Erfolge, Tutorial, Deutsch und Englisch
 - Endliche Ressource: der Berg schrumpft sichtbar mit jeder Banane
 
 ## Systemanforderungen (Minimum)
@@ -34,3 +34,39 @@ Automatisierung, Fabrikbau, Simulation, Management, Idle, Gemütlich, Einzelspie
 
 ## Altersfreigabe
 Keine Gewalt, keine Käufe im Spiel, keine Online-Daten in der Desktop-Version.
+
+---
+
+# Store page – English texts
+
+## Short description (max. 300 characters)
+In front of you lies a mountain of 1,000,000 bananas. Peel the first ones by hand, buy grabber arms, lay conveyor belts and grow a factory all the way to bucket-wheel excavators, fusion reactors and spaceports – until the last banana is sold.
+
+## About this game
+**One mountain. A million bananas. Your factory.**
+
+You start empty-handed in front of a giant banana mountain. Take a banana, pull off the peel, bring it to the Banana Base – your first money. Every dollar makes the work easier: nimbler fingers, more hands, a peeling apprentice. And then your first grabber arm.
+
+**Automate everything**
+- Grabber arms, vacuums, robots, gantry cranes and gigantic bucket-wheel excavators dig into the mountain
+- Conveyor belts with curves, splitters, mergers, filters, crossings and tunnels
+- 10 processing stages: peel, slice, bake, caramelise, coat in chocolate, glaze, refine, pack – up to the premium product
+- Helper drones and a manager robot that upgrades your factory on its own
+
+**Build the banana power plant**
+In the endgame, fusion reactors with steaming cooling towers, spaceports launching rockets and bucket-wheel excavators fill the entire hall.
+
+**Also**
+- Walk through your factory as a worker or plan from above
+- Day/night cycle, 22 achievements, tutorial, German and English
+- A finite resource: the mountain visibly shrinks with every banana
+
+## System requirements (minimum)
+- OS: Windows 10 (64-bit) or Linux (64-bit)
+- Processor: 2 cores, 2 GHz
+- Memory: 4 GB
+- Graphics: WebGL 2 capable (Intel HD 620 or better)
+- Storage: 400 MB
+
+## Tags
+Automation, Factory building, Simulation, Management, Idle, Cozy, Singleplayer, 3D

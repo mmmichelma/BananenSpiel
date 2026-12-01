@@ -75,6 +75,8 @@ describe('Geld-Code und Rückgängig', () => {
     const { applyCmd, validCmd } = await import('../src/sim/commands');
     const { Sim } = await import('../src/sim/sim');
     const sim = Sim.newGame();
+    expect(applyCmd(sim, 'me', { k: 'money', amount: 5000 })).toBe(false); // nur im Kreativmodus
+    sim.stats.creative = true;
     expect(validCmd({ k: 'money', amount: 5000 })).toBe(true);
     expect(validCmd({ k: 'money', amount: -5 })).toBe(false);
     expect(validCmd({ k: 'money', amount: 1e13 })).toBe(false);

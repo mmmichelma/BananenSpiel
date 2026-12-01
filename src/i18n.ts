@@ -1,0 +1,362 @@
+/*
+ * Sprache: Deutsch (Original) oder Englisch.
+ * Die Oberfläche ist auf Deutsch geschrieben. Bei Englisch übersetzt ein Beobachter alle Texte
+ * im Fenster anhand dieses Wörterbuchs (genaue Treffer, Muster mit Zahlen, Teilstücke).
+ */
+import { ls } from './storage/local';
+
+export type Lang = 'de' | 'en';
+let lang: Lang = 'de';
+export const getLang = () => lang;
+export const isEn = () => lang === 'en';
+export function detectLang(saved?: string): Lang {
+  if (saved === 'de' || saved === 'en') return saved;
+  const nav = typeof navigator !== 'undefined' ? (navigator.language || '') : '';
+  return /^de/i.test(nav) ? 'de' : 'en';
+}
+
+// ---------------------------------------------------------------- Wörterbuch (Deutsch -> Englisch)
+const PAIRS: [string, string][] = [
+  // Bauleiste & Werkzeuge
+  ['Auswahl', 'Select'], ['Mehrere', 'Multi'], ['Drehen', 'Rotate'], ['Zurück', 'Undo'], ['Abriss', 'Demolish'],
+  ['Sammeln', 'Collect'], ['Förderbänder', 'Belts'], ['Produktion', 'Production'], ['Logistik', 'Logistics'], ['Lager', 'Storage'], ['Verkauf', 'Selling'],
+  ['Plätze', 'slots'], ['Mehrere auswählen (oder Shift + Ziehen)', 'Select multiple (or Shift + drag)'], ['Drehen (R)', 'Rotate (R)'],
+  ['Letzte Bauaktion rückgängig (Strg+Z) – volle Erstattung', 'Undo last build (Ctrl+Z) – full refund'],
+  ['Abreißen (X) – 100 % Erstattung', 'Demolish (X) – 100% refund'], ['Auswählen / Bananen nehmen (Esc)', 'Select / take bananas (Esc)'],
+  // Aufgaben
+  ['Jede Aufgabe bringt eine Geldbelohnung – sie wird sofort gutgeschrieben, wenn du sie schaffst.', 'Every goal pays a cash reward – credited the moment you complete it.'],
+  ['Alle Aufgaben anzeigen', 'Show all goals'], ['Aufgaben', 'Goals'], ['erledigt', 'done'], ['Nächste Aufgabe', 'Next goal'], ['bisher:', 'so far:'],
+  // Hilfe
+  ['Tastatur & Maus', 'Keyboard & mouse'], ['Touch (Tablet & Handy)', 'Touch (tablet & phone)'], ['So läuft das Spiel', 'How to play'],
+  ['Banane am Berg nehmen, schälen, an der', 'Take a banana from the mountain, peel it, sell it at the'], ['Bananen-Base', 'Banana Base'], ['verkaufen.', '.'],
+  ['Mit dem Geld einen', 'Use the money to build a'], ['Greifarm', 'grabber arm'], ['an den Bergrand bauen.', 'at the edge of the mountain.'],
+  ['Förderband', 'Conveyor belt'], ['vom orangen Ausgang zur Base oder zu einem Verkaufsstand ziehen.', 'from the orange output to the base or a sales stand.'],
+  ['Maschinen', 'Machines'], ['dazwischen bauen: jeder Schritt macht die Banane wertvoller.', 'in between: every step makes the banana more valuable.'],
+  ['Ziel: alle', 'Goal: sell all'], ['1.000.000 Bananen', '1,000,000 bananas'], ['W A S D / Pfeile', 'W A S D / arrows'],
+  ['Laufen (Laufen-Ansicht) · Kamera schieben (Bau-Ansicht)', 'Walk (walk view) · pan camera (build view)'], ['Shift', 'Shift'],
+  ['Rennen (oder gehen, wenn „Immer rennen“ an ist)', 'Run (or walk if "Always run" is on)'], ['Maus ziehen', 'Drag mouse'],
+  ['Kamera drehen · Mausrad: zoomen', 'Rotate camera · wheel: zoom'], ['Banane nehmen · an der Base: verkaufen', 'Take banana · at the base: sell'],
+  ['Einen Schalenstreifen abziehen', 'Pull off one peel strip'], ['Leertaste', 'Space'], ['Springen (Laufen) · Banane nehmen (Bauen)', 'Jump (walk) · take banana (build)'],
+  ['Zwischen Laufen und Bau-Ansicht wechseln', 'Switch between walk and build view'], ['Förderband bauen (ziehen = ganze Strecke)', 'Build belt (drag = whole line)'],
+  ['Bauteil drehen', 'Rotate part'], ['Abriss-Werkzeug (100 % Erstattung)', 'Demolish tool (100% refund)'], ['Ausgewähltes aufrüsten', 'Upgrade selection'],
+  ['Entf', 'Del'], ['Ausgewähltes abreißen', 'Demolish selection'], ['Strg + Z', 'Ctrl + Z'], ['Letzte Bauaktion rückgängig', 'Undo last build'],
+  ['Strg + C / Strg + V', 'Ctrl + C / Ctrl + V'], ['Bereich kopieren / einfügen', 'Copy / paste area'], ['Shift + Ziehen', 'Shift + drag'], ['Mehrere auswählen', 'Select multiple'],
+  ['Werkzeug abbrechen / Auswahl aufheben', 'Cancel tool / clear selection'], ['Pause (allein)', 'Pause (single player)'],
+  ['Kreativmodus: Greifarm + Band zur Base bauen', 'Creative mode: build grabber + belt to base'], ['Kreativmodus: Mega-Fabrik rund um den Berg', 'Creative mode: mega factory around the mountain'],
+  ['Kreativmodus: Bananen-Kraftwerk mit Reaktoren', 'Creative mode: banana power plant with reactors'], ['🤖 oben', '🤖 top bar'],
+  ['Roboter-Zentrale: Helfer-Drohnen und Manager-Roboter', 'Robot center: helper drones and manager robot'], ['H oder ?', 'H or ?'], ['Diese Hilfe', 'This help'],
+  ['Joystick links', 'Joystick (left)'], ['Laufen', 'Walk'], ['Ein Finger ziehen', 'Drag one finger'], ['Kamera drehen (Laufen) · Karte schieben (Bauen)', 'Rotate camera (walk) · pan map (build)'],
+  ['Zwei Finger', 'Two fingers'], ['Zoomen und drehen', 'Zoom and rotate'], ['Greifen / Verkaufen', 'Grab / Sell'], ['Banane nehmen bzw. an der Base verkaufen', 'Take a banana or sell at the base'],
+  ['Schälen', 'Peel'], ['Einen Streifen abziehen', 'Pull off one strip'], ['Antippen', 'Tap'], ['Gebäude auswählen · Bauteil platzieren', 'Select building · place part'],
+  ['Band: Finger ziehen', 'Belt: drag finger'], ['Förderband-Strecke legen', 'Lay a belt line'], ['Steuerung', 'Controls'],
+  // Infofenster
+  ['Linie kopieren', 'Copy line'], ['Abreißen', 'Demolish'], ['Durchsatz', 'Throughput'], ['Inhalt', 'Contents'], ['Verschieben', 'Move'], ['Level', 'Level'],
+  ['Geschwindigkeit', 'Speed'], ['Arbeitsradius', 'Work radius'], ['Bananen im Radius', 'Bananas in radius'], ['Verarbeitung', 'Processing'], ['Qualitätsbonus', 'Quality bonus'],
+  ['Kapazität', 'Capacity'], ['Verkauft', 'Sold'], ['Auslastung', 'Utilisation'], ['Eingang', 'Input'], ['Ausgang', 'Output'], ['Bestand', 'Stock'], ['Ausgabe', 'Output'],
+  ['Puffer', 'Buffer'], ['Stufe', 'Tier'], ['Unterwegs', 'In transit'], ['Verbindung', 'Link'], ['Gesamt', 'Total'], ['Upgrade-Kosten', 'Upgrade cost'], ['Ausgänge', 'Outputs'],
+  ['Verteilung', 'Distribution'], ['Gleichmäßig', 'Even'], ['Vorne zuerst', 'Front first'], ['Zusammenführen', 'Merging'], ['Fair abwechselnd', 'Fair round-robin'],
+  ['Hinten hat Vorfahrt', 'Back has priority'], ['Bananen fahren geradeaus über die Kreuzung – von links nach rechts und von oben nach unten, ohne sich zu vermischen.', 'Bananas go straight across – left to right and top to bottom, without mixing.'],
+  ['Geradeaus durchlassen (mehrere möglich) – alle anderen gehen zur Seite:', 'Let through straight (multiple allowed) – all others go to the side:'],
+  ['Kopieren', 'Copy'], ['Arbeitet', 'Working'], ['Keine Bananen', 'No bananas'], ['Ausgang blockiert', 'Output blocked'], ['Deaktiviert', 'Disabled'],
+  ['Mit Ausgang verbunden', 'Linked to exit'], ['Kein Ausgang in Reichweite (6 Felder, gleiche Richtung)', 'No exit in range (6 tiles, same direction)'],
+  ['Vorne', 'Front'], ['Rechts', 'Right'], ['Links', 'Left'],
+  ['Alles geht nach vorne. Erst wenn es dort staut, läuft der Rest zur Seite über.', 'Everything goes forward. Only when it backs up does the rest overflow to the sides.'],
+  ['Reihum auf alle aktiven Ausgänge. Ist einer voll, bekommt der nächste die Banane.', 'Round-robin over all active outputs. If one is full, the next one gets the banana.'],
+  ['Das Band von hinten geht immer vor – die Seiten füllen nur Lücken.', 'The belt from behind always goes first – the sides only fill gaps.'],
+  ['Alle Eingänge kommen reihum dran.', 'All inputs take turns.'], ['Deaktivieren', 'Disable'], ['Aktivieren', 'Enable'],
+  ['Minikarte – klicken, um dorthin zu springen', 'Minimap – click to jump there'],
+  // Statistik
+  ['Fortschritt & Statistik', 'Progress & statistics'], ['Ursprüngliche Menge', 'Original amount'], ['Im Haufen', 'In the pile'], ['In der Fabrik', 'In the factory'],
+  ['Im Handbereich', 'In your hands'], ['Abgebaut (entnommen)', 'Mined (taken)'], ['Abbaufortschritt', 'Mining progress'], ['Gesamtfortschritt (verkauft)', 'Overall progress (sold)'],
+  ['Einnahmen pro Sekunde', 'Income per second'], ['Entnahme pro Sekunde', 'Mining per second'], ['Verkauf pro Sekunde', 'Sales per second'], ['Geschätzte Restzeit', 'Estimated time left'],
+  ['Spielzeit', 'Play time'], ['Umsatz gesamt', 'Total revenue'], ['Ø Wert pro Banane', 'Avg. value per banana'], ['Höchster Kontostand', 'Highest balance'],
+  ['Bananen in der Fabrik nach Zustand', 'Bananas in the factory by stage'],
+  // Menü
+  ['Menü', 'Menu'], ['Code eingeben', 'Enter code'], ['Einlösen', 'Redeem'], ['GELD 5000 · GELD 2 MIO · BANANENREGEN · MILLIONÄR', 'GELD 5000 · GELD 2 MIO · BANANENREGEN · MILLIONÄR'],
+  ['z. B. GELD 5000', 'e.g. GELD 5000'], ['Angemeldet als', 'Signed in as'], ['Abmelden', 'Sign out'], ['Offline-Modus (ohne Konto)', 'Offline mode (no account)'], ['Anmelden für Online', 'Sign in for online'],
+  ['Demo: Greifarm + Förderband bauen (F8)', 'Demo: build grabber + belt (F8)'], ['🍌 Mega-Fabrik um den Berg bauen (F9)', '🍌 Build mega factory around the mountain (F9)'],
+  ['☢ Endausbau: Bananen-Kraftwerk bauen (F10)', '☢ Endgame: build banana power plant (F10)'], ['Jetzt speichern', 'Save now'], ['Spielstand exportieren', 'Export save'],
+  ['Spielstand importieren', 'Import save'], ['Neues Spiel starten …', 'Start new game …'], ['Wirklich? Die aktuelle Fabrik wird gelöscht.', 'Really? The current factory will be deleted.'],
+  ['Ja, normal', 'Yes, normal'], ['Kreativmodus', 'Creative mode'], ['Abbrechen', 'Cancel'], ['Einstellungen (Grafik, Audio, Steuerung)', 'Settings (graphics, audio, controls)'],
+  ['Tutorial neu starten', 'Restart tutorial'], ['Hauptmenü', 'Main menu'], ['Spiel beenden', 'Quit game'], ['Gespeichert.', 'Saved.'],
+  ['Der Besitzer der Fabrik speichert automatisch.', 'The factory owner saves automatically.'], ['Online gespeichert', 'Saved online'], ['Automatisch gespeichert', 'Saved automatically'],
+  ['Wenn das Spiel geschlossen ist, steht die Fabrik still.', 'While the game is closed, the factory stands still.'],
+  // Ende
+  ['Der Bananenberg ist verschwunden!', 'The banana mountain is gone!'], ['Alle 1.000.000 Bananen wurden verkauft.', 'All 1,000,000 bananas have been sold.'],
+  ['Gesamte Spielzeit', 'Total play time'], ['Gesamter Umsatz', 'Total revenue'], ['Ø Verkaufswert pro Banane', 'Avg. sale value per banana'], ['Gebaute Maschinen', 'Machines built'],
+  ['Länge aller Förderbänder', 'Total belt length'], ['Höchste Produktion', 'Peak production'], ['Manuell geschält', 'Peeled by hand'], ['Automatisch verarbeitet', 'Processed automatically'],
+  ['Fabrik weiter ansehen', 'Keep looking at the factory'], ['Neues Spiel', 'New game'],
+  // Tipps
+  ['Verbinde den orangen Ausgangspfeil des Greifarms mit Förderbändern (ziehen!) bis zur Verkaufsstation.', 'Connect the grabber\'s orange output arrow with belts (drag!) to a sales station.'],
+  ['Baue eine Schälmaschine in die Linie – geschälte Bananen bringen 3 $ statt 1 $. Eingang = grüne Pfeile.', 'Add a peeler to the line – peeled bananas earn $3 instead of $1. Input = green arrows.'],
+  ['Nächster Schritt: Schneidemaschine hinter die Schälmaschine – 6 $ pro Banane!', 'Next step: a slicer after the peeler – $6 per banana!'],
+  // Anmeldung / Freunde / Chat
+  ['1.000.000 Bananen. Eine Fabrik. Du und deine Freunde.', '1,000,000 bananas. One factory. You and your friends.'], ['Anmelden', 'Sign in'], ['Konto erstellen', 'Create account'],
+  ['Spielername', 'Player name'], ['Passwort', 'Password'], ['Passwort wiederholen', 'Repeat password'],
+  ['Kein E-Mail nötig. Name: 3–16 Zeichen (Buchstaben, Zahlen, _ und -). Merk dir dein Passwort gut!', 'No e-mail needed. Name: 3–16 characters (letters, digits, _ and -). Remember your password!'],
+  ['oder', 'or'], ['Ohne Konto offline spielen', 'Play offline without an account'], ['Mit Konto wird deine Fabrik online gespeichert und Freunde können mitspielen.', 'With an account your factory is saved online and friends can join.'],
+  ['Freunde', 'Friends'], ['Bestenliste', 'Leaderboard'], ['Du bist angemeldet als', 'You are signed in as'], ['Hinzufügen', 'Add'], ['Anfragen an dich', 'Requests to you'],
+  ['Annehmen', 'Accept'], ['Ablehnen', 'Decline'], ['Deine Freunde', 'Your friends'], ['Noch keine Freunde – füge oben jemanden hinzu!', 'No friends yet – add someone above!'],
+  ['Beitreten', 'Join'], ['Gesendete Anfragen', 'Sent requests'], ['wartet …', 'waiting …'], ['Zurückziehen', 'Withdraw'], ['Zurück in meine Fabrik', 'Back to my factory'],
+  ['Lade …', 'Loading …'], ['Noch keine Einträge.', 'No entries yet.'], ['Chat', 'Chat'], ['Schreib deinen Mitspielern!', 'Write to your teammates!'],
+  ['Die Passwörter sind nicht gleich.', 'The passwords don\'t match.'], ['Einen Moment …', 'One moment …'], ['Anmelden & spielen', 'Sign in & play'], ['Konto erstellen & spielen', 'Create account & play'],
+  ['du bist in dieser Fabrik', 'you are in this factory'], ['in seiner Fabrik', 'in their factory'], ['⚠ Verbindung unterbrochen …', '⚠ Connection lost …'], ['Verbinde …', 'Connecting …'],
+  ['Deine Fabrik', 'Your factory'], ['z. B. Bananenboss', 'e.g. BananaBoss'], ['Name eines Freundes', 'Friend\'s name'], ['Entfernen', 'Remove'], ['Nachricht …', 'Message …'],
+  // Schälbereich
+  ['Schälbereich', 'Peeling area'], ['Werkstatt', 'Workshop'], ['Hände', 'hands'], ['Ungeschälte Bananen bringen nur 1 $.', 'Unpeeled bananas only earn $1.'],
+  ['Drück E (oder klick hier), um eine Banane zu nehmen.', 'Press E (or click here) to take a banana.'], ['Lauf zum Bananenberg, um eine Banane zu nehmen.', 'Walk to the banana mountain to take a banana.'],
+  ['Fertig geschält! Jetzt verkaufen (E).', 'Fully peeled! Now sell (E).'], ['Fertig geschält! Bring sie zur Bananen-Base.', 'Fully peeled! Take it to the Banana Base.'],
+  ['Ziehe die Schale nach unten – oder drück C.', 'Pull the peel down – or press C.'], ['Lauf näher an den Bananenberg', 'Walk closer to the banana mountain'], ['Banane nehmen', 'Take banana'],
+  ['Zum Berg laufen', 'Walk to the mountain'], ['Lauf zur Bananen-Base, um zu verkaufen', 'Walk to the Banana Base to sell'], ['Zur Base laufen', 'Walk to base'], ['Max', 'Max'],
+  ['Schälbereich öffnen', 'Open peeling area'], ['Verkaufen', 'Sell'], ['Greifen', 'Grab'], ['Springen', 'Jump'],
+  // Roboter
+  ['Roboter-Zentrale', 'Robot center'], ['Helfer-Drohnen', 'Helper drones'], ['Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane).', 'Fly to the mountain on their own, peel in flight and sell at the base ($3 per banana).'],
+  ['Tempo', 'Speed'], ['Korb', 'Basket'], ['Manager-Roboter', 'Manager robot'],
+  ['Rüstet alle 2 Sekunden das günstigste arbeitende Gebäude (Sammler und Maschinen) auf – höchstens 30 % deines Geldes.', 'Every 2 seconds upgrades the cheapest working building (collectors and machines) – at most 30% of your money.'],
+  ['Die Roboter gehören allen – bezahlt wird aus der gemeinsamen Kasse.', 'The robots belong to everyone – paid from the shared funds.'], ['Nicht genug Geld.', 'Not enough money.'],
+  ['Neue Drohne startet!', 'New drone takes off!'], ['Maximum erreicht', 'Maximum reached'], ['Drohnen fliegen schneller!', 'Drones fly faster!'], ['Tempo: max', 'Speed: max'],
+  ['Größere Greifkörbe!', 'Bigger baskets!'], ['Korb: max', 'Basket: max'], ['Eingeschaltet – ausschalten', 'On – switch off'], ['Ausgeschaltet – einschalten', 'Off – switch on'],
+  ['Der Manager-Roboter übernimmt die Aufrüstung!', 'The manager robot takes over upgrading!'], ['Drohne kaufen', 'Buy drone'], ['Schneller', 'Faster'], ['Größerer Korb', 'Bigger basket'], ['Manager kaufen', 'Buy manager'],
+  ['Verkauft', 'Sold'],
+  // Mehrspieler
+  ['Mehrspieler', 'Multiplayer'], ['Rangliste', 'Ranking'], ['Spieler', 'Player'], ['Von Hand', 'By hand'], ['Gebaut', 'Built'],
+  ['Punkte = von Hand verdientes Geld + 5 je gebautem Teil. Die Fabrik gehört allen zusammen.', 'Points = money earned by hand + 5 per part built. The factory belongs to everyone.'],
+  ['Mehrspieler im Browser geht nur auf der', 'Browser multiplayer only works on the'], ['claude.ai-Seite', 'claude.ai page'], ['des Spiels, wenn du dort angemeldet bist.', 'of the game, when you are signed in there.'],
+  ['In der APK oder in der heruntergeladenen Datei spielst du allein.', 'In the APK or the downloaded file you play alone.'], ['Dein Name', 'Your name'], ['Speichern', 'Save'],
+  ['Deine Fabrik ist', 'Your factory is'], ['offen', 'open'], ['. Freunde sehen sie unter „Offene Fabriken“, wenn sie diese Seite öffnen.', '. Friends see it under "Open factories" when they open this page.'],
+  ['Du spielst in der Fabrik von', 'You are playing in the factory of'], ['Einladungscode', 'Invite code'], ['Kopieren', 'Copy'], ['Kopiert ✓', 'Copied ✓'],
+  ['Verbindung unterbrochen – es wird automatisch neu verbunden …', 'Connection lost – reconnecting automatically …'], ['Fabrik öffentlich öffnen', 'Open factory publicly'],
+  ['Private Partie (nur mit Code)', 'Private game (code only)'], ['Offene Fabriken', 'Open factories'], ['Gerade ist keine andere Fabrik offen. Wenn ein Freund seine Fabrik öffnet, erscheint sie hier.', 'No other factory is open right now. When a friend opens theirs, it shows up here.'],
+  ['So spielen deine Freunde mit: Teile diese Seite über „Teilen“ mit ihnen. Sie öffnen sie, klicken auf „Mehrspieler“ und treten deiner Fabrik bei. Geht der Gastgeber, übernimmt automatisch ein Mitspieler – die Fabrik läuft weiter. Wer die Seite neu lädt, kommt von selbst zurück.', 'How friends join: share this page with them via "Share". They open it, click "Multiplayer" and join your factory. If the host leaves, another player takes over automatically – the factory keeps running. Anyone who reloads the page comes back on their own.'],
+  ['Spieler (weg)', 'Player (gone)'], ['Privat: nur wer den Code hat, kann beitreten.', 'Private: only people with the code can join.'], ['Öffentlich: steht auch unter „Offene Fabriken“.', 'Public: also listed under "Open factories".'],
+  ['Fabrik schließen (allein weiterspielen)', 'Close factory (continue alone)'], ['Verlassen – zurück in meine Fabrik', 'Leave – back to my factory'], ['Name', 'Name'], ['Einladungscode, z. B. K7MQ2', 'Invite code, e.g. K7MQ2'],
+  // Einstellungen
+  ['Einstellungen', 'Settings'], ['Läuft es ruckelig? Qualität „Niedrig“ wählen oder die Auflösung senken.', 'Stuttering? Choose quality "Low" or lower the resolution.'],
+  ['Die Musik wird live im Browser erzeugt. Sie startet nach dem ersten Klick.', 'The music is generated live in the browser. It starts after the first click.'], ['Tasten', 'Keys'],
+  ['– zwischen Laufen und Bau-Ansicht wechseln', '– switch between walk and build view'], ['Laufen:', 'Walk:'], ['Bau-Ansicht:', 'Build view:'],
+  ['WASD bewegen · Shift rennen · Leertaste springen · E Banane greifen / verkaufen · C schälen · Maus ziehen = umsehen', 'WASD move · Shift run · Space jump · E grab / sell banana · C peel · drag mouse = look around'],
+  ['Maus ziehen = verschieben · rechte Maus = drehen · Mausrad = zoomen · WASD/Q/E', 'Drag = pan · right mouse = rotate · wheel = zoom · WASD/Q/E'], ['drehen ·', 'rotate ·'], ['Förderband ·', 'belt ·'], ['Abriss ·', 'demolish ·'],
+  ['abbrechen ·', 'cancel ·'], ['verbessern ·', 'upgrade ·'], ['abreißen', 'demolish'], ['mehrere auswählen ·', 'select multiple ·'],
+  ['Handy/Tablet: Joystick links unten, Knöpfe rechts; zwei Finger zoomen & drehen', 'Phone/tablet: joystick bottom left, buttons right; two fingers zoom & rotate'],
+  ['Alle Einstellungen zurücksetzen', 'Reset all settings'], ['Wirklich alles zurücksetzen?', 'Really reset everything?'], ['Ja', 'Yes'], ['Nein', 'No'], ['Grafik', 'Graphics'], ['Audio', 'Audio'],
+  ['Spiel', 'Game'], ['Wie Qualität', 'Like quality'], ['An', 'On'], ['Aus', 'Off'], ['Bau-Ansicht', 'Build view'], ['Qualität', 'Quality'], ['Schatten', 'Shadows'],
+  ['Plastische Schatten (AO)', 'Ambient occlusion (AO)'], ['Auflösung', 'Resolution'], ['Sichtweite (Details)', 'Detail distance'], ['Sichtfeld', 'Field of view'], ['Bildrate begrenzen', 'Limit frame rate'],
+  ['Automatische Qualität', 'Automatic quality'], ['senkt die Grafik, wenn es ruckelt', 'lowers graphics when it stutters'], ['Effekte', 'Effects'], ['Dampf, Funken, kullernde Bananen', 'Steam, sparks, rolling bananas'],
+  ['Vollbild', 'Fullscreen'], ['auch mit F11', 'also with F11'], ['Tag und Nacht', 'Day and night'], ['ein Tag dauert 10 Minuten, nachts gehen die Hallenlampen an', 'a day lasts 10 minutes, the hall lights switch on at night'],
+  ['FPS anzeigen', 'Show FPS'], ['Gesamtlautstärke', 'Master volume'], ['Musik', 'Music'], ['Musik-Lautstärke', 'Music volume'], ['Maus-Empfindlichkeit', 'Mouse sensitivity'],
+  ['Kamera folgt beim Laufen', 'Camera follows while walking'], ['schwenkt automatisch hinter die Figur', 'swings behind the character automatically'], ['Kamera oben/unten umkehren', 'Invert camera up/down'],
+  ['Immer rennen', 'Always run'], ['Shift zum Gehen', 'Shift to walk'], ['Ansicht beim Start', 'View at start'], ['Tipps anzeigen', 'Show tips'], ['Sprache', 'Language'],
+  ['Niedrig', 'Low'], ['Mittel', 'Medium'], ['Hoch', 'High'], ['Ultra', 'Ultra'],
+  // Hauptmenü
+  ['Fabrik-Simulator · 1.000.000 Bananen', 'Factory simulator · 1,000,000 bananas'], ['Dein Spielstand', 'Your save'], ['Kreativmodus (alles frei, Geld-Codes)', 'Creative mode (everything unlocked, money codes)'],
+  ['Den alten Spielstand löschen?', 'Delete the old save?'], ['Beenden', 'Quit'], ['Weiterspielen', 'Continue'], ['Spiel starten', 'Start game'],
+  ['Steam nicht verbunden – Erfolge werden nicht übertragen', 'Steam not connected – achievements are not reported'], ['Statistik', 'Statistics'], ['Kreativ', 'Creative'],
+  ['Kontostand', 'Balance'], ['Verbleibende Bananen im Haufen', 'Bananas left in the pile'], ['Gesamtfortschritt (verkaufte Bananen)', 'Overall progress (bananas sold)'],
+  ['Entnommene Bananen pro Sekunde', 'Bananas mined per second'], ['Ansicht wechseln (V)', 'Switch view (V)'], ['Roboter-Zentrale (Drohnen & Manager)', 'Robot center (drones & manager)'],
+  ['Steuerung & Hilfe (H)', 'Controls & help (H)'], ['Der Bananenberg wird aufgeschüttet …', 'Piling up the banana mountain …'], ['📱↻ Dreh dein Gerät quer', '📱↻ Turn your device sideways'],
+  ['So siehst du viel mehr von deiner Fabrik. (Antippen zum Schließen)', 'You\'ll see much more of your factory. (Tap to close)'], ['Pausiert', 'Paused'], ['P oder Klick zum Weiterspielen', 'P or click to continue'],
+  ['Überspringen', 'Skip'], ['Bergungskiste:', 'Salvage crate:'], ['Freunde', 'Friends'],
+  // Meldungen
+  ['Spielstand geladen – die Fabrik läuft genau dort weiter.', 'Save loaded – the factory continues right where it was.'], ['Spielstand konnte nicht geladen werden – neues Spiel.', 'Save could not be loaded – new game.'],
+  ['Dein Offline-Spielstand wurde in dein Konto übernommen.', 'Your offline save was moved into your account.'], ['Deine eigene Fabrik wurde angelegt!', 'Your own factory has been created!'],
+  ['Im Mehrspieler läuft die Fabrik für alle weiter.', 'In multiplayer the factory keeps running for everyone.'], ['Tutorial geschafft! Jetzt gehört die Fabrik dir – schau dir die Aufgaben an (Pokal oben).', 'Tutorial complete! The factory is yours now – check out the goals (trophy at the top).'],
+  ['Du darfst auf dieser Seite keine Partie eröffnen (Bearbeiten-Rechte nötig).', 'You can\'t open a game on this page (edit rights needed).'], ['Deine Fabrik ist offen – Freunde können jetzt beitreten!', 'Your factory is open – friends can join now!'],
+  ['Diese Partie gibt es nicht (mehr) – zurück in deine Fabrik.', 'This game doesn\'t exist (anymore) – back to your factory.'], ['Der Code hat 5 Zeichen, z. B. K7MQ2.', 'The code has 5 characters, e.g. K7MQ2.'], ['Gastgeber', 'Host'],
+  ['Der Gastgeber ist gegangen – du führst die Fabrik jetzt weiter!', 'The host left – you are running the factory now!'], ['Nur in deiner eigenen Fabrik möglich.', 'Only possible in your own factory.'],
+  ['Spielstand importiert.', 'Save imported.'], ['Das gibt es nur im Kreativmodus (Hauptmenü → Neues Spiel → Kreativmodus).', 'Only available in creative mode (main menu → new game → creative mode).'],
+  ['Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'A new game is only possible in your own factory.'], ['Kreativmodus: Geld-Codes, F8, F9 und F10 sind freigeschaltet.', 'Creative mode: money codes, F8, F9 and F10 are unlocked.'],
+  ['Neues Spiel: 1.000.000 Bananen warten auf dich!', 'New game: 1,000,000 bananas are waiting for you!'], ['Ruckelt es? Plastische Schatten (AO) wurden ausgeschaltet.', 'Stuttering? Ambient occlusion was switched off.'],
+  ['Auflösung automatisch gesenkt, damit es flüssig läuft.', 'Resolution lowered automatically to keep it smooth.'], ['Drehen nicht möglich – kein Platz.', 'Can\'t rotate – no space.'], ['Schon auf dem höchsten Level.', 'Already at the highest level.'],
+  ['Kein freier Platz für die Demo-Linie gefunden.', 'No free space found for the demo line.'], ['Demo gebaut: Greifarm greift Bananen, das Förderband bringt sie zur Base und verkauft sie!', 'Demo built: the grabber takes bananas, the belt carries them to the base and sells them!'],
+  ['Nichts zum Rückgängigmachen.', 'Nothing to undo.'], ['Rückgängig gemacht – Geld erstattet.', 'Undone – money refunded.'], ['Bitte einen Code eingeben.', 'Please enter a code.'],
+  ['Codes gehen nur in deiner eigenen Fabrik.', 'Codes only work in your own factory.'], ['Geld-Codes gibt es nur im Kreativmodus.', 'Money codes are only available in creative mode.'], ['Unbekannter Code. Beispiel: GELD 5000', 'Unknown code. Example: GELD 5000'],
+  ['Bergungskiste wird verkauft.', 'Selling the salvage crate.'], ['Schon fertig geschält – bring sie zur Base!', 'Already peeled – take it to the base!'], ['Du hältst keine Banane – nimm eine am Berg (E).', 'You\'re not holding a banana – take one at the mountain (E).'],
+  ['Bring die Bananen zur Bananen-Base – nur dort kannst du verkaufen.', 'Take the bananas to the Banana Base – you can only sell there.'], ['Deine Hände sind voll – erst schälen!', 'Your hands are full – peel first!'],
+  ['Keine Bananen mehr im Berg.', 'No bananas left in the mountain.'], ['Geh näher an den Bananenberg, um eine Banane zu nehmen.', 'Go closer to the banana mountain to take a banana.'], ['Zu weit weg – lauf näher an den Berg.', 'Too far away – walk closer to the mountain.'],
+  ['Nicht genug Geld für alle Felder – es wird gebaut, so weit das Geld reicht.', 'Not enough money for all tiles – building as far as the money goes.'], ['Zu wenig Geld für Förderbänder.', 'Not enough money for belts.'],
+  ['Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'No space here (bananas or buildings in the way).'], ['Hier ist kein Platz.', 'No space here.'], ['Einfügen nicht möglich (Platz oder Geld).', 'Can\'t paste (space or money).'],
+  ['(zu wenig Geld)', '(not enough money)'], ['(kein Platz)', '(no space)'], ['Bananen', 'bananas'], ['Felder', 'tiles'],
+  // Tutorial
+  ['Willkommen in Banana Mountain!', 'Welcome to Banana Mountain!'], ['Vor dir liegt ein Berg aus 1.000.000 Bananen. Lauf mit dem Joystick unten links zum Berg – der gelbe Pfeil zeigt dir den Weg.', 'In front of you lies a mountain of 1,000,000 bananas. Walk to it with the joystick at the bottom left – the yellow arrow shows the way.'],
+  ['Vor dir liegt ein Berg aus 1.000.000 Bananen. Lauf mit W A S D zum Berg – der gelbe Pfeil zeigt dir den Weg.', 'In front of you lies a mountain of 1,000,000 bananas. Walk to it with W A S D – the yellow arrow shows the way.'],
+  ['Nimm eine Banane', 'Take a banana'], ['Tippe auf „Greifen“, um eine Banane vom Berg zu nehmen.', 'Tap "Grab" to take a banana from the mountain.'], ['Drück E, um eine Banane vom Berg zu nehmen.', 'Press E to take a banana from the mountain.'],
+  ['Schäl die Banane', 'Peel the banana'], ['Tippe 3× auf „Schälen“ – oder zieh im Schälbereich links die Schale nach unten.', 'Tap "Peel" 3× – or pull the peel down in the peeling area.'],
+  ['Drück 3× C – oder zieh im Schälbereich links die Schale mit der Maus nach unten.', 'Press C 3× – or drag the peel down with the mouse in the peeling area.'], ['Ab zur Bananen-Base', 'Off to the Banana Base'],
+  ['Geschält ist sie 3 $ wert statt 1 $. Bring sie zur Bananen-Base – dem Haus mit dem gelben Dach.', 'Peeled it\'s worth $3 instead of $1. Take it to the Banana Base – the house with the yellow roof.'],
+  ['Verkaufen!', 'Sell!'], ['Tippe auf „Verkaufen“.', 'Tap "Sell".'], ['Drück E (oder „Verkaufen“ im Schälbereich).', 'Press E (or "Sell" in the peeling area).'], ['Spar auf deinen ersten Greifarm', 'Save up for your first grabber'],
+  ['Super, dein erstes Geld! Hol mehr Bananen, schäl sie und verkauf sie. Bei 50 $ kannst du einen Greifarm kaufen, der für dich arbeitet. Tipp: In der „Werkstatt“ im Schälbereich gibt es Upgrades für deine Hände.', 'Great, your first money! Get more bananas, peel and sell them. At $50 you can buy a grabber arm that works for you. Tip: the "Workshop" in the peeling area has upgrades for your hands.'],
+  ['Bau einen Greifarm', 'Build a grabber arm'], ['Wechsle oben rechts in die „Bau-Ansicht“ (Taste V).', 'Switch to "Build view" at the top right (key V).'],
+  ['Unten auf „Sammeln“ → „Kleiner Greifarm“ und setz ihn an den Rand des Berges. Der gelbe Kreis zeigt, wie weit er greifen kann.', 'At the bottom: "Collect" → "Small grabber" and place it at the edge of the mountain. The yellow circle shows how far it reaches.'],
+  ['Förderband zur Base', 'Belt to the base'], ['Der Greifarm legt Bananen am orangen Ausgang ab. Wähl „Förderbänder“ und zieh ein Band vom Ausgang bis an die Bananen-Base – dort wird automatisch verkauft.', 'The grabber drops bananas at the orange output. Choose "Belts" and drag a belt from the output to the Banana Base – it sells automatically there.'],
+  ['Deine erste Maschine', 'Your first machine'], ['Deine Fabrik läuft! Mit 100 $ kannst du eine Schälmaschine („Produktion“) in die Linie bauen: Band rein bei den grünen Pfeilen, raus beim orangen. Geschälte Bananen bringen 3 $.', 'Your factory is running! With $100 you can add a peeler ("Production") to the line: belt in at the green arrows, out at the orange one. Peeled bananas earn $3.'],
+  ['Tutorial', 'Tutorial'], ['Schritt', 'Step'], ['von', 'of'],
+  // Spielwerte: Zustände, Gebäude, Bänder, Hand-Upgrades, Phasen, Aufgaben
+  ['Rohe Banane', 'Raw banana'], ['Roh', 'Raw'], ['Geschälte Banane', 'Peeled banana'], ['Geschält', 'Peeled'], ['Geschnittene Banane', 'Sliced banana'], ['Geschnitten', 'Sliced'],
+  ['Gebackene Banane', 'Baked banana'], ['Gebacken', 'Baked'], ['Karamellisierte Banane', 'Caramelised banana'], ['Karamell', 'Caramel'], ['Schokolierte Banane', 'Chocolate banana'], ['Schoko', 'Choco'],
+  ['Glasierte Banane', 'Glazed banana'], ['Glasiert', 'Glazed'], ['Veredelte Banane', 'Refined banana'], ['Veredelt', 'Refined'], ['Verpackte Banane', 'Packed banana'], ['Verpackt', 'Packed'],
+  ['Premium-Bananenprodukt', 'Premium banana product'], ['Premium', 'Premium'], ['Karamellisiert', 'Caramelised'], ['Schokoliert', 'Chocolated'],
+  ['Kleiner Greifarm', 'Small grabber'], ['Greift Bananen aus dem Haufen.', 'Grabs bananas from the pile.'], ['Doppelgreifarm', 'Double grabber'], ['Zwei Arme, doppelt so fleißig.', 'Two arms, twice as busy.'],
+  ['Bananensauger', 'Banana vacuum'], ['Saugt Bananen durch einen Schlauch.', 'Sucks bananas through a hose.'], ['Sammelroboter', 'Collector robot'], ['Ein Roboter mit vier Greifern.', 'A robot with four grippers.'],
+  ['Industrieller Bagger', 'Industrial excavator'], ['Schaufelt ganze Ladungen.', 'Shovels whole loads.'], ['Mega-Sammler', 'Mega collector'], ['Ein riesiges Schaufelrad.', 'A giant bucket wheel.'],
+  ['Saugturm', 'Suction tower'], ['Ein hoher Turm mit schwenkbarem Saugrüssel.', 'A tall tower with a swivelling suction trunk.'], ['Portalkran', 'Gantry crane'],
+  ['Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.', 'Huge crane: the trolley grabs whole loads from the mountain.'], ['Schaufelradbagger', 'Bucket-wheel excavator'],
+  ['Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.', 'The world\'s largest vehicle: a bucket wheel on a boom, eating its way through the mountain.'],
+  ['Schälmaschine', 'Peeler'], ['Schneidemaschine', 'Slicer'], ['Backofen', 'Oven'], ['Karamellisierer', 'Caramelizer'], ['Schokoladenmaschine', 'Chocolate machine'], ['Glasiermaschine', 'Glazing machine'],
+  ['Veredelungsmaschine', 'Refining machine'], ['Verpackungsmaschine', 'Packing machine'], ['Premium-Produktionsmaschine', 'Premium production machine'], ['Bananenwerk', 'Banana works'],
+  ['Süßwarenwerk', 'Confectionery works'], ['Veredelungswerk', 'Refinery works'], ['Bananen-Fusionsreaktor', 'Banana fusion reactor'],
+  ['Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt.', 'The banana power plant: turns every banana straight into a premium product.'],
+  ['Bananen-Base', 'Banana Base'], ['Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).', 'Your base: sell bananas from your hands here. Belts can deliver from any side (20/s).'],
+  ['Standard-Verkauf', 'Sales stand'], ['Verkauft 10 Bananen/s. Nimmt von allen Seiten an.', 'Sells 10 bananas/s. Accepts from all sides.'], ['Großhandel', 'Wholesale'], ['Verkauft 50 Bananen/s.', 'Sells 50 bananas/s.'],
+  ['Exportzentrum', 'Export center'], ['Verkauft 250 Bananen/s.', 'Sells 250 bananas/s.'], ['Globales Vertriebszentrum', 'Global distribution center'], ['Verkauft 1.000 Bananen/s.', 'Sells 1,000 bananas/s.'],
+  ['Bananen-Raumhafen', 'Banana spaceport'], ['Schießt Bananen per Rakete in die ganze Welt (5.000/s).', 'Rockets bananas all over the world (5,000/s).'],
+  ['Kleiner Zwischenspeicher (50).', 'Small buffer (50).'], ['Großes Lager (1.000).', 'Large storage (1,000).'], ['Bananensilo', 'Banana silo'], ['Riesiges Silo (20.000).', 'Huge silo (20,000).'],
+  ['Förderbandteiler', 'Splitter'], ['Teilt ein Band auf vorne, rechts und links – gleichmäßig oder mit Vorfahrt. Auch direkt auf ein Band setzbar.', 'Splits a belt to front, right and left – evenly or with priority. Can be placed directly on a belt.'],
+  ['Förderbandverbinder', 'Merger'], ['Führt bis zu drei Bänder fair zu einem zusammen.', 'Fairly merges up to three belts into one.'], ['Filter', 'Filter'],
+  ['Gewählte Zustände gehen geradeaus, alle anderen zur Seite.', 'Selected stages go straight, all others to the side.'], ['Kreuzung', 'Crossing'], ['Zwei Bänder kreuzen sich, ohne sich zu vermischen.', 'Two belts cross without mixing.'],
+  ['Tunnel-Eingang', 'Tunnel entrance'], ['Unterirdisches Band – verbindet sich mit dem nächsten Ausgang (max. 6 Felder).', 'Underground belt – connects to the next exit (max. 6 tiles).'], ['Tunnel-Ausgang', 'Tunnel exit'], ['Ende eines unterirdischen Bandes.', 'End of an underground belt.'],
+  ['Standard', 'Standard'], ['Schnell', 'Fast'], ['Turbo', 'Turbo'], ['Industriell', 'Industrial'], ['Hyper', 'Hyper'],
+  ['Geschickte Finger', 'Nimble fingers'], ['Du musst weniger weit ziehen, um einen Streifen abzuschälen.', 'You need to pull less to peel off a strip.'], ['Profi-Schältechnik', 'Pro peeling technique'],
+  ['Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.', 'One pull peels 2 strips – all 3 at the highest level.'], ['Mehr Hände', 'More hands'], ['Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.', 'You hold one more banana. All are peeled at once.'],
+  ['Bananenzange', 'Banana tongs'], ['Ein Klick auf den Berg füllt alle freien Hände.', 'One click on the mountain fills all free hands.'], ['Verkaufskorb', 'Sales basket'],
+  ['An einer Verkaufsstation werden geschälte Bananen automatisch verkauft – du musst nur hinlaufen.', 'Peeled bananas are sold automatically at a sales station – just walk there.'], ['Nachschub-Rutsche', 'Supply chute'],
+  ['Leere Hände werden automatisch aus dem Berg gefüllt.', 'Empty hands are refilled from the mountain automatically.'], ['Schäl-Lehrling', 'Peeling apprentice'], ['Ein Helfer schält automatisch Streifen ab.', 'A helper peels strips automatically.'],
+  ['Phase 1 – Handarbeit', 'Phase 1 – Manual labour'], ['Phase 2 – Erste Automatisierung', 'Phase 2 – First automation'], ['Phase 3 – Kleine Fabrik', 'Phase 3 – Small factory'],
+  ['Phase 4 – Industrielle Fabrik', 'Phase 4 – Industrial factory'], ['Phase 5 – Megafabrik', 'Phase 5 – Mega factory'], ['Phase 6 – Geschafft!', 'Phase 6 – Done!'],
+  ['Erster Verkauf', 'First sale'], ['Verkaufe deine erste Banane.', 'Sell your first banana.'], ['Schälprofi', 'Peeling pro'], ['Verkaufe 25 von Hand geschälte Bananen.', 'Sell 25 hand-peeled bananas.'],
+  ['Helfende Hand', 'Helping hand'], ['Baue deine erste Sammelmaschine.', 'Build your first collector.'], ['Die Fabrik läuft', 'The factory is running'], ['Lass die Fabrik eine Banane verkaufen.', 'Let the factory sell a banana.'],
+  ['Maschinenbauer', 'Machine builder'], ['Baue deine erste Produktionsmaschine.', 'Build your first production machine.'], ['Bandwurm', 'Tapeworm'], ['Verlege 25 Förderbänder.', 'Lay 25 belts.'],
+  ['Tausendsassa', 'Jack of all trades'], ['Verkaufe 1.000 Bananen.', 'Sell 1,000 bananas.'], ['Aus dem Ofen', 'Fresh from the oven'], ['Verkaufe eine gebackene Banane.', 'Sell a baked banana.'],
+  ['Verkehrsplaner', 'Traffic planner'], ['Baue einen Teiler, Verbinder, Filter oder eine Kreuzung.', 'Build a splitter, merger, filter or crossing.'], ['Aufgerüstet', 'Upgraded'], ['Rüste Gebäude insgesamt 10-mal auf.', 'Upgrade buildings 10 times in total.'],
+  ['Sammelleidenschaft', 'Collector\'s passion'], ['Besitze 5 Sammelmaschinen.', 'Own 5 collectors.'], ['Geldmaschine', 'Money machine'], ['Erreiche 100 $ pro Sekunde.', 'Reach $100 per second.'],
+  ['Schokoladenseite', 'Sweet side'], ['Verkaufe eine schokolierte Banane.', 'Sell a chocolate banana.'], ['Zehntausend', 'Ten thousand'], ['Verkaufe 10.000 Bananen.', 'Sell 10,000 bananas.'],
+  ['Großbaustelle', 'Mega site'], ['Besitze 40 Gebäude.', 'Own 40 buildings.'], ['Verkaufe eine veredelte Banane.', 'Sell a refined banana.'], ['Goldesel', 'Golden goose'], ['Erreiche 1.000 $ pro Sekunde.', 'Reach $1,000 per second.'],
+  ['Premium!', 'Premium!'], ['Verkaufe ein Premium-Bananenprodukt.', 'Sell a premium banana product.'], ['Hunderttausend', 'Hundred thousand'], ['Verkaufe 100.000 Bananen.', 'Sell 100,000 bananas.'],
+  ['Bergfest', 'Halfway there'], ['Trage den halben Bananenberg ab.', 'Clear half of the banana mountain.'], ['Fast geschafft', 'Almost done'], ['Verkaufe 900.000 Bananen.', 'Sell 900,000 bananas.'],
+  ['Roboter-Staffel', 'Robot squadron'], ['Besitze 5 Helfer-Drohnen.', 'Own 5 helper drones.'],
+  // 3D-Schilder
+  ['BANANEN-BASE', 'BANANA BASE'], ['ANKAUF · VERKAUF', 'BUY · SELL'], ['VERKAUF', 'SALES'], ['BANANENWERK', 'BANANA WORKS'], ['SÜSSWARENWERK', 'CONFECTIONERY'], ['VEREDELUNGSWERK', 'REFINERY'], ['BANANEN-KRAFTWERK', 'BANANA POWER PLANT'],
+];
+const DICT = new Map<string, string>(PAIRS);
+
+// Texte mit Zahlen/Namen: Muster -> Übersetzung
+const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^(.+) hat keine Bananen mehr in Reichweite – versetz ihn näher an den Berg\.$/, (m) => `${tr(m[1])} has no bananas in range – move it closer to the mountain.`],
+  [/^🏆 Aufgabe geschafft: (.+) – \+(.+)$/, (m) => `🏆 Goal complete: ${tr(m[1])} – +${m[2]}`],
+  [/^Verbinde mit der Fabrik von (.+) …$/, (m) => `Connecting to ${m[1]}'s factory …`],
+  [/^Verbinde mit Partie (.+) …$/, (m) => `Connecting to game ${m[1]} …`],
+  [/^Der Gastgeber ist gegangen – (.+) führt die Fabrik weiter\.$/, (m) => `The host left – ${m[1]} is running the factory now.`],
+  [/^(.+) hat die Fabrik verlassen – zurück in deine eigene\.$/, (m) => `${m[1]} left the factory – back to your own.`],
+  [/^Du bist in der Fabrik von (.+)!$/, (m) => `You are in ${m[1]}'s factory!`],
+  [/^(.+) ist nicht mehr online – zurück in deine Fabrik\.$/, (m) => `${m[1]} is no longer online – back to your factory.`],
+  [/^Fabrik von (.+)$/, (m) => `${m[1]}'s factory`],
+  [/^Deine Fabrik · Code (.+)$/, (m) => `Your factory · code ${m[1]}`],
+  [/^Private Partie offen – Einladungscode: (.+)$/, (m) => `Private game open – invite code: ${m[1]}`],
+  [/^Grafik automatisch auf „(.+)“ gesenkt, damit es flüssig läuft\.$/, (m) => `Graphics lowered to "${tr(m[1])}" automatically to keep it smooth.`],
+  [/^Abgerissen – (.+) erstattet\.$/, (m) => `Demolished – ${m[1]} refunded.`],
+  [/^(\d+) Teile kopiert – klicke zum Einfügen \((.+)\)\.$/, (m) => `${m[1]} parts copied – click to paste (${m[2]}).`],
+  [/^\+(.+) gutgeschrieben!$/, (m) => `+${m[1]} credited!`],
+  [/^Mega-Fabrik gebaut \(Wert (.+) – geschenkt\)!.*$/, (m) => `Mega factory built (worth ${m[1]} – free)! Mega collectors, hyper ring and two chains up to premium.`],
+  [/^Das Bananen-Kraftwerk steht \(Wert (.+) – geschenkt\)!.*$/, (m) => `The banana power plant is up (worth ${m[1]} – free)! Bucket-wheel excavators, fusion reactors and spaceports.`],
+  [/^Einfügen – (.+)$/, (m) => `Paste – ${m[1]}`], [/^Abreißen: \+(.+) zurück$/, (m) => `Demolish: +${m[1]} back`],
+  [/^(\d+) Teile ausgewählt\.$/, (m) => `${m[1]} parts selected.`], [/^(\d+) Teile abgerissen – (.+) erstattet\.$/, (m) => `${m[1]} parts demolished – ${m[2]} refunded.`],
+  [/^Zu wenig Geld für (.+)\.$/, (m) => `Not enough money for ${tr(m[1])}.`], [/^(\d+) Felder – (.+)$/, (m) => `${m[1]} tiles – ${m[2]}`],
+  [/^Verbessern auf Level (\d+)$/, (m) => `Upgrade to level ${m[1]}`], [/^Auf (.+) verbessern$/, (m) => `Upgrade to ${tr(m[1])}`],
+  [/^Verkaufen (.+)$/, (m) => `Sell ${m[1]}`], [/^Drohne kaufen · (.+)$/, (m) => `Buy drone · ${m[1]}`], [/^Schneller · (.+)$/, (m) => `Faster · ${m[1]}`],
+  [/^Größerer Korb · (.+)$/, (m) => `Bigger basket · ${m[1]}`], [/^Manager kaufen · (.+)$/, (m) => `Buy manager · ${m[1]}`], [/^Helfer-Drohnen \((.+)\)$/, (m) => `Helper drones (${m[1]})`],
+  [/^Schon (.+)× aufgerüstet$/, (m) => `Upgraded ${m[1]}× so far`], [/^(.+) Felder\/s$/, (m) => `${m[1]} tiles/s`], [/^(.+) Bananen$/, (m) => `${m[1]} bananas`],
+  [/^Aufgaben \((.+)\)$/, (m) => `Goals (${m[1]})`], [/^Nächste Aufgabe · (.+)$/, (m) => `Next goal · ${m[1]}`], [/^Tutorial · Schritt (\d+) von (\d+)$/, (m) => `Tutorial · step ${m[1]} of ${m[2]}`],
+  [/^(.+) von (.+) Bananen verkauft$/, (m) => `${m[1]} of ${m[2]} bananas sold`], [/^(\d+) Tage$/, (m) => `${m[1]} days`],
+  [/^Steam verbunden(.*)$/, (m) => `Steam connected${m[1]}`], [/^ – zu Gast bei (.+)$/, (m) => ` – guest at ${m[1]}`], [/^ \(zuletzt um (.+)\)$/, (m) => ` (last at ${m[1]})`],
+  [/^(.+) als Freund entfernen\?$/, (m) => `Remove ${m[1]} as a friend?`], [/^Beitreten nicht möglich: (.*)$/, (m) => `Can't join: ${m[1]}`], [/^Import fehlgeschlagen: (.*)$/, (m) => `Import failed: ${m[1]}`],
+  [/^Online-Fabrik konnte nicht geladen werden: (.*)$/, (m) => `Online factory could not be loaded: ${m[1]}`], [/^(\d+) Plätze$/, (m) => `${m[1]} slots`],
+  [/^· (.+)$/, (m) => `· ${tr(m[1])}`], [/^(.+) ·$/, (m) => `${tr(m[1])} ·`], [/^(.+) \(\+?$/, (m) => `${tr(m[1])} (${m[0].endsWith('+') ? '+' : ''}`],
+  [/^\((\d+)× (.+)\)$/, (m) => `(${m[1]}× ${tr(m[2])})`], [/^(.+)\/s$/, (m) => `${tr(m[1])}/s`],
+  [/^Phase (\d) – (.+) · Kreativ$/, (m) => `${tr(`Phase ${m[1]} – ${m[2]}`)} · Creative`],
+];
+
+// Teilstücke („Name – $50,00“, „Tempo 3.5 Felder/s“ …) einzeln übersetzen
+function tr(s: string): string {
+  const d = DICT.get(s);
+  if (d !== undefined) return d;
+  for (const [re, f] of PATTERNS) { const m = s.match(re); if (m) return f(m); }
+  for (const sep of [' – ', ' · ', ' → ', ': ']) {
+    if (s.includes(sep)) {
+      const parts = s.split(sep);
+      const out = parts.map((p) => tr(p));
+      if (out.some((p, i) => p !== parts[i])) return out.join(sep);
+    }
+  }
+  return s;
+}
+
+export function t(s: string): string {
+  if (lang === 'de' || !s) return s;
+  const lead = s.match(/^\s*/)![0], trail = s.match(/\s*$/)![0];
+  const core = s.trim();
+  if (!core || !/[A-Za-zÄÖÜäöüß]/.test(core)) return s;
+  const r = tr(core);
+  return r === core ? s : lead + r + trail;
+}
+
+// ---------------------------------------------------------------- Beobachter für das ganze Fenster
+const ORIG = new WeakMap<Node, string>();   // deutscher Originaltext eines Textknotens
+const SHOWN = new WeakMap<Node, string>();  // was wir zuletzt hineingeschrieben haben
+const ATTRS = ['title', 'placeholder', 'aria-label'];
+let observer: MutationObserver | null = null;
+
+function fixText(n: Text) {
+  const cur = n.data;
+  if (SHOWN.get(n) === cur) return;           // unsere eigene Änderung
+  ORIG.set(n, cur);                           // React hat neuen (deutschen) Text gesetzt
+  const out = t(cur);
+  if (out !== cur) { SHOWN.set(n, out); n.data = out; }
+}
+function fixAttrs(el: Element) {
+  for (const a of ATTRS) {
+    const v = el.getAttribute(a);
+    if (!v) continue;
+    const key = 'data-bm-' + a;
+    if (el.getAttribute(key + '-en') === v) continue;
+    el.setAttribute(key, v);
+    const out = t(v);
+    if (out !== v) { el.setAttribute(key + '-en', out); el.setAttribute(a, out); }
+  }
+}
+function walk(root: Node) {
+  if (root.nodeType === 3) { fixText(root as Text); return; }
+  if (root.nodeType !== 1) return;
+  const el = root as Element;
+  if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'CANVAS') return;
+  fixAttrs(el);
+  for (const c of Array.from(el.childNodes)) walk(c);
+}
+function restore(root: Node) {
+  if (root.nodeType === 3) { const o = ORIG.get(root); if (o !== undefined && (root as Text).data === SHOWN.get(root)) (root as Text).data = o; return; }
+  if (root.nodeType !== 1) return;
+  const el = root as Element;
+  for (const a of ATTRS) { const o = el.getAttribute('data-bm-' + a); if (o && el.getAttribute('data-bm-' + a + '-en') === el.getAttribute(a)) el.setAttribute(a, o); }
+  for (const c of Array.from(el.childNodes)) restore(c);
+}
+
+export function setLang(l: Lang, persist = true) {
+  lang = l;
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = l;
+  if (l === 'en') {
+    walk(document.body);
+    if (!observer) {
+      observer = new MutationObserver((list) => {
+        if (lang !== 'en') return;
+        for (const m of list) {
+          if (m.type === 'characterData') fixText(m.target as Text);
+          else if (m.type === 'attributes') fixAttrs(m.target as Element);
+          else m.addedNodes.forEach((n) => walk(n));
+        }
+      });
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    }
+  } else {
+    restore(document.body);
+  }
+  if (persist) ls.set('bm-lang', l);
+}
