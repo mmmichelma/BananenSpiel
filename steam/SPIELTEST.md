@@ -17,7 +17,9 @@ Du (Entwickler) sagst während des Tests **nichts** und hilfst nicht – nur zus
 | Bau-Ansicht gefunden (V) | | ja / nein |
 | Ersten Greifarm gebaut | | ja / nein |
 | Förderband bis zur Base gezogen | | ja / nein |
+| Solarmodul gebaut (Strom!) | | ja / nein |
 | Erste Maschine (Schälmaschine) | | ja / nein |
+| Fabrik-Analyse oder Forschung geöffnet | | ja / nein |
 | Erste Aufgabe (Pokal) angeschaut | | ja / nein |
 | Nach 20 min: Geld pro Sekunde | | |
 
@@ -35,7 +37,9 @@ Notiere jede Stelle, an der der Spieler **länger als 30 Sekunden** nicht weiter
 9. Was hat am meisten genervt? ____________________
 10. Was hast du nicht verstanden? ____________________
 11. Was fehlt dir? ____________________
-12. Gerät / Betriebssystem / Grafik-Qualität: ____________________
+12. Hast du verstanden, dass Maschinen Strom brauchen (Solarmodul)? ja / erst nach Hilfe / nein
+13. War klar, welcher Eingang einer Maschine der Haupt-Eingang ist? ja / nein
+14. Gerät / Betriebssystem / Grafik-Qualität: ____________________
 
 ## Auswertung
 - Wo bleiben **mehrere** Tester hängen? → das zuerst verbessern (Tutorial-Text, Hinweis, Pfeil).

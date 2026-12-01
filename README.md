@@ -101,3 +101,11 @@ Die App enthält das komplette Spiel (Solo-Modus) und läuft ohne Internet. Der 
 * `src/storage/` – automatisches Speichern in **IndexedDB**, Export/Import als JSON-Datei.
   Wenn das Spiel geschlossen ist, läuft nichts weiter.
 * Grafikqualität (Niedrig bis Ultra) und eine FPS-Anzeige stellst du im Menü ein.
+
+## Spielinhalte (Überblick)
+- Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (Solarmodul, Solarfeld, Solarpark, Schalen-Kraftwerk)
+- Forschungsbaum, schwankende Marktpreise mit Ereignissen, Fabrik-Analyse
+- Vier Karten, drei Szenarien mit Zeitlimit, Neues Spiel+ (Franchise)
+- Deutsch und Englisch, Fotomodus (F2), versteckte Überraschungen
+- Optik zentral einstellbar: `src/render/visualConfig.ts`
+

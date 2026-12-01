@@ -17,7 +17,19 @@ Du beginnst mit leeren Händen vor einem gewaltigen Bananenberg. Nimm eine Banan
 **Bau das Bananen-Kraftwerk**
 Am Ende füllen Fusionsreaktoren mit dampfenden Kühltürmen, Raumhäfen mit startenden Raketen und Schaufelradbagger die ganze Halle.
 
+**Strom, Markt und Forschung**
+- Ohne Solarmodul läuft keine Maschine: Solarmodul, Solarfeld, Solarpark und Schalen-Kraftwerk in vier Größen
+- Marktpreise schwanken, dazu Bananen-Hype und Überangebot
+- Forschungsbaum mit dauerhaften Verbesserungen
+- Fabrik-Analyse zeigt, wo es stockt
+
+**Vier Karten, drei Szenarien, Neues Spiel+**
+- Bananenberg, Zwillingshügel, Vulkankrater und Bergkamm
+- Szenarien mit Zeitlimit: Sprint, Schnell reich, Stromnetz
+- Franchise: jede gewonnene Partie bringt dauerhaft mehr Erlös
+
 **Und außerdem**
+- Fotomodus (F2), versteckte Überraschungen und ein goldener Helm für Entdecker
 - Lauf als Arbeiter durch deine Fabrik oder plane von oben
 - Tag-und-Nacht-Wechsel, 22 Erfolge, Tutorial, Deutsch und Englisch
 - Endliche Ressource: der Berg schrumpft sichtbar mit jeder Banane
@@ -56,7 +68,19 @@ You start empty-handed in front of a giant banana mountain. Take a banana, pull 
 **Build the banana power plant**
 In the endgame, fusion reactors with steaming cooling towers, spaceports launching rockets and bucket-wheel excavators fill the entire hall.
 
+**Power, market and research**
+- No machine runs without a solar module: solar module, solar field, solar park and peel power plant
+- Fluctuating market prices with banana hype and oversupply events
+- A research tree with permanent upgrades
+- A factory analysis that shows where it jams
+
+**Four maps, three scenarios, New Game+**
+- Banana mountain, twin hills, volcano crater and mountain ridge
+- Scenarios with a time limit: Sprint, Get rich quick, Power grid
+- Franchise: every game you win gives a permanent revenue bonus
+
 **Also**
+- Photo mode (F2), hidden surprises and a golden helmet for explorers
 - Walk through your factory as a worker or plan from above
 - Day/night cycle, 22 achievements, tutorial, German and English
 - A finite resource: the mountain visibly shrinks with every banana

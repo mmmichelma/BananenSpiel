@@ -393,6 +393,7 @@ export class GameRenderer {
   private linkBase!: THREE.InstancedMesh;
   private linkRail!: THREE.InstancedMesh;
   private linkChev!: THREE.InstancedMesh;
+  private linkPipe!: THREE.InstancedMesh;
   private poolMesh!: THREE.InstancedMesh;
   private poolMat!: THREE.MeshBasicMaterial;
   private linkVersion = -1;
@@ -401,7 +402,15 @@ export class GameRenderer {
     const rails = mergeGeometries([new THREE.BoxGeometry(0.96, 0.09, 0.06).translate(0, 0.045, 0.4), new THREE.BoxGeometry(0.96, 0.09, 0.06).translate(0, 0.045, -0.4)])!;
     const rail = new THREE.InstancedMesh(rails, new THREE.MeshStandardMaterial({ color: '#f2c230', roughness: 0.45, metalness: 0.15 }), 300);
     const chev = new THREE.InstancedMesh(new THREE.ConeGeometry(0.17, 0.34, 3).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2).scale(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: '#ffa31a' }), 300);
-    for (const m of [base, rail, chev]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.scene.add(m); }
+    // Rohrleitung über der Rutsche: Kupferrohr mit Flanschen, verbindet die beiden Gebäude auch in der Höhe
+    const pipeGeo = mergeGeometries([
+      new THREE.CylinderGeometry(0.07, 0.07, 1.5, 12).rotateZ(Math.PI / 2),
+      new THREE.CylinderGeometry(0.11, 0.11, 0.07, 12).rotateZ(Math.PI / 2).translate(-0.5, 0, 0),
+      new THREE.CylinderGeometry(0.11, 0.11, 0.07, 12).rotateZ(Math.PI / 2).translate(0.5, 0, 0),
+    ])!;
+    const pipe = new THREE.InstancedMesh(pipeGeo, new THREE.MeshStandardMaterial({ color: '#c87533', roughness: 0.3, metalness: 0.85 }), 300);
+    for (const m of [base, rail, chev, pipe]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.scene.add(m); }
+    pipe.castShadow = true; this.linkPipe = pipe;
     base.castShadow = true;
     this.linkBase = base; this.linkRail = rail; this.linkChev = chev;
     const tex = canvasTexture(128, 128, (ctx) => { const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); }, false);
@@ -431,9 +440,11 @@ export class GameRenderer {
       this.linkBase.setMatrixAt(n, m4); this.linkRail.setMatrixAt(n, m4);
       m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.27, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
       this.linkChev.setMatrixAt(n, m4);
+      m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.62 + (n % 3) * 0.12, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
+      this.linkPipe.setMatrixAt(n, m4);
       n++;
     }
-    for (const m of [this.linkBase, this.linkRail, this.linkChev]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    for (const m of [this.linkBase, this.linkRail, this.linkChev, this.linkPipe]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
     this.poolMesh.count = pn; this.poolMesh.instanceMatrix.needsUpdate = true;
   }
 
