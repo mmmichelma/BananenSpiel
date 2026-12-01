@@ -16,3 +16,5 @@ dist-mock/
 banana-mountain-mock.html
 banana-mountain-online.html
 dist-online/
+android/local.properties
+banana-mountain-online.apk

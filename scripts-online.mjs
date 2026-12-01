@@ -29,3 +29,15 @@ const out = [
 fs.writeFileSync(target, out);
 console.log(target, (out.length / 1024 / 1024).toFixed(2), 'MB');
 
+
+// Für die Android-App (APK) mit Anmeldung: gleiche Datei mit vollständigem HTML-Gerüst in die App-Dateien legen
+if (process.argv[4] === 'android') {
+  const androidAssets = path.join('android', 'app', 'src', 'main', 'assets');
+  fs.mkdirSync(androidAssets, { recursive: true });
+  const page = '<!doctype html><html lang="de"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">'
+    + '<style>html,body{margin:0;height:100%;background:#1b1f27;overflow:hidden}</style></head><body>'
+    + out + '</body></html>';
+  fs.writeFileSync(path.join(androidAssets, 'index.html'), page);
+  console.log('android/app/src/main/assets/index.html (Online-Version) geschrieben');
+}

@@ -12,7 +12,8 @@
     "apk": "npm run solo && cd android && gradle assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../banana-mountain.apk",
     "balance": "vite-node scripts/balance.ts",
     "online": "vite build -c vite.online.config.ts && node scripts-online.mjs dist-online banana-mountain-online.html",
-    "mock": "vite build -c vite.mock.config.ts && node scripts-online.mjs dist-mock banana-mountain-mock.html"
+    "mock": "vite build -c vite.mock.config.ts && node scripts-online.mjs dist-mock banana-mountain-mock.html",
+    "apk-online": "vite build -c vite.online.config.ts && node scripts-online.mjs dist-online banana-mountain-online.html android && cd android && gradle assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../banana-mountain-online.apk"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
