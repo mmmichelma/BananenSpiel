@@ -142,7 +142,13 @@ export class Engine {
     this.sim = Sim.newGame();
     try {
       const s = JSON.parse(ls.get(SETTINGS_KEY) || 'null');
-      if (s) this.settings = { ...this.settings, ...s };
+      if (s) {
+        // Ältere Versionen haben die automatische Grafik-Senkung dauerhaft gespeichert –
+        // die Grafik-Werte daher einmalig auf Standard zurücksetzen
+        if (ls.get('bm-settings-v') !== '2') { for (const k of ['quality', 'resScale', 'ao', 'shadows', 'lodScale'] as const) delete s[k]; }
+        this.settings = { ...this.settings, ...s };
+      }
+      ls.set('bm-settings-v', '2');
     } catch { /* egal */ }
     // Auf Handys standardmäßig etwas sparsamer
     if (!ls.get(SETTINGS_KEY) && /Mobi|Android/i.test(navigator.userAgent)) this.settings.quality = 1;
@@ -917,9 +923,12 @@ export class Engine {
     this.emit();
   }
 
-  setSettings(s: Partial<Settings>) {
+  setSettings(s: Partial<Settings>, persist = true) {
     this.settings = { ...this.settings, ...s };
-    ls.set(SETTINGS_KEY, JSON.stringify(this.settings));
+    if (persist) {
+      ls.set(SETTINGS_KEY, JSON.stringify(this.settings));
+      this.autoLowered = false;
+    } else this.autoLowered = true;
     this.applySettings();
     this.emit();
   }
@@ -930,17 +939,15 @@ export class Engine {
   private autoTune() {
     const s = this.settings;
     const lim = s.fpsLimit || 60;
-    if (!s.autoQuality || document.hidden || performance.now() - this.startedAt < 6000) return;
-    if (this.fps < Math.min(32, lim * 0.6)) this.slowSeconds++; else this.slowSeconds = 0;
-    if (this.slowSeconds < 4) return;
+    // Nur für diese Sitzung und nie unter „Mittel“ – die gespeicherten Einstellungen bleiben, wie der Spieler sie gewählt hat
+    if (!s.autoQuality || document.hidden || this.paused || performance.now() - this.startedAt < 15000) return;
+    if (this.fps < Math.min(28, lim * 0.5)) this.slowSeconds++; else this.slowSeconds = 0;
+    if (this.slowSeconds < 6) return;
     this.slowSeconds = 0;
-    if (s.ao === 'on') { this.setSettings({ ao: 'off' }); this.toast('Ruckelt es? Plastische Schatten (AO) wurden ausgeschaltet.'); return; }
-    if (s.quality > 0) {
-      this.setSettings({ quality: s.quality - 1 });
+    if (s.ao === 'on') { this.setSettings({ ao: 'off' }, false); this.toast('Ruckelt es? Plastische Schatten (AO) wurden ausgeschaltet.'); return; }
+    if (s.quality > 1) {
+      this.setSettings({ quality: s.quality - 1 }, false);
       this.toast(`Grafik automatisch auf „${QUALITIES[s.quality].name}“ gesenkt, damit es flüssig läuft.`);
-    } else if (s.resScale > 0.6) {
-      this.setSettings({ resScale: Math.round((s.resScale - 0.15) * 100) / 100 });
-      this.toast('Auflösung automatisch gesenkt, damit es flüssig läuft.');
     }
   }
 
@@ -1290,6 +1297,7 @@ export class Engine {
   private lastCamDrag = 0;
   private slowSeconds = 0;
   private startedAt = performance.now();
+  autoLowered = false;
   buyManual(id: ManualUpgradeId) {
     const cost = this.sim.manualUpgradeCost(id, this.pid);
     if (cost === null || this.sim.money < cost) { this.toast('Nicht genug Geld.', 'bad'); return; }
