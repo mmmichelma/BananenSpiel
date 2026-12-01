@@ -458,8 +458,26 @@ export function floorTexture() {
   const S = 1024;
   return canvasTexture(S, S, (ctx) => {
     const r = rand(7);
-    ctx.fillStyle = '#8c8e90';
+    ctx.fillStyle = '#84878a';
     ctx.fillRect(0, 0, S, S);
+    // Wolkige Flecken wie bei echtem, geglättetem Industriebeton
+    for (let i = 0; i < 90; i++) {
+      const x = r() * S, y = r() * S, rad = 40 + r() * 220, light = r() < 0.5;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, light ? `rgba(200,200,196,${0.05 + r() * 0.07})` : `rgba(60,62,64,${0.05 + r() * 0.08})`);
+      g.addColorStop(1, 'rgba(128,128,128,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // Haarrisse
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 7; i++) {
+      ctx.strokeStyle = `rgba(50,52,55,${0.12 + r() * 0.1})`;
+      let x = r() * S, y = r() * S;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 50; y += (r() - 0.3) * 40; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
     for (let i = 0; i < 26000; i++) {
       const v = 135 + r() * 50;
       ctx.fillStyle = `rgba(${v},${v},${v - 2},${0.06 + r() * 0.08})`;

@@ -16,6 +16,24 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+// Farbabstimmung nach dem Tonemapping: etwas mehr Kontrast und Farbe, warme Lichter, leichte Vignette
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, vignette: { value: 0.32 }, sat: { value: 1.1 }, contrast: { value: 1.06 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float vignette, sat, contrast; varying vec2 vUv;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(l), c, sat);
+      c = (c - 0.5) * contrast + 0.5;
+      c *= mix(vec3(0.97, 0.99, 1.04), vec3(1.04, 1.0, 0.95), smoothstep(0.25, 0.85, l));
+      vec2 d = vUv - 0.5; c *= 1.0 - vignette * dot(d, d) * 1.6;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+};
 
 export interface Quality {
   name: string;
@@ -31,7 +49,7 @@ const MAX_BUILD_DIST = 140;
 export const QUALITIES: Quality[] = [
   { name: 'Niedrig', shadows: false, shadowRes: 1024, pixelRatio: 0.85, lod: 45, pileInstances: true },
   { name: 'Mittel', shadows: true, shadowRes: 1024, pixelRatio: 1, lod: 70, pileInstances: true },
-  { name: 'Hoch', shadows: true, shadowRes: 2048, pixelRatio: 1.25, lod: 85, pileInstances: true },
+  { name: 'Hoch', shadows: true, shadowRes: 2048, pixelRatio: 1.5, lod: 85, pileInstances: true },
   { name: 'Ultra', shadows: true, shadowRes: 4096, pixelRatio: 2, lod: 140, pileInstances: true },
 ];
 
@@ -62,6 +80,8 @@ export class GameRenderer {
   private composer: EffectComposer | null = null;
   private aoPass: GTAOPass | null = null;
   private aoOn = false;
+  private postOn = false;
+  private bloom: UnrealBloomPass | null = null;
   private size = { w: 1, h: 1 };
   sim: Sim;
   quality = QUALITIES[2];
@@ -173,7 +193,7 @@ export class GameRenderer {
     for (let i = 0; i < fp.count; i++) {
       const x = fp.getX(i), z = fp.getZ(i);
       const n = vnoise(x / 22, z / 22) * 0.6 + vnoise(x / 7 + 40, z / 7) * 0.3 + vnoise(x / 2.5, z / 2.5 + 9) * 0.1;
-      let rr = 0.9 + n * 0.14, gg = rr, bb = rr * 1.01;
+      let rr = 0.8 + n * 0.26, gg = rr * 0.995, bb = rr * 1.0;
       // Bananenstaub: leicht gelblich und etwas dunkler direkt am Berg
       const dPile = Math.hypot(x - PILE_CX, z - PILE_CY) - PILE_R;
       const dust = Math.max(0, 1 - dPile / 9) * (0.75 + vnoise(x / 3, z / 3) * 0.5);
@@ -184,7 +204,7 @@ export class GameRenderer {
       col[i * 3] = rr - e; col[i * 3 + 1] = gg - e; col[i * 3 + 2] = bb - e;
     }
     fg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.6 }));
+    const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.9 }));
     floor.receiveShadow = true;
     this.scene.add(floor);
     // Bauraster (nur in der Bau-Ansicht)
@@ -385,6 +405,9 @@ export class GameRenderer {
     this.renderer.shadowMap.enabled = q.shadows;
     this.sun.castShadow = q.shadows;
     this.aoOn = t.ao === 'on' || (t.ao === 'auto' && preset.shadowRes >= 4096);
+    // Bild-Nachbearbeitung (Kantenglättung, Leuchten, Farbabstimmung) ab „Hoch“ mit Effekten
+    this.postOn = this.aoOn || (preset.shadowRes >= 2048 && t.effects);
+    if (this.aoPass) this.aoPass.enabled = this.aoOn;
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(this.size.w, this.size.h); }
     if (this.sun.shadow.mapSize.x !== q.shadowRes) {
       this.sun.shadow.mapSize.set(q.shadowRes, q.shadowRes);
@@ -402,17 +425,24 @@ export class GameRenderer {
 
   private ensureComposer() {
     if (this.composer) return;
-    const c = new EffectComposer(this.renderer);
+    const rt = new THREE.WebGLRenderTarget(this.size.w, this.size.h, { type: THREE.HalfFloatType, samples: 4 });
+    const c = new EffectComposer(this.renderer, rt);
     c.addPass(new RenderPass(this.scene, this.camera));
     const ao = new GTAOPass(this.scene, this.camera, this.size.w, this.size.h);
     ao.updateGtaoMaterial({ radius: 0.7, distanceExponent: 1.3, thickness: 1.2, scale: 1.1 });
     ao.blendIntensity = 0.85;
+    ao.enabled = this.aoOn;
     c.addPass(ao);
+    // Nur wirklich helle Stellen leuchten nach (Lampen, Reaktoren, Raketenfeuer, Sonne auf Metall)
+    const bloom = new UnrealBloomPass(new THREE.Vector2(this.size.w / 2, this.size.h / 2), 0.32, 0.55, 0.92);
+    c.addPass(bloom);
     c.addPass(new OutputPass());
+    c.addPass(new ShaderPass(GradeShader));
     c.setPixelRatio(this.renderer.getPixelRatio());
     c.setSize(this.size.w, this.size.h);
     this.composer = c;
     this.aoPass = ao;
+    this.bloom = bloom;
   }
 
   resize(w: number, h: number) {
@@ -793,7 +823,7 @@ export class GameRenderer {
     this.fx.update(dt, this.cam.dist);
     this.updatePreview();
     this.updateSelectionVisuals();
-    if (this.aoOn) {
+    if (this.postOn) {
       this.ensureComposer();
       this.composer!.render(dt);
     } else {
