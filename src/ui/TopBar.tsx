@@ -1,10 +1,10 @@
 import type { Engine } from '../engine';
-import { TOTAL, PHASES } from '../sim/defs';
+import { TOTAL, PHASES, marketMult } from '../sim/defs';
 import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
 import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy, IconHelp } from './Icons';
-import { GOALS } from '../sim/defs';
+import { GOALS, SCENARIOS } from '../sim/defs';
 
-export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void }) {
+export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch, onAnalysis }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void; onAnalysis: () => void }) {
   const sim = engine.sim;
   const goalsDone = GOALS.filter((_, i) => ((sim.stats.goals ?? 0) & (1 << i)) !== 0).length;
   const r = sim.rates();
@@ -27,6 +27,19 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
           <i style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="chip" title="Einnahmen pro Sekunde"><IconChart /><span>{formatMoney(r.income)}/s</span></div>
+        {(sim.power.demand > 0 || sim.power.supply > 30) && (
+          <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title="Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer">
+            <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}</span>
+          </div>
+        )}
+        {sim.stats.scn && (() => {
+          const d = SCENARIOS.find((x) => x.id === sim.stats.scn!.id)!, st = sim.stats.scn!.state;
+          const left = Math.max(0, d.limit - sim.stats.time), pct = Math.min(100, Math.round(sim.scenarioValue() / d.target * 100));
+          return <div className={'chip' + (st === 2 ? ' warn' : st === 1 ? ' money' : '')} title={d.desc}><span className="emoji-ico">🎯</span><span>{st === 1 ? `${d.name}: geschafft!` : st === 2 ? `${d.name}: gescheitert` : `${d.name} · ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} · ${pct} %`}</span></div>;
+        })()}
+        <div className="chip" title="Marktpreis: schwankt, alle Verkäufe zählen mit diesem Faktor">
+          <span className="emoji-ico">{marketMult(sim.tick) >= 1 ? '📈' : '📉'}</span><span>{`Markt ${marketMult(sim.tick) >= 1 ? '+' : ''}${Math.round((marketMult(sim.tick) - 1) * 100)} %`}</span>
+        </div>
         <div className="chip" title="Entnommene Bananen pro Sekunde"><IconBolt /><span>{fmtNum(r.grab)} B/s</span></div>
       </div>
       <div className="top-actions">
@@ -47,6 +60,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
           </button>
         )}
         <button className="icon-btn" onClick={onRobots} title="Roboter-Zentrale (Drohnen & Manager)"><span className="emoji-ico">🤖</span><span className="hide-sm">{engine.sim.drones.length || ''}</span></button>
+        <button className="icon-btn" onClick={onAnalysis} title="Fabrik-Analyse: wo stockt es?"><span className="emoji-ico">📊</span></button>
         <button className="icon-btn" onClick={onResearch} title="Forschung"><span className="emoji-ico">🔬</span><span className="hide-sm">{Object.values(engine.sim.research).reduce((a, b) => a + b, 0) || ''}</span></button>
         <button className="icon-btn" onClick={onGoals} title="Aufgaben"><IconTrophy /><span className="hide-sm">{goalsDone}/{GOALS.length}</span></button>
         <button className="icon-btn" onClick={onStats} title="Statistik"><IconChart /><span className="hide-sm">Statistik</span></button>

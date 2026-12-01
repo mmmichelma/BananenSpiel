@@ -79,6 +79,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 .chip svg { color: var(--yellow); flex: none; }
 .chip.money { background: rgba(61, 220, 106, 0.14); }
+.chip.warn { background: rgba(255, 90, 70, 0.28); animation: pulseWarn 1.2s ease-in-out infinite; }
+@keyframes pulseWarn { 50% { background: rgba(255, 90, 70, 0.1); } }
 .chip.money svg { color: var(--green); }
 .chip.progress i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--yellow); }
 .top-actions { display: flex; gap: 6px; align-items: center; }
@@ -500,3 +502,8 @@ html.compact .minimap { bottom: 64px; }
 .room-code { display: flex; gap: 6px; }
 .room-code input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.25); color: inherit; font: inherit; letter-spacing: .12em; text-transform: uppercase; }
 .bad-note { color: #ff8a7a !important; font-weight: 600; }
+.newopts { display: flex; flex-direction: column; gap: 6px; padding: 8px 4px; }
+.newopts .seg { flex-wrap: wrap; }
+.an-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.an-table td { padding: 5px 8px; border-top: 1px solid rgba(255,255,255,.08); }
+.an-table .ok { color: #7be08a; } .an-table .bad { color: #ff8a7a; font-weight: 700; }

@@ -5,9 +5,11 @@ import { useEffect, useState } from 'react';
 import type { Engine } from '../engine';
 import { TOTAL } from '../sim/defs';
 import { fmtInt, formatMoney } from './format';
+import { NewGameOptions } from './NewGameOptions';
 
 export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; onSettings: () => void; onHelp: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  const [opts, setOpts] = useState(false);
   const [steam, setSteam] = useState<string | null>(null);
   const d = engine.desktop;
   useEffect(() => { d?.steamInfo().then((i) => setSteam(i.available ? (i.name || '') : null)).catch(() => {}); }, [d]);
@@ -29,6 +31,8 @@ export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; on
         )}
         <div className="title-buttons">
           <button className="btn big" autoFocus onClick={() => engine.startFromTitle()}>{hasSave ? 'Weiterspielen' : 'Spiel starten'}</button>
+          {!opts && <button className="btn ghost" onClick={() => setOpts(true)}>Neues Spiel: Karte & Szenario</button>}
+          {opts && <><NewGameOptions engine={engine} /><div className="confirm"><button className="btn" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Start</button><button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativ</button><button className="btn ghost" onClick={() => setOpts(false)}>Abbrechen</button></div></>}
           {!hasSave && <button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativmodus (alles frei, Geld-Codes)</button>}
           {hasSave && (!confirm
             ? <button className="btn ghost" onClick={() => setConfirm(true)}>Neues Spiel</button>

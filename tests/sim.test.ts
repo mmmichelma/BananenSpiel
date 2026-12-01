@@ -144,6 +144,7 @@ describe('Bananen-Base', () => {
 describe('Fabrik', () => {
   it('Sammler -> Schälmaschine -> Verkauf funktioniert und hält die Gesamtmenge', () => {
     const sim = Sim.newGame();
+    sim.marketOn = false;
     sim.money = 10000;
     buildLine(sim);
     sim.stats.goals = (1 << GOALS.length) - 1; // Aufgaben-Belohnungen hier ausblenden
@@ -205,6 +206,7 @@ describe('Fabrik', () => {
     expect(qualityMult(3)).toBeCloseTo(1.3);
     expect(upgradeCost(def, 1)).toBeCloseTo(180);
     const sim = Sim.newGame();
+    sim.marketOn = false;
     sim.money = 1e6;
     const line = buildLine(sim);
     expect(sim.upgrade(line.peeler.id)).toBe(true);
@@ -479,6 +481,67 @@ describe('Forschung', () => {
     for (let i = 0; i < 5; i++) b.buyResearch('collect');
     for (let i = 0; i < SIM_HZ * 30; i++) { a.step(); b.step(); }
     expect(b.stats.grabbed ?? 0).toBeGreaterThanOrEqual(a.stats.grabbed ?? 0);
+  });
+});
+
+describe('Strom und Markt', () => {
+  it('Strommangel bremst, Kraftwerke helfen, Sofort-Bauten bringen eigenen Strom', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e12;
+    for (let i = 0; i < 12; i++) sim.place('robot', PILE_CX - 20 + i * 3, PILE_CY - 40, 1);
+    sim.recalcPower();
+    expect(sim.power.demand).toBeGreaterThan(sim.power.supply);
+    expect(sim.power.factor).toBeLessThan(1);
+    expect(sim.power.factor).toBeGreaterThanOrEqual(0.35);
+    const low = sim.power.factor;
+    sim.place('burner', PILE_CX + 30, PILE_CY - 40, 1);
+    sim.recalcPower();
+    expect(sim.power.factor).toBeGreaterThan(low);
+    const mega = Sim.newGame();
+    mega.money = 1e12;
+    expect('error' in mega.buildMegaFactory()).toBe(false);
+    expect(mega.power.factor).toBe(1);
+    const e = Sim.newGame();
+    expect('error' in e.buildEndgame()).toBe(false);
+    expect(e.power.factor).toBe(1);
+  });
+  it('Marktpreis schwankt um 1 und ist für alle gleich', async () => {
+    const { marketMult } = await import('../src/sim/defs');
+    let lo = 9, hi = 0, sum = 0;
+    for (let t = 0; t < 24000 * 3; t += 100) { const m = marketMult(t); lo = Math.min(lo, m); hi = Math.max(hi, m); sum += m; }
+    expect(lo).toBeLessThan(0.9); expect(hi).toBeGreaterThan(1.1);
+    expect(sum / (24000 * 3 / 100)).toBeGreaterThan(0.95); expect(sum / (24000 * 3 / 100)).toBeLessThan(1.05);
+  });
+});
+
+describe('Karten und Szenarien', () => {
+  it('jede Karte hat genau 1.000.000 Bananen und lässt sich speichern und laden', () => {
+    for (const map of ['berg', 'doppel', 'krater', 'kamm']) {
+      const sim = Sim.newGame(map);
+      expect(sim.audit().total).toBe(TOTAL);
+      expect(sim.pileRemaining).toBe(TOTAL);
+      const back = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+      expect(back.pileRemaining).toBe(TOTAL);
+      expect(back.stats.map).toBe(map === 'berg' ? undefined : map);
+    }
+    // Der Endausbau passt auch auf die anderen Karten (oder meldet sauber, dass kein Platz ist)
+    for (const map of ['doppel', 'krater', 'kamm']) {
+      const sim = Sim.newGame(map);
+      const r = sim.buildEndgame();
+      expect('cost' in r || 'error' in r).toBe(true);
+    }
+  });
+  it('Szenario: Sieg bei Ziel, Niederlage bei Zeitablauf', () => {
+    const a = Sim.newGame('berg', 'reich');
+    a.stats.revenue = 6e6;
+    for (let i = 0; i < 25; i++) a.step();
+    expect(a.stats.scn!.state).toBe(1);
+    const b = Sim.newGame('berg', 'sprint');
+    b.stats.time = 31 * 60;
+    for (let i = 0; i < 25; i++) b.step();
+    expect(b.stats.scn!.state).toBe(2);
+    const back = Sim.deserialize(JSON.parse(JSON.stringify(b.serialize())));
+    expect(back.stats.scn!.state).toBe(2);
   });
 });
 

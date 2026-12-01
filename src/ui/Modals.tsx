@@ -5,6 +5,7 @@ import { QUALITIES } from '../render/world';
 import { fmtInt, fmtNum, fmtPct, fmtTime, formatMoney } from './format';
 import { IconClose, IconSound, IconMute } from './Icons';
 import { isMuted, setMuted } from './sound';
+import { NewGameOptions } from './NewGameOptions';
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   return (
@@ -110,7 +111,7 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { engine.importSave(f); onClose(); } e.target.value = ''; }} />
         {engine.mode === 'guest' ? null : !confirm
           ? <button className="btn danger" onClick={() => setConfirm(true)}>Neues Spiel starten …</button>
-          : <div className="confirm"><span>Wirklich? Die aktuelle Fabrik wird gelöscht.</span><button className="btn danger" onClick={() => { engine.newGame(); onClose(); }}>Ja, normal</button><button className="btn ghost" onClick={() => { engine.newGame(true); onClose(); }}>Kreativmodus</button><button className="btn ghost" onClick={() => setConfirm(false)}>Abbrechen</button></div>}
+          : <><NewGameOptions engine={engine} /><div className="confirm"><span>Wirklich? Die aktuelle Fabrik wird gelöscht.</span><button className="btn danger" onClick={() => { engine.newGame(); onClose(); }}>Ja, normal</button><button className="btn ghost" onClick={() => { engine.newGame(true); onClose(); }}>Kreativmodus</button><button className="btn ghost" onClick={() => setConfirm(false)}>Abbrechen</button></div></>}
       </div>
       <button className="btn ghost wide-btn" onClick={() => { onClose(); onSettings(); }}>Einstellungen (Grafik, Audio, Steuerung)</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>

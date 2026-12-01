@@ -1,5 +1,5 @@
 import type { Engine } from '../engine';
-import { BUILDINGS, BELT_TIERS, STAGES, MAX_LEVEL, machineSpeed, qualityMult, collectorRadius, bufferCap, beltThroughput, LOGISTIC_CAP, NODE_TYPES } from '../sim/defs';
+import { BUILDINGS, BELT_TIERS, STAGES, MAX_LEVEL, machineSpeed, qualityMult, collectorRadius, bufferCap, beltThroughput, LOGISTIC_CAP, NODE_TYPES , powerDemand } from '../sim/defs';
 import type { Item, Building } from '../sim/sim';
 import { formatMoney, fmtInt, fmtNum, fmtPct } from './format';
 import { IconUp, IconRotate, IconMove, IconPower, IconTrash, IconCopy, IconClose } from './Icons';
@@ -84,6 +84,8 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Verarbeitung</dt><dd>{def.outStage && def.outStage - def.inStage! > 1 ? `${STAGES[def.inStage!].short} … ${STAGES[def.outStage - 1].short}` : STAGES[def.inStage!].short} → {STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
           <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
         </>}
+        {(cat === 'collector' || cat === 'machine') && <><dt>Strombedarf</dt><dd>{fmtNum(powerDemand(def, b.level), 0)} kW{sim.power.factor < 1 ? ` · Versorgung ${fmtPct(sim.power.factor, 0)}` : ''}</dd></>}
+        {def.kw && <><dt>Stromerzeugung</dt><dd>+{def.kw} kW</dd></>}
         {cat === 'sell' && <><dt>Kapazität</dt><dd>{def.rate} Bananen/s</dd><dt>Verkauft</dt><dd>{fmtInt(b.processed)}</dd></>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Auslastung</dt><dd>{fmtPct(Math.min(1, b.busy), 0)}</dd></>}
         {cat === 'machine' && <><dt>Eingang</dt><dd>{b.inBuf.length} / {bufferCap(speed)} {b.inBuf.length ? `(${stageSummary(b.inBuf)})` : ''}</dd></>}

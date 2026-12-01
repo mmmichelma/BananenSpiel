@@ -63,7 +63,7 @@ function lowPoly(geo: THREE.BufferGeometry, color: string, rough = 0.8) {
   return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.05 }));
 }
 
-interface Agent { x: number; z: number; tx: number; tz: number; speed: number; phase: number; kind: 0 | 1; dir: number }
+interface Agent { x: number; z: number; tx: number; tz: number; speed: number; phase: number; kind: 0 | 1 | 2; dir: number }
 
 export class Yard {
   group = new THREE.Group();
@@ -73,6 +73,11 @@ export class Yard {
   private forkBody: THREE.InstancedMesh;
   private forkMast: THREE.InstancedMesh;
   private forkCab: THREE.InstancedMesh;
+  private truckCab: THREE.InstancedMesh;
+  private truckBox: THREE.InstancedMesh;
+  private birds: THREE.InstancedMesh;
+  private readonly NT = 5;
+  private readonly NB = 16;
   private lampMat = new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 0.4 });
   private m4 = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -191,10 +196,15 @@ export class Yard {
     this.forkBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.5, 1.5).translate(0, 0.45, 0), new THREE.MeshStandardMaterial({ color: '#f26a1b', roughness: 0.6 }), this.NF);
     this.forkMast = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.7, 0.14).translate(0, 0.9, 0.85), new THREE.MeshStandardMaterial({ color: '#2d3036', roughness: 0.5, metalness: 0.5 }), this.NF);
     this.forkCab = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.9, 0.12).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#2d3036', roughness: 0.6 }), this.NF);
-    for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab]) { m.castShadow = true; m.frustumCulled = false; this.group.add(m); }
-    for (let i = 0; i < this.NW + this.NF; i++) {
-      const kind: 0 | 1 = i < this.NW ? 0 : 1;
-      const a: Agent = { x: 0, z: 0, tx: 0, tz: 0, speed: kind ? 2.6 : 1.1, phase: r() * 10, kind, dir: 0 };
+    // Lastwagen mit Ladefläche, fahren die Fahrbahn rund um die Anlage ab
+    this.truckCab = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.4).translate(0, 1.0, 2.6), new THREE.MeshStandardMaterial({ color: '#d93a2b', roughness: 0.5 }), this.NT);
+    this.truckBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 1.9, 4.2).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.6 }), this.NT);
+    // Vögel kreisen über dem Berg
+    this.birds = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.05, 0.35), new THREE.MeshStandardMaterial({ color: '#2a2a2e', roughness: 0.9 }), this.NB);
+    for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox, this.birds]) { m.castShadow = m !== this.birds; m.frustumCulled = false; this.group.add(m); }
+    for (let i = 0; i < this.NW + this.NF + this.NT; i++) {
+      const kind: 0 | 1 | 2 = i < this.NW ? 0 : i < this.NW + this.NF ? 1 : 2;
+      const a: Agent = { x: 0, z: 0, tx: 0, tz: 0, speed: kind === 2 ? 4.2 : kind ? 2.6 : 1.1, phase: r() * 10, kind, dir: 0 };
       this.pickStart(a); this.pickTarget(a);
       this.agents.push(a);
     }
@@ -215,7 +225,7 @@ export class Yard {
   private pickTarget(a: Agent) {
     // Ziel in der Nähe, auf derselben Seite
     const r = this.rand, nearX = Math.min(a.x, MAP_W - a.x) < Math.min(a.z, MAP_H - a.z);
-    const len = a.kind ? 30 + r() * 50 : 6 + r() * 16;
+    const len = a.kind === 2 ? 50 + r() * 60 : a.kind ? 30 + r() * 50 : 6 + r() * 16;
     if (nearX) { a.tx = a.x; a.tz = Math.max(6, Math.min(MAP_H - 6, a.z + (r() < 0.5 ? -len : len))); }
     else { a.tz = a.z; a.tx = Math.max(6, Math.min(MAP_W - 6, a.x + (r() < 0.5 ? -len : len))); }
   }
@@ -224,7 +234,7 @@ export class Yard {
   setNight(night: number) { this.lampMat.emissiveIntensity = 0.4 + night * 3.5; }
 
   update(dt: number, time: number) {
-    let w = 0, f = 0;
+    let w = 0, f = 0, tk = 0;
     for (const a of this.agents) {
       const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
       if (d < 0.4) { this.pickTarget(a); if (this.rand() < 0.3) this.pickStart(a); }
@@ -234,12 +244,25 @@ export class Yard {
         const bob = Math.abs(Math.sin(time * 7 + a.phase)) * 0.05;
         this.m4.compose(this.v.set(a.x, bob, a.z), this.q, this.s.set(1, 1, 1));
         this.workerBody.setMatrixAt(w, this.m4); this.workerHead.setMatrixAt(w, this.m4); w++;
+      } else if (a.kind === 2) {
+        this.m4.compose(this.v.set(a.x, 0, a.z), this.q, this.s.set(1, 1, 1));
+        this.truckCab.setMatrixAt(tk, this.m4); this.truckBox.setMatrixAt(tk, this.m4); tk++;
       } else {
         this.m4.compose(this.v.set(a.x, 0, a.z), this.q, this.s.set(1, 1, 1));
         this.forkBody.setMatrixAt(f, this.m4); this.forkMast.setMatrixAt(f, this.m4); this.forkCab.setMatrixAt(f, this.m4); f++;
       }
     }
-    for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab]) m.instanceMatrix.needsUpdate = true;
+    // Vögel: kreisen in Gruppen um den Berg und schlagen mit den Flügeln
+    for (let i = 0; i < this.NB; i++) {
+      const ang = time * (0.12 + (i % 4) * 0.02) * (i % 2 ? 1 : -1) + i * 1.7, rad = 26 + (i % 5) * 7, h = 20 + (i % 4) * 4 + Math.sin(time * 0.4 + i) * 1.5;
+      const x = MAP_W / 2 + Math.cos(ang) * rad, z = 70 + Math.sin(ang) * rad;
+      this.q.setFromEuler(new THREE.Euler(0, -ang + (i % 2 ? 0 : Math.PI), Math.sin(time * 9 + i * 2) * 0.45, 'YXZ'));
+      this.m4.compose(this.v.set(x, h, z), this.q, this.s.set(1, 1, 1));
+      this.birds.setMatrixAt(i, this.m4);
+    }
+    this.birds.instanceMatrix.needsUpdate = true;
+    for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox]) m.instanceMatrix.needsUpdate = true;
+    this.truckCab.count = this.truckBox.count = tk;
     this.workerBody.count = this.workerHead.count = w;
     this.forkBody.count = this.forkMast.count = this.forkCab.count = f;
   }

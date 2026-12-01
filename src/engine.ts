@@ -798,7 +798,7 @@ export class Engine {
       this.autoTune();
     }
     this.uiTimer += dt;
-    if (this.uiTimer > 0.2) { this.uiTimer = 0; this.updateTutorial(); this.emit(); }
+    if (this.uiTimer > 0.2) { this.uiTimer = 0; this.updateTutorial(); this.checkScenarioToast(); this.emit(); }
     this.saveTimer += dt;
     if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
   };
@@ -890,10 +890,25 @@ export class Engine {
     return true;
   }
 
+  /** Auswahl für das nächste neue Spiel (Karte und Szenario) */
+  optMap = 'berg';
+  optScn = '';
+  private scnSeen = 0;
+  checkScenarioToast() {
+    const sc = this.sim.stats.scn;
+    const st = sc ? sc.state : 0;
+    if (st !== this.scnSeen) {
+      this.scnSeen = st;
+      if (st === 1) this.toast('🎯 Szenario geschafft!', 'good');
+      if (st === 2) this.toast('⏱ Szenario gescheitert – die Zeit ist abgelaufen. Du kannst trotzdem weiterspielen.', 'bad');
+    }
+  }
+
   async newGame(creative = false) {
     if (this.mode === 'guest') { this.toast('Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     if (this.mode === 'offline') await deleteGame();
-    const sim = Sim.newGame();
+    const sim = Sim.newGame(this.optMap, this.optScn);
+    this.scnSeen = 0;
     sim.stats.creative = creative;
     this.replaceWorld(sim);
     await this.save();

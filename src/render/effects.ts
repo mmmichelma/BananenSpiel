@@ -57,7 +57,7 @@ export class Effects {
       this.popups.push({ sprite, t: 0, base: new THREE.Vector3(), active: false });
     }
     this.steamMat = new THREE.SpriteMaterial({ map: softDotTexture(), color: '#ffffff', transparent: true, depthWrite: false, opacity: 0.5 });
-    for (let i = 0; i < 220; i++) {
+    for (let i = 0; i < 380; i++) {
       const sprite = new THREE.Sprite(this.steamMat.clone());
       sprite.visible = false;
       this.group.add(sprite);
@@ -204,7 +204,7 @@ export class Effects {
       p.sprite.position.addScaledVector(p.vel, dt);
       const s = (0.25 + k * 0.8) * (p.size ?? 1);
       p.sprite.scale.set(s, s, 1);
-      (p.sprite.material as THREE.SpriteMaterial).opacity = (p.size && p.size > 1 ? 0.75 : 0.45) * Math.min(1, k * 6) * (1 - k);
+      (p.sprite.material as THREE.SpriteMaterial).opacity = (p.size && p.size > 1 ? 0.92 : 0.45) * Math.min(1, k * 6) * (1 - k);
     }
   }
 }

@@ -209,7 +209,7 @@ function lampAt(p: THREE.Object3D, x: number, y: number, z: number): THREE.Mesh 
 }
 
 const LOD_COLORS: Record<string, string> = {
-  collector: '#e8871e', machine: '#6c8db5', sell: '#3fae4b', storage: '#a0784a', logistic: '#8a929c',
+  collector: '#e8871e', machine: '#6c8db5', sell: '#3fae4b', storage: '#a0784a', logistic: '#8a929c', power: '#f2d33a',
 };
 
 function finish(type: string, detail: THREE.Group, lamp: THREE.Mesh, height: number, update: (c: ModelCtx) => void, emitters: THREE.Object3D[] = []): Model {
@@ -1545,6 +1545,46 @@ function buildReactor(type: string): Model {
 }
 
 // ---------------------------------------------------------------- Bananen-Raumhafen (6×6)
+// ---------------------------------------------------------------- Strom: Solarfeld (3×3) und Schalen-Kraftwerk (5×5)
+function buildSolar(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 3, 3, m.darker);
+  const panelMat = std('#1d3b73', 0.25, 0.6, { emissive: '#0a1a3a', emissiveIntensity: 0.25 });
+  const panels: THREE.Object3D[] = [];
+  for (const z of [-0.85, 0.85]) for (const x of [-0.78, 0, 0.78]) {
+    const g = group(d, x, 0.55, z);
+    const p = box(g, 0.7, 0.05, 1.2, panelMat, 0, 0.3, 0); p.rotation.x = -0.5;
+    box(g, 0.06, 0.55, 0.06, m.steel, 0, 0.1, 0.1);
+    panels.push(g);
+  }
+  const lamp = lampAt(d, 1.3, 0.9, -1.3);
+  flatten(d, [lamp]);
+  return finish(type, d, lamp, 1.0, (c) => { const w = c.status === 'working'; panelMat.emissiveIntensity = w ? 0.3 + Math.sin(c.t * 1.5) * 0.1 : 0.05; });
+}
+
+function buildBurner(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 5, 5);
+  const tank = cyl(d, 1.3, 1.3, 2.2, m.steel, -0.8, 1.2, 0.5, 32);
+  void tank;
+  add(d, new THREE.Mesh(new THREE.SphereGeometry(1.3, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), m.steel), -0.8, 2.3, 0.5);
+  add(d, new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.07, 8, 48).rotateX(Math.PI / 2), m.yellow), -0.8, 1.2, 0.5);
+  box(d, 2.2, 1.6, 1.8, m.panelBlue, 1.1, 0.95, -1.2);
+  box(d, 2.3, 0.1, 1.9, m.dark, 1.1, 1.8, -1.2);
+  // Schornstein mit Warnstreifen
+  cyl(d, 0.45, 0.6, 5.5, m.white, 1.5, 2.9, 1.3, 20);
+  add(d, new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.5, 0.5, 20, 1, true), m.red), 1.5, 5.3, 1.3);
+  const em = group(d, 1.5, 5.8, 1.3);
+  const gen = cyl(d, 0.5, 0.5, 1.2, m.steel, 1.2, 0.8, -1.2, 20); gen.rotation.z = Math.PI / 2;
+  const rotor = gear(d, 0.4, m.gold, 1.9, 0.8, -1.2); rotor.rotation.y = Math.PI / 2;
+  rod(d, new THREE.Vector3(-0.8, 1.9, 0.5), new THREE.Vector3(1.3, 3.6, 1.3), 0.14, m.steel);
+  const lamp = lampAt(d, -2.0, 2.0, -2.0);
+  flatten(d, [lamp, em, rotor]);
+  return finish(type, d, lamp, 6.0, (c) => { const w = c.status === 'working'; rotor.rotation.x += c.dt * (w ? 8 : 0.3); }, [em]);
+}
+
 function buildPort(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
@@ -1612,6 +1652,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
+  solar: buildSolar, burner: buildBurner,
   tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),
   works2: (t) => buildWorks(t, mats().pink, mats().chocolate, 'SÜSSWARENWERK'),

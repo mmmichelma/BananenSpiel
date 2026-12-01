@@ -13,6 +13,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'logistic', name: 'Logistik' },
   { id: 'storage', name: 'Lager' },
   { id: 'sell', name: 'Verkauf' },
+  { id: 'power', name: 'Strom' },
 ];
 
 export function BuildBar({ engine }: { engine: Engine }) {
@@ -32,6 +33,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
         key: d.id, name: d.name, price: d.price,
         sub: d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
           : d.category === 'machine' ? `${d.speed}/s · ${d.desc}`
+          : d.category === 'power' ? `+${d.kw} kW`
             : d.category === 'sell' ? `${d.rate}/s` : d.capacity ? `${fmtNum(d.capacity, 0)} Plätze` : '',
         desc: d.desc,
         active: t.kind === 'build' && t.type === d.id,

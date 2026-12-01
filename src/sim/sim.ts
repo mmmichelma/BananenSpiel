@@ -10,7 +10,7 @@ import {
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, RESEARCH, researchCost, researchMult,
+  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 
 export interface Item {
@@ -111,6 +111,9 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
+  map?: string;        // Kartenform (Standard: Bananenberg)
+  scn?: { id: string; state: number }; // Szenario: 0 läuft, 1 geschafft, 2 gescheitert
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
@@ -165,8 +168,8 @@ export function inputCells(b: { x: number; y: number; dir: number; type: string 
   for (let ly = 0; ly < def.h; ly++) out.push(localToWorld(b.x, b.y, b.dir, def.w, def.h, -1, ly));
   return out;
 }
-export const hasInput = (type: string) => !['collector', 'sell'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
-export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
+export const hasInput = (type: string) => !['collector', 'sell', 'power'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
+export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && BUILDINGS[type].category !== 'power' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
 
 function makeItem(s: number, q: number): Item { return { s, q, p: 0, dp: 0 }; }
 
@@ -184,19 +187,30 @@ function pileNoise(x: number, y: number) {
 }
 
 // Erzeugt den Bananenberg mit exakt TOTAL Bananen
-export function generatePile(): Uint32Array {
+export function generatePile(map = 'berg'): Uint32Array {
   const pile = new Uint32Array(MAP_W * MAP_H);
   const weights = new Float64Array(MAP_W * MAP_H);
   let sum = 0;
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
-      const dx = x + 0.5 - PILE_CX, dy = y + 0.5 - PILE_CY;
-      const ang = Math.atan2(dy, dx);
-      const R = PILE_R * (1 + 0.08 * Math.sin(ang * 3 + 0.4) + 0.05 * Math.sin(ang * 5 + 1.3));
-      const d2 = (dx * dx + dy * dy) / (R * R);
-      if (d2 >= 1) continue;
+      let dx = x + 0.5 - PILE_CX, dy = y + 0.5 - PILE_CY;
+      let rad = PILE_R, hole = 0;
+      if (map === 'kamm') { dx *= 0.58; dy *= 1.7; rad = PILE_R * 0.98; }
+      let d2: number;
+      if (map === 'doppel') {
+        // zwei Hügel: der nähere zählt
+        const a = ((dx + 21) ** 2 + dy * dy) / (24 * 24), b = ((dx - 21) ** 2 + dy * dy) / (24 * 24);
+        d2 = Math.min(a, b);
+        if (d2 >= 1) continue;
+      } else {
+        const ang = Math.atan2(dy, dx);
+        const R = rad * (1 + 0.08 * Math.sin(ang * 3 + 0.4) + 0.05 * Math.sin(ang * 5 + 1.3));
+        d2 = (dx * dx + dy * dy) / (R * R);
+        if (d2 >= 1) continue;
+        if (map === 'krater') { const r = Math.sqrt(dx * dx + dy * dy); hole = Math.max(0, 1 - r / 11); if (hole > 0.95) continue; }
+      }
       // Kegelform mit Hügeln
-      const w = Math.pow(1 - d2, 1.6) * (0.7 + 0.45 * pileNoise(x * 0.16, y * 0.16) + 0.25 * pileNoise(x * 0.4 + 7, y * 0.4 + 3));
+      const w = Math.pow(1 - d2, 1.6) * (0.7 + 0.45 * pileNoise(x * 0.16, y * 0.16) + 0.25 * pileNoise(x * 0.4 + 7, y * 0.4 + 3)) * (1 - hole * 0.9);
       weights[tileIndex(x, y)] = w;
       sum += w;
     }
@@ -253,8 +267,10 @@ export class Sim {
     this.buildOuterList();
   }
 
-  static newGame(): Sim {
-    const sim = new Sim();
+  static newGame(map = 'berg', scenario = ''): Sim {
+    const sim = new Sim(map === 'berg' ? undefined : generatePile(map));
+    if (map !== 'berg') sim.stats.map = map;
+    if (scenario) sim.stats.scn = { id: scenario, state: 0 };
     // Kostenlose Verkaufsstation unterhalb des Berges
     // Die Bananen-Base: hier wird verkauft
     sim.place('base', PILE_CX - 2, PILE_CY + PILE_R + 6, 0, { free: true });
@@ -418,12 +434,42 @@ export class Sim {
   droneUp = { speed: 0, cap: 0 };
   manager = { owned: false, on: false, acc: 0, done: 0 };
   research: Record<string, number> = {};
+  power = { demand: 0, supply: GRID_KW, factor: 1 };
+  marketOn = true; // Tests mit festen Preisen schalten den Markt ab
+  scenarioValue(): number {
+    const sc = this.stats.scn; if (!sc) return 0;
+    const d = SCENARIOS.find((x) => x.id === sc.id)!;
+    return d.metric === 'sold' ? this.stats.sold : d.metric === 'revenue' ? this.stats.revenue : this.power.factor >= 1 ? this.power.supply : 0;
+  }
+  private checkScenario() {
+    const sc = this.stats.scn; if (!sc || sc.state) return;
+    const d = SCENARIOS.find((x) => x.id === sc.id); if (!d) return;
+    if (this.scenarioValue() >= d.target) sc.state = 1;
+    else if (this.stats.time >= d.limit) sc.state = 2;
+  }
+  recalcPower() {
+    if (this.netDirty) this.rebuild();
+    let demand = 0, supply = GRID_KW + (this.stats.freeKw ?? 0);
+    for (const b of this.buildings) {
+      const def = BUILDINGS[b.type];
+      if (!b.enabled) continue;
+      if (def.kw) supply += def.kw * (def.category === 'power' ? 1 : 1);
+      else demand += powerDemand(def, b.level);
+    }
+    this.power = { demand, supply, factor: demand <= supply || demand === 0 ? 1 : Math.max(MIN_POWER, supply / demand) };
+  }
+  /** Gratis-Strom, damit Sofort-Bauten nicht im Stromausfall enden */
+  private grantPower() {
+    this.recalcPower();
+    if (this.power.demand > this.power.supply) { this.stats.freeKw = (this.stats.freeKw ?? 0) + Math.ceil(this.power.demand - this.power.supply); this.recalcPower(); }
+  }
   /** Tempo eines Gebäudes inklusive Forschung */
   private speedOf(def: BuildingDef, level: number): number {
     const base = machineSpeed(def, level);
     const id = def.category === 'collector' ? 'collect' : def.category === 'machine' ? 'process' : '';
     const lv = id ? this.research[id] | 0 : 0;
-    return lv ? base * researchMult(RESEARCH.find((r) => r.id === id)!, lv) : base;
+    const b2 = lv ? base * researchMult(RESEARCH.find((r) => r.id === id)!, lv) : base;
+    return id ? b2 * this.power.factor : b2;
   }
   researchLevel(id: string): number { return this.research[id] | 0; }
   researchNextCost(id: string): number | null {
@@ -625,7 +671,7 @@ export class Sim {
     this.stats.factorySold++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
     if (it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
-    this.registerSale(stageValue(it));
+    this.registerSale(stageValue(it) * (this.marketOn ? marketMult(this.tick) : 1)); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
   }
 
   // Bergungskiste (Bananen aus abgerissenen Gebäuden) verkaufen
@@ -993,6 +1039,7 @@ export class Sim {
     for (const p of parts) this.place(p.type, p.x, p.y, p.dir, { level: p.level });
     for (const [bx, by, d] of belts) this.placeBelt(bx, by, d, TIER);
     this.money = before;
+    this.grantPower();
     return { cost };
   }
 
@@ -1059,6 +1106,7 @@ export class Sim {
     for (const p of parts) this.place(p.type, p.x, p.y, p.dir, { level: p.level });
     for (const [bx, by, d] of belts) this.placeBelt(bx, by, d, TIER);
     this.money = before;
+    this.grantPower();
     return { cost };
   }
 
@@ -1185,7 +1233,7 @@ export class Sim {
       }
     }
     // Reihenfolge: Verkauf, Lager, Logistik, Maschinen, Sammler
-    const rank: Record<string, number> = { sell: 0, storage: 1, logistic: 2, machine: 3, collector: 4 };
+    const rank: Record<string, number> = { sell: 0, storage: 1, logistic: 2, machine: 3, collector: 4, power: 5 };
     this.buildings.sort((a, b) => rank[BUILDINGS[a.type].category] - rank[BUILDINGS[b.type].category] || a.id - b.id);
   }
 
@@ -1319,6 +1367,7 @@ export class Sim {
   step() {
     if (this.netDirty) this.rebuild();
     this.tick++;
+    if (this.tick % 20 === 1) this.recalcPower();
     this.stats.time += DT;
     const sec = Math.floor(this.stats.time);
     if (sec !== this.winSec) {
@@ -1334,6 +1383,7 @@ export class Sim {
       this.stats.maxGrabRate = Math.max(this.stats.maxGrabRate, r.grab);
       this.stats.maxIncomeRate = Math.max(this.stats.maxIncomeRate, r.income);
       this.checkGoals();
+      this.checkScenario();
     }
 
     // Verkaufsstationen & Lager bekommen ihr Kontingent für diesen Takt
@@ -1467,6 +1517,11 @@ export class Sim {
         }
         const cap = def.capacity || 0;
         b.status = !b.enabled ? 'off' : b.inBuf.length >= cap ? 'blocked' : b.inBuf.length ? 'working' : 'idle';
+        break;
+      }
+      case 'power': {
+        b.status = b.enabled ? 'working' : 'off';
+        worked = b.enabled;
         break;
       }
       case 'logistic': {
@@ -1865,6 +1920,7 @@ export class Sim {
     sim.inFactory = a.factory;
     if (a.total !== TOTAL) throw new Error(`Spielstand ungültig: ${a.total} statt ${TOTAL} Bananen`);
     sim.netDirty = true;
+    sim.recalcPower();
     return sim;
   }
 

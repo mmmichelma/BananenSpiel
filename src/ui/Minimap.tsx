@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import type { Engine } from '../engine';
 import { BUILDINGS, MAP_W, MAP_H } from '../sim/defs';
 
-const COL: Record<string, string> = { collector: '#ff9a2e', machine: '#6ea8ff', sell: '#46d36a', storage: '#c49a6c', logistic: '#b8c0cc' };
+const COL: Record<string, string> = { collector: '#ff9a2e', machine: '#6ea8ff', sell: '#46d36a', storage: '#c49a6c', logistic: '#b8c0cc', power: '#ffe14a' };
 
 export function Minimap({ engine }: { engine: Engine }) {
   const ref = useRef<HTMLCanvasElement>(null);

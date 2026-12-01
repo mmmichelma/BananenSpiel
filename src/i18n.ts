@@ -112,6 +112,19 @@ const PAIRS: [string, string][] = [
   ['Ziehe die Schale nach unten – oder drück C.', 'Pull the peel down – or press C.'], ['Lauf näher an den Bananenberg', 'Walk closer to the banana mountain'], ['Banane nehmen', 'Take banana'],
   ['Zum Berg laufen', 'Walk to the mountain'], ['Lauf zur Bananen-Base, um zu verkaufen', 'Walk to the Banana Base to sell'], ['Zur Base laufen', 'Walk to base'], ['Max', 'Max'],
   ['Schälbereich öffnen', 'Open peeling area'], ['Verkaufen', 'Sell'], ['Greifen', 'Grab'], ['Springen', 'Jump'],
+  // Karten & Szenarien
+  ['Karte', 'Map'], ['Szenario', 'Scenario'], ['Frei spielen', 'Free play'], ['Kein Zeitlimit – spiele in deinem Tempo.', 'No time limit – play at your own pace.'], ['Neues Spiel: Karte & Szenario', 'New game: map & scenario'], ['Start', 'Start'], ['Kreativ', 'Creative'],
+  ['Bananenberg', 'Banana mountain'], ['Ein großer Kegel in der Mitte – der Klassiker.', 'One big cone in the middle – the classic.'], ['Zwillingshügel', 'Twin hills'], ['Zwei Hügel nebeneinander: mehr Platz für lange Linien.', 'Two hills side by side: more room for long lines.'],
+  ['Vulkankrater', 'Volcano crater'], ['Ein Ring mit leerem Krater in der Mitte.', 'A ring with an empty crater in the middle.'], ['Bergkamm', 'Mountain ridge'], ['Ein langer, schmaler Rücken quer durch die Halle.', 'A long, narrow ridge across the yard.'],
+  ['Sprint', 'Sprint'], ['Verkaufe 20.000 Bananen in 30 Minuten.', 'Sell 20,000 bananas in 30 minutes.'], ['Schnell reich', 'Get rich quick'], ['Verdiene 5 Mio. $ in 40 Minuten.', 'Earn $5M in 40 minutes.'], ['Stromnetz', 'Power grid'], ['Baue in 25 Minuten ein Stromnetz mit 300 kW – ohne Mangel.', 'Build a 300 kW power grid in 25 minutes – with no shortage.'],
+  ['🎯 Szenario geschafft!', '🎯 Scenario complete!'], ['⏱ Szenario gescheitert – die Zeit ist abgelaufen. Du kannst trotzdem weiterspielen.', '⏱ Scenario failed – time is up. You can keep playing.'],
+  // Analyse
+  ['Fabrik-Analyse', 'Factory analysis'], ['Fabrik-Analyse: wo stockt es?', 'Factory analysis: where does it jam?'], ['Auf einen Blick', 'At a glance'], ['Sammler', 'Collectors'], ['Hier stockt es', 'Where it jams'], ['Ein Klick springt zum Gebäude.', 'Click to jump to the building.'], ['Nichts blockiert – alles läuft rund.', 'Nothing blocked – everything runs smoothly.'], ['Der Strom reicht.', 'Power is sufficient.'], ['Keine Bananen mehr in Reichweite', 'No bananas left in range'],
+  ['Strommangel! Alle Maschinen laufen nur mit', 'Power shortage! All machines only run at'],
+  // Strom & Markt
+  ['Strom', 'Power'], ['Solarfeld', 'Solar field'], ['Liefert 12 kW Strom, ganz ohne Brennstoff.', 'Supplies 12 kW of power, no fuel needed.'], ['Schalen-Kraftwerk', 'Peel power plant'], ['Verbrennt Bananenschalen: 150 kW Strom.', 'Burns banana peels: 150 kW of power.'],
+  ['Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.', 'The banana power plant: turns every banana straight into a premium product and supplies 300 kW of power.'],
+  ['Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer', 'Power: use / supply – when short, all machines slow down'], ['Marktpreis: schwankt, alle Verkäufe zählen mit diesem Faktor', 'Market price: fluctuates, every sale is multiplied by it'], ['Strombedarf', 'Power use'], ['Stromerzeugung', 'Power generation'],
   // Forschung
   ['Forschung', 'Research'], ['Erforschen', 'Research'], ['Sammel-Technik', 'Collection tech'], ['Alle Sammler arbeiten schneller.', 'All collectors work faster.'], ['Verarbeitungs-Technik', 'Processing tech'], ['Alle Produktionsmaschinen arbeiten schneller.', 'All production machines work faster.'], ['Marktforschung', 'Market research'], ['Alle Bananen bringen mehr Geld.', 'Every banana earns more money.'], ['Jetzt', 'Now'], ['Nächste Stufe', 'Next level'], ['Forschung abgeschlossen!', 'Research complete!'], ['Forschung gilt für die ganze Fabrik und bleibt im Spielstand.', 'Research applies to the whole factory and stays in the save.'],
   // Roboter
@@ -245,6 +258,9 @@ const DICT = new Map<string, string>(PAIRS);
 
 // Texte mit Zahlen/Namen: Muster -> Übersetzung
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^(\d+) arbeiten$/, (m) => `${m[1]} working`], [/^(\d+) blockiert$/, (m) => `${m[1]} blocked`], [/^(\d+) leer$/, (m) => `${m[1]} empty`], [/^Strom: (.+) kW$/, (m) => `Power: ${m[1]} kW`],
+  [/^Strommangel! Alle Maschinen laufen nur mit (\d+) %\. Baue Solarfelder oder Schalen-Kraftwerke \(Leiste „Strom“\)\.$/, (m) => `Power shortage! All machines only run at ${m[1]}%. Build solar fields or peel power plants (the “Power” tab).`], [/^(.+) Einnahmen · (.+) Bananen\/s verkauft$/, (m) => `${m[1]} income · ${m[2]} bananas/s sold`],
+  [/^(.+): geschafft!$/, (m) => `${tr(m[1])}: complete!`], [/^(.+): gescheitert$/, (m) => `${tr(m[1])}: failed`], [/^Markt ([+-]?\d+) %$/, (m) => `Market ${m[1]}%`],
   [/^Stufe (\d+)\/(\d+)$/, (m) => `Level ${m[1]}/${m[2]}`],
   [/^(.+) hat keine Bananen mehr in Reichweite – versetz ihn näher an den Berg\.$/, (m) => `${tr(m[1])} has no bananas in range – move it closer to the mountain.`],
   [/^🏆 Aufgabe geschafft: (.+) – \+(.+)$/, (m) => `🏆 Goal complete: ${tr(m[1])} – +${m[2]}`],

@@ -710,12 +710,12 @@ export class GameRenderer {
         fill: def.category === 'storage' ? e.inBuf.length / cap : 0, target, filterStage: e.filter,
         outMask: e.outMask, tier: e.level - 1, prio: e.prio,
       });
-      if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * (e.type === 'reactor' ? 9 : 5)) {
+      if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * (e.type === 'reactor' ? 16 : e.type === 'burner' ? 8 : 5)) {
         // Kühltürme: große, langsam aufsteigende Dampfwolken
-        const big = e.type === 'reactor' ? 8 + Math.random() * 4 : e.type.startsWith('works') ? 1.6 : 1;
+        const big = e.type === 'reactor' ? 9 + Math.random() * 5 : e.type === 'burner' ? 3 + Math.random() * 2 : e.type.startsWith('works') ? 1.6 : 1;
         for (const em of v.model.emitters) {
           const wp = em.getWorldPosition(new THREE.Vector3());
-          this.fx.steam(wp, e.type === 'digger' ? '#555555' : e.type === 'reactor' ? '#dfe3e8' : '#ffffff', big);
+          this.fx.steam(wp, e.type === 'digger' || e.type === 'burner' ? '#555555' : e.type === 'reactor' ? '#eef1f5' : '#ffffff', big);
         }
       }
     }
