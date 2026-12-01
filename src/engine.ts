@@ -925,7 +925,7 @@ export class Engine {
       if (ev && !this.syncing) this.showBanner(ev.kind === 'hype' ? '🔥 Bananen-Hype!' : '📉 Überangebot', ev.kind === 'hype' ? `Verkäufe der Fabrik ×${ev.mult} für 2 Minuten` : 'Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei');
     }
     // Franchise: gewonnene Partien zählen (nicht im Kreativmodus)
-    if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone) {
+    if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone && this.mode !== 'guest') {
       this.sim.stats.fcDone = true;
       ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));
       this.showBanner('🏆 Geschafft!', 'Neues Spiel+ bringt dauerhaft mehr Erlös');

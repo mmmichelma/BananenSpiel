@@ -130,6 +130,8 @@ const PAIRS: [string, string][] = [
   ['Wusstest du? Bananen sind ganz leicht radioaktiv – wegen ihres Kaliums. Harmlos!', 'Did you know? Bananas are very slightly radioactive because of their potassium. Harmless!'],
   ['Wusstest du? Bananen wachsen krumm, weil sie dem Licht entgegen nach oben wachsen.', 'Did you know? Bananas grow curved because they grow upward toward the light.'],
   ['Tipp: Ohne Solarmodul läuft keine Maschine. Strom zuerst!', 'Tip: no machine runs without a solar module. Power first!'], ['Tipp: Die Fabrik-Analyse (📊) zeigt dir, wo es stockt.', 'Tip: the factory analysis (📊) shows you where it jams.'], ['Tipp: Mit Strg+C und Strg+V kopierst du ganze Produktionslinien.', 'Tip: Ctrl+C and Ctrl+V copy whole production lines.'],
+  ['. Wenn das Spiel geschlossen ist, steht die Fabrik still.', '. While the game is closed, the factory stands still.'], ['Bananen/s verkauft', 'bananas/s sold'], ['/s Einnahmen', '/s income'],
+  ['Großanlage: Roh, Geschält oder Geschnitten → Gebacken', 'Large plant: Raw, Peeled or Sliced → Baked'], ['Großanlage: Gebacken bis Schoko → Glasiert', 'Large plant: Baked through Choco → Glazed'], ['Großanlage: Glasiert bis Verpackt → Premium', 'Large plant: Glazed through Packed → Premium'],
   ['Einlässe', 'Inlets'], ['Haupt: Bodentunnel (grün) · Neben: Trichter (blau)', 'Main: floor tunnel (green) · Side: hopper (blue)'],
   // Nebenprodukte
   ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
@@ -315,7 +317,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(.+) von (.+) Bananen verkauft$/, (m) => `${m[1]} of ${m[2]} bananas sold`], [/^(\d+) Tage$/, (m) => `${m[1]} days`],
   [/^Steam verbunden(.*)$/, (m) => `Steam connected${m[1]}`], [/^ – zu Gast bei (.+)$/, (m) => ` – guest at ${m[1]}`], [/^ \(zuletzt um (.+)\)$/, (m) => ` (last at ${m[1]})`],
   [/^(.+) als Freund entfernen\?$/, (m) => `Remove ${m[1]} as a friend?`], [/^Beitreten nicht möglich: (.*)$/, (m) => `Can't join: ${m[1]}`], [/^Import fehlgeschlagen: (.*)$/, (m) => `Import failed: ${m[1]}`],
-  [/^Online-Fabrik konnte nicht geladen werden: (.*)$/, (m) => `Online factory could not be loaded: ${m[1]}`], [/^(\d+) Plätze$/, (m) => `${m[1]} slots`],
+  [/^Online-Fabrik konnte nicht geladen werden: (.*)$/, (m) => `Online factory could not be loaded: ${m[1]}`], [/^([\d.,]+) Plätze$/, (m) => `${m[1]} slots`],
   [/^· (.+)$/, (m) => `· ${tr(m[1])}`], [/^(.+) ·$/, (m) => `${tr(m[1])} ·`], [/^(.+) \(\+?$/, (m) => `${tr(m[1])} (${m[0].endsWith('+') ? '+' : ''}`],
   [/^\((\d+)× (.+)\)$/, (m) => `(${m[1]}× ${tr(m[2])})`], [/^(.+)\/s$/, (m) => `${tr(m[1])}/s`],
   [/^Phase (\d) – (.+) · Kreativ$/, (m) => `${tr(`Phase ${m[1]} – ${m[2]}`)} · Creative`],
