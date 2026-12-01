@@ -464,7 +464,7 @@ export function floorTexture() {
     for (let i = 0; i < 90; i++) {
       const x = r() * S, y = r() * S, rad = 40 + r() * 220, light = r() < 0.5;
       const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, light ? `rgba(200,200,196,${0.05 + r() * 0.07})` : `rgba(60,62,64,${0.05 + r() * 0.08})`);
+      g.addColorStop(0, light ? `rgba(200,200,196,${0.025 + r() * 0.035})` : `rgba(60,62,64,${0.025 + r() * 0.04})`);
       g.addColorStop(1, 'rgba(128,128,128,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);

@@ -21,7 +21,7 @@ function markingsTexture() {
     // dunkle Reifenspuren
     ctx.lineCap = 'round';
     for (let i = 0; i < 160; i++) {
-      ctx.strokeStyle = `rgba(20,20,22,${0.06 + r() * 0.08})`;
+      ctx.strokeStyle = `rgba(20,20,22,${0.03 + r() * 0.04})`;
       ctx.lineWidth = 4 + r() * 8;
       const x = r() * W, y = r() * H, a = r() * Math.PI * 2, l = 200 + r() * 700;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 140, y + Math.sin(a) * l * 0.5 + (r() - 0.5) * 140, x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
@@ -30,7 +30,7 @@ function markingsTexture() {
     for (let i = 0; i < 90; i++) {
       const x = r() * W, y = r() * H, rad = 10 + r() * 50;
       const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, `rgba(10,10,12,${0.18 + r() * 0.2})`); g.addColorStop(1, 'rgba(10,10,12,0)');
+      g.addColorStop(0, `rgba(10,10,12,${0.07 + r() * 0.1})`); g.addColorStop(1, 'rgba(10,10,12,0)');
       ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
     // Fahrbahn rund um die Anlage: gestrichelte Mittellinie und Randlinien
@@ -154,9 +154,10 @@ export class Yard {
     this.group.add(ground);
     const NP = 520;
     const trunkGeo = new THREE.CylinderGeometry(0.22, 0.4, 1, 6).translate(0, 0.5, 0);
-    const crownGeo = new THREE.SphereGeometry(1, 8, 5).scale(1, 0.38, 1);
+    const FR = 7;
+    const crownGeo = new THREE.BoxGeometry(3.4, 0.07, 0.85).translate(1.7, 0, 0);
     const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: '#6b4f33', roughness: 0.9 }), NP);
-    const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), NP * 2);
+    const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), NP * FR);
     let cn = 0;
     for (let i = 0; i < NP; i++) {
       // Ring außerhalb der Mauer, nach außen dichter
@@ -170,11 +171,11 @@ export class Yard {
       const h = 5 + r() * 9, lean = (r() - 0.5) * 0.25;
       this.q.setFromEuler(new THREE.Euler(lean, r() * 6, lean));
       this.m4.compose(this.v.set(x, 0, z), this.q, this.s.set(1, h, 1)); trunks.setMatrixAt(i, this.m4);
-      for (let k = 0; k < 2; k++) {
-        const cr = 1.8 + r() * 1.4;
-        this.q.setFromEuler(new THREE.Euler(0, r() * 6, 0));
-        this.m4.compose(this.v.set(x + lean * h, h + 0.1 + k * 0.4, z - lean * h), this.q, this.s.set(cr, cr, cr)); crowns.setMatrixAt(cn, this.m4);
-        crowns.setColorAt(cn, col.setHSL(0.28 + r() * 0.06, 0.5, 0.13 + r() * 0.08));
+      const sc = 0.8 + r() * 0.7, hue = 0.27 + r() * 0.06, lum = 0.17 + r() * 0.08;
+      for (let k = 0; k < FR; k++) {
+        this.q.setFromEuler(new THREE.Euler(0, (k / FR) * Math.PI * 2 + r() * 0.5, -0.25 - r() * 0.35, 'YXZ'));
+        this.m4.compose(this.v.set(x + lean * h, h, z - lean * h), this.q, this.s.set(sc, 1, sc)); crowns.setMatrixAt(cn, this.m4);
+        crowns.setColorAt(cn, col.setHSL(hue, 0.55, lum + (k % 2) * 0.04));
         cn++;
       }
     }
