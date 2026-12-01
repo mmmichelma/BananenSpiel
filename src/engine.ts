@@ -34,13 +34,13 @@ export interface Settings {
   // Audio
   master: number; music: number; sfx: number; musicOn: boolean;
   // Steuerung
-  sensitivity: number; invertY: boolean; runToggle: boolean; camFollow: boolean; autoQuality: boolean; mouseAim: boolean;
+  sensitivity: number; invertY: boolean; runToggle: boolean; camFollow: boolean; autoQuality: boolean; mouseAim: boolean; fp: boolean;
   // Spiel
   hints: boolean; startView: 'walk' | 'build'; dayNight: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 2, showFps: false, shadows: 'auto', ao: 'auto', resScale: 1, lodScale: 1, fpsLimit: 0, effects: true, fov: 42,
-  master: 0.8, music: 0.5, sfx: 0.8, musicOn: true, sensitivity: 1, invertY: false, runToggle: false, camFollow: true, autoQuality: true, mouseAim: true,
+  master: 0.8, music: 0.5, sfx: 0.8, musicOn: true, sensitivity: 1, invertY: false, runToggle: false, camFollow: true, autoQuality: true, mouseAim: true, fp: true,
   hints: true, startView: 'walk', dayNight: true,
 };
 export type View = 'walk' | 'build';
@@ -735,10 +735,16 @@ export class Engine {
       this.cleanup.push(() => el.removeEventListener(ev, fn as EventListener));
       return undefined as unknown as K;
     };
-    on(canvas, 'pointerdown', (e: PointerEvent) => this.onDown(e));
-    on(canvas, 'pointermove', (e: PointerEvent) => this.onMove(e));
-    on(canvas, 'pointerup', (e: PointerEvent) => this.onUp(e));
-    on(canvas, 'pointercancel', (e: PointerEvent) => this.onUp(e, true));
+    on(canvas, 'pointerdown', (e: PointerEvent) => {
+      // Erster Klick ins Spiel fängt die Maus ein (nur am PC im Laufen-Modus)
+      if (this.fpActive && !this.fpLocked && e.pointerType === 'mouse' && !this.quickMenu) { try { canvas.requestPointerLock(); } catch { /* egal */ } return; }
+      if (this.fpActive && this.fpLocked && this.quickMenu) { this.quickMenu = false; this.emit(); }
+      this.onDown(this.fpFix(e));
+    });
+    on(canvas, 'pointermove', (e: PointerEvent) => this.onMove(this.fpFix(e)));
+    on(canvas, 'pointerup', (e: PointerEvent) => this.onUp(this.fpFix(e)));
+    on(canvas, 'pointercancel', (e: PointerEvent) => this.onUp(this.fpFix(e), true));
+    on(document, 'pointerlockchange', () => { this.fpLocked = document.pointerLockElement === canvas; this.emit(); });
     on(canvas, 'pointerleave', () => { this.hover = null; this.tooltip = null; this.updatePreview(); });
     on(canvas, 'wheel', (e: WheelEvent) => { e.preventDefault(); this.r!.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
     on(canvas, 'contextmenu', (e: Event) => e.preventDefault());
@@ -1019,8 +1025,8 @@ export class Engine {
   // ---------------------------------------------------------------- Laufen & Ansicht
   setView(v: View) {
     this.view = v;
-    if (v === 'walk' && this.mouseAimActive && !this.aimHintShown && this.loaded) { this.aimHintShown = true; setTimeout(() => this.toast('🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.'), 600); }
-    if (v !== 'walk') { this.quickMenu = false; this.r?.setAim(null, 0); }
+    if (v === 'walk' && this.pcWalk && !this.aimHintShown && this.loaded) { this.aimHintShown = true; setTimeout(() => this.toast(this.fpActive ? '👁 Klicke ins Spiel, dann steuerst du mit der Maus. W/A/S/D laufen, Tab = Bau-Menü, Esc gibt die Maus frei, F3 = Dritte Person.' : '🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.'), 600); }
+    if (v !== 'walk') { this.quickMenu = false; this.r?.setAim(null, 0); if (this.r) this.r.cam.fp = false; if (document.pointerLockElement) document.exitPointerLock(); }
     const r = this.r;
     if (!r) return;
     const c = r.cam;
@@ -1061,8 +1067,10 @@ export class Engine {
     }
     const c = r.cam;
     const k = this.keys;
+    const fp = this.fpActive;
+    c.fp = fp;
     // PC-Maussteuerung: der Mauszeiger ist die Blick- und Bewegungsachse (W läuft zum Zeiger, S zurück, A/D seitwärts)
-    const aim = this.mouseAimActive && this.lastPointer ? r.groundPoint(this.lastPointer.x, this.lastPointer.y) : null;
+    const aim = !fp && this.mouseAimActive && this.lastPointer ? r.groundPoint(this.lastPointer.x, this.lastPointer.y) : null;
     if (aim && Math.hypot(aim.x - p.x, aim.z - p.z) > 0.7) this.aimAng = Math.atan2(aim.z - p.z, aim.x - p.x);
     r.setAim(aim ? aim.x : null, aim ? aim.z : 0);
     const fx = aim ? Math.cos(this.aimAng) : -Math.sin(c.yaw), fz = aim ? Math.sin(this.aimAng) : -Math.cos(c.yaw);
@@ -1105,8 +1113,8 @@ export class Engine {
       p.air = true;
     }
     p.speed = Math.hypot(p.vx, p.vz);
-    if (aim || p.speed > 0.3) {
-      const target = aim ? -this.aimAng : Math.atan2(-p.vz, p.vx);
+    if (aim || fp || p.speed > 0.3) {
+      const target = aim ? -this.aimAng : fp ? Math.atan2(-fz, fx) : Math.atan2(-p.vz, p.vx);
       let d = target - p.yaw;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
@@ -1114,7 +1122,7 @@ export class Engine {
     }
     // Kamera schwenkt beim Vorwärtslaufen automatisch hinter die Figur
     const fwdInput = ix * fx + iz * fz;
-    if (!aim && this.settings.camFollow && fwdInput > 0.25 && p.speed > 1 && performance.now() - this.lastCamDrag > 1200) {
+    if (!aim && !fp && this.settings.camFollow && fwdInput > 0.25 && p.speed > 1 && performance.now() - this.lastCamDrag > 1200) {
       const behind = Math.atan2(-p.vx, -p.vz);
       let dy = behind - c.yaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
@@ -1123,10 +1131,17 @@ export class Engine {
       c.pitch += (0.32 - c.pitch) * (1 - Math.exp(-1.5 * dt));
     }
     // Kamera folgt weich
+    if (fp) { c.tx = p.x; c.tz = p.z; } else {
     c.tx += (p.x - c.tx) * (1 - Math.exp(-14 * dt));
-    c.tz += (p.z - c.tz) * (1 - Math.exp(-14 * dt));
+    c.tz += (p.z - c.tz) * (1 - Math.exp(-14 * dt)); }
     c.ty += (p.y - c.ty) * (1 - Math.exp(-8 * dt));
-    r.updatePlayer(dt, p.x, p.y, p.z, p.yaw, p.speed, p.air, this.myManual().slots.length > 0, true);
+    r.updatePlayer(dt, p.x, p.y, p.z, p.yaw, p.speed, p.air, this.myManual().slots.length > 0, !fp);
+    if (fp && this.canvas && this.tool.kind !== 'select') {
+      // Bau-Vorschau folgt dem Fadenkreuz
+      const rc = this.canvas.getBoundingClientRect();
+      this.hover = r.pickTile(rc.left + rc.width / 2, rc.top + rc.height / 2);
+      this.updatePreview();
+    }
     this.checkStation();
     // Mitspieler sehen dich laufen
     const now = performance.now();
@@ -1529,6 +1544,11 @@ export class Engine {
   private onMove(e: PointerEvent) {
     if (!this.r) return;
     this.lastPointer = { x: e.clientX, y: e.clientY };
+    if (this.fpLocked && this.fpActive) {
+      const sens = 0.0022 * this.settings.sensitivity, c = this.r.cam;
+      c.yaw -= e.movementX * sens;
+      c.look = Math.max(-1.45, Math.min(1.45, c.look - e.movementY * sens * (this.settings.invertY ? -1 : 1)));
+    }
     const p = this.pointers.get(e.pointerId);
     const prev = p ? { x: p.x, y: p.y } : null;
     if (p) { p.x = e.clientX; p.y = e.clientY; }
@@ -1553,7 +1573,7 @@ export class Engine {
       return;
     }
     // Im Laufen-Modus dreht Ziehen die Kamera (statt sie zu verschieben)
-    if (this.view === 'walk' && this.gesture === 'pending' && moved > 6 && !this.mouseAimActive) this.gesture = 'rotate';
+    if (this.view === 'walk' && this.gesture === 'pending' && moved > 6 && !this.mouseAimActive && !this.fpActive) this.gesture = 'rotate';
     if ((this.gesture === 'pending' && moved > 6) || (this.gesture === 'place' && p && p.type !== 'mouse' && moved > 14)) this.gesture = 'pan';
     if (this.gesture === 'pan') {
       const gp = this.r.groundPoint(e.clientX, e.clientY);
@@ -1691,13 +1711,27 @@ export class Engine {
   private aimAng = 0;
   quickMenu = false;
   private aimHintShown = false;
+  private get finePointer(): boolean { return typeof matchMedia !== 'undefined' && !matchMedia('(pointer: coarse)').matches; }
+  /** Ego-Perspektive am PC: Maus wird eingefangen und steuert die Blickrichtung wie in jedem normalen Spiel */
+  get fpActive(): boolean { return this.settings.fp && this.view === 'walk' && this.finePointer; }
+  fpLocked = false;
+  /** Laufen-Modus am PC (Ego oder Maus-Richtung): Bau-Leiste ist per Tab erreichbar */
+  get pcWalk(): boolean { return this.fpActive || this.mouseAimActive; }
   get mouseAimActive(): boolean {
-    return this.settings.mouseAim && this.view === 'walk' && typeof matchMedia !== 'undefined' && !matchMedia('(pointer: coarse)').matches;
+    return this.settings.mouseAim && !this.settings.fp && this.view === 'walk' && this.finePointer;
   }
   toggleQuickMenu() {
-    if (!this.mouseAimActive) return;
+    if (!this.pcWalk) return;
     this.quickMenu = !this.quickMenu;
+    if (this.quickMenu && document.pointerLockElement) document.exitPointerLock();
     this.emit();
+  }
+  // Bei eingefangener Maus zielen alle Klicks auf die Bildmitte (Fadenkreuz)
+  private fpFix(e: PointerEvent): PointerEvent {
+    if (!this.fpLocked || !this.canvas) return e;
+    const rc = this.canvas.getBoundingClientRect();
+    const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+    return new Proxy(e, { get: (t, k) => (k === 'clientX' ? cx : k === 'clientY' ? cy : (() => { const v = (t as never)[k as never] as unknown; return typeof v === 'function' ? (v as () => unknown).bind(t) : v; })()) });
   }
   private konami = 0;
   private static KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
@@ -1755,7 +1789,8 @@ export class Engine {
     if (!down) return;
     if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.undo(); return; }
     if ((k === 'h' || k === 'f1' || k === '?') && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); this.showHelp = !this.showHelp; this.emit(); return; }
-    if (k === 'tab' && this.mouseAimActive) { e.preventDefault(); this.toggleQuickMenu(); return; }
+    if (k === 'f3') { e.preventDefault(); this.settings.fp = !this.settings.fp; this.setSettings({ fp: this.settings.fp }); if (!this.settings.fp && document.pointerLockElement) document.exitPointerLock(); this.toast(this.settings.fp ? '👁 Ego-Perspektive' : '🧍 Dritte Person'); return; }
+    if (k === 'tab' && this.pcWalk) { e.preventDefault(); this.toggleQuickMenu(); return; }
     if (k === 'p' && !(e.ctrlKey || e.metaKey) && !this.paused) { this.togglePause(); return; }
     if (k === 'v' && !(e.ctrlKey || e.metaKey)) { this.toggleView(); return; }
     if (k === 'r') this.rotateTool();

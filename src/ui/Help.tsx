@@ -22,6 +22,8 @@ const KEYS: [string, string][] = [
   ['Shift + Ziehen', 'Mehrere auswählen'],
   ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
   ['P', 'Pause (allein)'],
+  ['Klick ins Spiel', 'Fängt die Maus ein: Blick mit der Maus (Ego-Perspektive), Fadenkreuz in der Mitte; Esc gibt sie frei'],
+  ['F3', 'Ego-Perspektive / Dritte Person wechseln'],
   ['Maus (Laufen)', 'Die Figur schaut und läuft zum Mauszeiger – W vor, S zurück, A/D seitwärts'],
   ['Tab', 'Bau-Menü öffnen/schließen (im Laufen-Modus am PC)'],
   ['F2', 'Fotomodus: alle Anzeigen ausblenden'],

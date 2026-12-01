@@ -137,6 +137,11 @@ const PAIRS: [string, string][] = [
   ['Maus (Laufen)', 'Mouse (walking)'], ['Die Figur schaut und läuft zum Mauszeiger – W vor, S zurück, A/D seitwärts', 'The character looks and walks toward the cursor – W forward, S back, A/D sideways'],
   ['Tab', 'Tab'], ['Bau-Menü öffnen/schließen (im Laufen-Modus am PC)', 'Open/close the build menu (walk mode on PC)'],
   ['🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.', '🖱 The character walks toward the cursor (W forward, S back, A/D sideways). Tab opens the build menu.'],
+  ['Ego-Perspektive (PC)', 'First person (PC)'], ['Klick ins Spiel fängt die Maus ein; F3 wechselt', 'Click into the game to capture the mouse; F3 switches'],
+  ['Klick ins Spiel', 'Click into the game'], ['Fängt die Maus ein: Blick mit der Maus (Ego-Perspektive), Fadenkreuz in der Mitte; Esc gibt sie frei', 'Captures the mouse: look with the mouse (first person), crosshair in the middle; Esc releases it'], ['Ego-Perspektive / Dritte Person wechseln', 'Switch first person / third person'],
+  ['Klicke ins Spiel, um die Maus zu steuern', 'Click into the game to control with the mouse'], ['Esc gibt die Maus frei · Tab Bau-Menü · F3 Dritte Person', 'Esc releases the mouse · Tab build menu · F3 third person'],
+  ['👁 Ego-Perspektive', '👁 First person'], ['🧍 Dritte Person', '🧍 Third person'],
+  ['👁 Klicke ins Spiel, dann steuerst du mit der Maus. W/A/S/D laufen, Tab = Bau-Menü, Esc gibt die Maus frei, F3 = Dritte Person.', '👁 Click into the game to control with the mouse. W/A/S/D walk, Tab = build menu, Esc releases the mouse, F3 = third person.'],
   // Nebenprodukte
   ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
   ['Geschält → Smoothie (schnelles Geld)', 'Peeled → Smoothie (quick cash)'], ['Geschnitten → Chips (schnelles Geld)', 'Sliced → Chips (quick cash)'],

@@ -514,3 +514,7 @@ html.compact .minimap { bottom: 64px; }
 @keyframes bannerIn { 0% { opacity: 0; transform: translateX(-50%) scale(.6); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 16% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-18px); } }
 .app.photo > :not(canvas):not(.banner) { display: none !important; }
 .title-fact { display: block; margin-top: 10px; opacity: .8; font-style: italic; }
+/* Ego-Perspektive: Fadenkreuz und Hinweis zum Einfangen der Maus */
+.crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.55), 0 0 0 9px rgba(255,255,255,.18); pointer-events: none; z-index: 40; }
+.fp-hint { position: fixed; left: 50%; top: 56%; transform: translateX(-50%); z-index: 40; pointer-events: none; padding: 12px 20px; border-radius: 14px; background: rgba(20,24,32,.78); color: #fff; font: 800 20px Inter, Arial, sans-serif; text-align: center; box-shadow: 0 6px 30px rgba(0,0,0,.45); }
+.fp-hint small { display: block; margin-top: 4px; font: 600 13px Inter, Arial, sans-serif; opacity: .8; }

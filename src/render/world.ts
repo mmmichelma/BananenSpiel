@@ -75,7 +75,7 @@ export class GameRenderer {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
   camera: THREE.PerspectiveCamera;
-  cam = { tx: PILE_CX, tz: PILE_CY + 22, dist: 82, yaw: 0, pitch: 0.82, follow: false, ty: 0 };
+  cam = { tx: PILE_CX, tz: PILE_CY + 22, dist: 82, yaw: 0, pitch: 0.82, follow: false, ty: 0, fp: false, look: 0 };
   // Spielfigur (Laufen-Modus)
   player = new Character();
   playerVisible = false;
@@ -609,6 +609,8 @@ export class GameRenderer {
 
   private updateCamera() {
     const c = this.cam;
+    if (!c.fp && this.camera.near < 0.2) { this.camera.near = 0.4; this.camera.updateProjectionMatrix(); }
+    if (c.fp && this.camera.near > 0.2) { this.camera.near = 0.08; this.camera.updateProjectionMatrix(); }
     // nie so weit raus, dass die Halle im Leeren schwebt; Blickpunkt bleibt in der Halle
     if (!c.follow) {
       c.dist = Math.min(c.dist, MAX_BUILD_DIST);
@@ -617,7 +619,12 @@ export class GameRenderer {
     }
     const h = Math.sin(c.pitch) * c.dist;
     const r = Math.cos(c.pitch) * c.dist;
-    if (c.follow) {
+    if (c.fp) {
+      // Ego-Perspektive: Kamera auf Augenhöhe der Figur, Blick nach yaw und look (positiv = nach oben)
+      const eye = c.ty + 0.98, cl = Math.cos(c.look);
+      this.camera.position.set(c.tx, eye, c.tz);
+      this.camera.lookAt(c.tx - Math.sin(c.yaw) * cl, eye + Math.sin(c.look), c.tz - Math.cos(c.yaw) * cl);
+    } else if (c.follow) {
       // Dritte-Person-Kamera hinter der Spielfigur
       const ty = c.ty + 0.95;
       let cy = ty + h;
@@ -632,7 +639,7 @@ export class GameRenderer {
       this.camera.lookAt(c.tx, 0, c.tz);
     }
     // Sichtbarer Bereich (grob) für das Ausblenden entfernter Objekte
-    const reach = c.follow ? 95 : c.dist * (1.25 + (1.5 - c.pitch) * 0.9) + 6;
+    const reach = c.follow || c.fp ? 95 : c.dist * (1.25 + (1.5 - c.pitch) * 0.9) + 6;
     this.viewRect = { x0: c.tx - reach, y0: c.tz - reach, x1: c.tx + reach, y1: c.tz + reach };
     // Schatten folgen der Kamera
     const s = Math.min(90, Math.max(22, c.dist * 0.95));
