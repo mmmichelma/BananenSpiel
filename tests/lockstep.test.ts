@@ -75,13 +75,13 @@ describe('Geld-Code und Rückgängig', () => {
     const { applyCmd, validCmd } = await import('../src/sim/commands');
     const { Sim } = await import('../src/sim/sim');
     const sim = Sim.newGame();
-    expect(applyCmd(sim, 'me', { k: 'money', amount: 5000 })).toBe(false); // nur im Kreativmodus
-    sim.stats.creative = true;
+    expect(sim.stats.creative).toBeFalsy();
     expect(validCmd({ k: 'money', amount: 5000 })).toBe(true);
     expect(validCmd({ k: 'money', amount: -5 })).toBe(false);
     expect(validCmd({ k: 'money', amount: 1e13 })).toBe(false);
     applyCmd(sim, 'me', { k: 'money', amount: 5000 });
     expect(sim.money).toBe(5000);
+    expect(sim.stats.creative).toBe(true); // Abkürzung macht den Spielstand zum Kreativ-Spielstand
     applyCmd(sim, 'me', { k: 'belts', cells: [[107, 120, 0], [108, 120, 0], [109, 120, 0]], tier: 0 });
     applyCmd(sim, 'ben', { k: 'belts', cells: [[107, 123, 0]], tier: 0 });
     expect(sim.money).toBe(5000 - 8);

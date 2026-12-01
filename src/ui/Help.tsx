@@ -22,9 +22,9 @@ const KEYS: [string, string][] = [
   ['Shift + Ziehen', 'Mehrere auswählen'],
   ['Esc', 'Werkzeug abbrechen / Auswahl aufheben'],
   ['P', 'Pause (allein)'],
-  ['F8', 'Kreativmodus: Greifarm + Band zur Base bauen'],
-  ['F9', 'Kreativmodus: Mega-Fabrik rund um den Berg'],
-  ['F10', 'Kreativmodus: Bananen-Kraftwerk mit Reaktoren'],
+  ['F8', 'Fertig bauen: Greifarm + Band zur Base'],
+  ['F9', 'Fertig bauen: Mega-Fabrik rund um den Berg'],
+  ['F10', 'Fertig bauen: Bananen-Kraftwerk mit Reaktoren'],
   ['🤖 oben', 'Roboter-Zentrale: Helfer-Drohnen und Manager-Roboter'],
   ['H oder ?', 'Diese Hilfe'],
 ];

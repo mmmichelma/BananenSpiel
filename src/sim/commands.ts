@@ -87,8 +87,8 @@ export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
 function countBelts(sim: Sim) { let n = 0; for (const e of sim.ents.values()) if (e.kind === 'belt') n++; return n; }
 
 function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
-  // Abkürzungen gibt es nur im Kreativmodus
-  if ((c.k === 'money' || c.k === 'demo' || c.k === 'mega' || c.k === 'endgame') && !sim.stats.creative) return false;
+  // Abkürzungen (fertige Anlagen, Geld-Codes) machen den Spielstand zum Kreativ-Spielstand (keine Steam-Erfolge)
+  if (c.k === 'money' || c.k === 'demo' || c.k === 'mega' || c.k === 'endgame') sim.stats.creative = true;
   switch (c.k) {
     case 'place': return !!sim.place(c.type, c.x, c.y, c.dir);
     case 'belts': return sim.placeBeltPath(c.cells.map(([x, y, dir]) => ({ x, y, dir })), c.tier) > 0;

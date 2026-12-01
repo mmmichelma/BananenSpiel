@@ -886,10 +886,8 @@ export class Engine {
 
   get creative() { return !!this.sim.stats.creative; }
   private needCreative(): boolean {
-    if (this.creative) return true;
-    this.toast('Das gibt es nur im Kreativmodus (Hauptmenü → Neues Spiel → Kreativmodus).', 'bad');
-    sfx.error();
-    return false;
+    if (!this.creative) this.toast('Abkürzung benutzt – dieser Spielstand zählt jetzt als Kreativ (ohne Steam-Erfolge).');
+    return true;
   }
 
   async newGame(creative = false) {
@@ -1196,7 +1194,6 @@ export class Engine {
     const code = raw.trim().toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/\s+/g, ' ');
     if (!code) return { ok: false, text: 'Bitte einen Code eingeben.' };
     if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
-    if (!this.creative) return { ok: false, text: 'Geld-Codes gibt es nur im Kreativmodus.' };
     let amount = 0;
     const m = code.match(/^(GELD|MONEY|\$)\s*([0-9.,]+)\s*(K|TSD|MIO|M|MRD)?$/);
     if (m) {
