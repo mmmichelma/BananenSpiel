@@ -74,7 +74,7 @@ const B: BuildingDef[] = [
   { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1000000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
   { id: 'tower', name: 'Saugturm', category: 'collector', price: 40000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
   { id: 'crane', name: 'Portalkran', category: 'collector', price: 400000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
-  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 5000000, w: 6, h: 6, speed: 1500, radius: 20, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
+  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 5000000, w: 6, h: 6, speed: 1500, radius: 34, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 100, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 250, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
