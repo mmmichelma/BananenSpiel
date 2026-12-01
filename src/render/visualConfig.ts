@@ -14,9 +14,9 @@ export const VISUAL = {
   ambient: {
     sky: '#ffdcb8',          // helle, warme Seite
     ground: '#4a3f6b',       // kühl-violetter Schattenbereich (damit Schatten nicht tot wirken)
-    intensity: 0.8,
+    intensity: 0.92,         // Fabrikbereich hell und kontrastreich
     fill: '#8aa0ff',         // kühles Gegenlicht (Rim-Kontrast)
-    fillIntensity: 0.6,
+    fillIntensity: 0.7,
     envIntensity: 0.5,       // Spiegelung von Metall, Lack, Glas
   },
   exposure: 1.08,            // Gesamthelligkeit (ACES Filmic Tonemapping)

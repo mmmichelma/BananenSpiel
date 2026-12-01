@@ -130,6 +130,7 @@ const PAIRS: [string, string][] = [
   ['Wusstest du? Bananen sind ganz leicht radioaktiv – wegen ihres Kaliums. Harmlos!', 'Did you know? Bananas are very slightly radioactive because of their potassium. Harmless!'],
   ['Wusstest du? Bananen wachsen krumm, weil sie dem Licht entgegen nach oben wachsen.', 'Did you know? Bananas grow curved because they grow upward toward the light.'],
   ['Tipp: Ohne Solarmodul läuft keine Maschine. Strom zuerst!', 'Tip: no machine runs without a solar module. Power first!'], ['Tipp: Die Fabrik-Analyse (📊) zeigt dir, wo es stockt.', 'Tip: the factory analysis (📊) shows you where it jams.'], ['Tipp: Mit Strg+C und Strg+V kopierst du ganze Produktionslinien.', 'Tip: Ctrl+C and Ctrl+V copy whole production lines.'],
+  ['Einlässe', 'Inlets'], ['Haupt: Bodentunnel (grün) · Neben: Trichter (blau)', 'Main: floor tunnel (green) · Side: hopper (blue)'],
   // Nebenprodukte
   ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
   ['Geschält → Smoothie (schnelles Geld)', 'Peeled → Smoothie (quick cash)'], ['Geschnitten → Chips (schnelles Geld)', 'Sliced → Chips (quick cash)'],

@@ -29,6 +29,7 @@ export interface Model {
   lod: THREE.Mesh;
   lamp: THREE.Mesh;
   emitters: THREE.Object3D[];
+  height: number;      // Höhe des Aufbaus (für Dachaufbauten)
   update: (c: ModelCtx) => void;
 }
 
@@ -60,6 +61,7 @@ function mats() {
     white: paintM('#f2f2f2', 0.6),
     black: std('#1a1c20', 0.8),
     rubber: std('#22252a', 0.9),
+    blueMark: std('#2fb4ff', 0.4, 0.1, { emissive: '#0a6aa0', emissiveIntensity: 0.6 }),
     copper: std('#c87533', 0.3, 0.85),
     gold: std('#ffcf40', 0.22, 0.95),
     brick: std('#9b4a32', 0.9),
@@ -149,13 +151,29 @@ const PLATE_BOLTS = new Map<string, THREE.BufferGeometry>();
 function basePlate(p: THREE.Object3D, w: number, h: number, mat?: THREE.Material) {
   if (PLATE_TARGET) p = PLATE_TARGET;
   const m = mats();
-  box(p, w - 0.04, 0.1, h - 0.04, m.darker, 0, 0.05, 0);
-  box(p, w - 0.2, 0.06, h - 0.2, mat || m.tread, 0, 0.12, 0);
-  const t = 0.07;
-  box(p, w - 0.06, 0.035, t, m.hazard, 0, 0.12, h / 2 - 0.03 - t / 2);
-  box(p, w - 0.06, 0.035, t, m.hazard, 0, 0.12, -h / 2 + 0.03 + t / 2);
-  box(p, t, 0.035, h - 0.2, m.hazard, w / 2 - 0.03 - t / 2, 0.12, 0);
-  box(p, t, 0.035, h - 0.2, m.hazard, -w / 2 + 0.03 + t / 2, 0.12, 0);
+  // Eigener Industrie-Sockel: Fundament, Riffelblech, Sicherheitsrahmen, Gitterstreifen, Stützfüße und Kabelkanal.
+  // Rundum bleibt ein schmaler Spalt, damit Nachbargebäude klar getrennt wirken.
+  const G = 0.14;
+  box(p, w - G, 0.1, h - G, m.darker, 0, 0.05, 0);
+  box(p, w - G - 0.16, 0.06, h - G - 0.16, mat || m.tread, 0, 0.12, 0);
+  const t = 0.07, e = G / 2;
+  box(p, w - e * 2 - 0.02, 0.035, t, m.hazard, 0, 0.12, h / 2 - e - t / 2);
+  box(p, w - e * 2 - 0.02, 0.035, t, m.hazard, 0, 0.12, -h / 2 + e + t / 2);
+  box(p, t, 0.035, h - e * 2 - 0.16, m.hazard, w / 2 - e - t / 2, 0.12, 0);
+  box(p, t, 0.035, h - e * 2 - 0.16, m.hazard, -w / 2 + e + t / 2, 0.12, 0);
+  // Gitterstreifen (Entwässerung) längs der Seiten, Stützfüße in den Ecken
+  for (const sz of [-1, 1]) {
+    box(p, Math.max(0.2, w - 0.9), 0.02, 0.1, m.dark, 0, 0.158, sz * (h / 2 - 0.3));
+    for (let i = 0; i < Math.max(2, Math.floor(w * 2) - 1); i++) box(p, 0.03, 0.025, 0.1, m.steel, -w / 2 + 0.55 + i * ((w - 1.1) / Math.max(1, Math.floor(w * 2) - 2)), 0.165, sz * (h / 2 - 0.3));
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    box(p, 0.14, 0.22, 0.14, m.dark, sx * (w / 2 - 0.12), 0.11, sz * (h / 2 - 0.12));
+    box(p, 0.08, 0.06, 0.08, m.yellow, sx * (w / 2 - 0.12), 0.25, sz * (h / 2 - 0.12));
+  }
+  // Kabelkanal mit Anschlusskasten an einer Seite
+  const duct = cyl(p, 0.035, 0.035, Math.max(0.3, w - 0.8), m.dark, 0, 0.19, -h / 2 + 0.2, 8);
+  duct.rotation.z = Math.PI / 2;
+  box(p, 0.16, 0.12, 0.1, m.panelBlue, w / 2 - 0.3, 0.21, -h / 2 + 0.2);
   const k = `${w},${h}`;
   let bolts = PLATE_BOLTS.get(k);
   if (!bolts) {
@@ -184,15 +202,32 @@ function ports(p: THREE.Object3D, w: number, h: number, input: boolean, output: 
     r.rotation.x = Math.PI / 2;
   }
   if (input) {
+    // Zwei verschiedene Eingänge: der Haupt-Einlass liegt in einer Linie mit dem Ausgang
+    // (breiter Bodentunnel, gelb-schwarzer Einzugsrahmen, Gummilamellen). Jeder weitere Einlass
+    // ist ein erhöhter Trichter mit schräger Rampe, blauer Markierung und eigener Status-LED.
+    const mainRow = Math.floor(h / 2);
     for (let ly = 0; ly < h; ly++) {
       const z = ly + 0.5 - h / 2;
-      // Eingabe-Trichter mit grüner Kante
       const g = group(p, -w / 2 + 0.13, 0.16, z);
-      box(g, 0.26, 0.3, 0.66, m.steel, 0, 0.15, 0);
-      box(g, 0.06, 0.2, 0.5, m.darker, -0.11, 0.1, 0);
-      box(g, 0.28, 0.05, 0.7, m.green, 0, 0.32, 0);
-      const r = cyl(g, 0.045, 0.045, 0.54, m.steel, -0.1, 0.03, 0, 10);
-      r.rotation.x = Math.PI / 2;
+      if (ly === mainRow) {
+        box(g, 0.28, 0.06, 0.74, m.steel, 0, 0.03, 0);                       // Schwelle
+        box(g, 0.28, 0.34, 0.07, m.hazard, 0, 0.2, -0.33);                   // Rahmen links
+        box(g, 0.28, 0.34, 0.07, m.hazard, 0, 0.2, 0.33);                    // Rahmen rechts
+        box(g, 0.3, 0.08, 0.74, m.hazard, 0, 0.4, 0);                        // Sturz
+        box(g, 0.06, 0.22, 0.58, m.darker, -0.1, 0.18, 0);                   // dunkler Tunnel
+        for (let i = 0; i < 6; i++) box(g, 0.02, 0.2, 0.07, m.rubber, -0.14, 0.2, -0.25 + i * 0.1); // Gummilamellen
+        box(g, 0.32, 0.03, 0.6, m.green, 0, 0.455, 0);                       // grüne Hauptmarkierung
+        const led = sphere(g, 0.03, LAMP_MATS.working, -0.03, 0.47, 0.3); led.castShadow = false;
+      } else {
+        // Trichter: erhöht, leicht seitlich versetzt, mit Zuführrampe
+        const hop = cyl(g, 0.24, 0.1, 0.3, m.steel, 0.02, 0.44, 0, 16);
+        hop.castShadow = true;
+        add(g, new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 6, 20).rotateX(Math.PI / 2), m.blueMark), 0.02, 0.6, 0);
+        cyl(g, 0.045, 0.045, 0.22, m.steel, 0.02, 0.22, 0, 8);               // Stütze
+        const ramp = box(g, 0.34, 0.04, 0.4, m.steel, -0.2, 0.4, 0); ramp.rotation.z = 0.5; // schräge Rampe
+        box(g, 0.3, 0.1, 0.03, m.panelBlue, -0.2, 0.46, 0.2); box(g, 0.3, 0.1, 0.03, m.panelBlue, -0.2, 0.46, -0.2);
+        const led = sphere(g, 0.03, LAMP_MATS.idle, 0.14, 0.52, 0.18); led.castShadow = false;
+      }
     }
   }
 }
@@ -222,7 +257,7 @@ function finish(type: string, detail: THREE.Group, lamp: THREE.Mesh, height: num
   lod.visible = false;
   lod.castShadow = true;
   g.add(lod);
-  return { group: g, detail, lod, lamp, emitters, update };
+  return { group: g, detail, lod, lamp, emitters, height, update };
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -1710,13 +1745,59 @@ const BUILDERS: Record<string, (type: string) => Model> = {
 // Größerer, höherer Aufbau (Breite, Höhe) für Sammler, Maschinen, Verkauf und Lager –
 // Bodenplatte und Anschlüsse bleiben exakt auf ihren Feldern, damit die Bänder passen
 const GROW: Record<string, [number, number]> = {};
-for (const t of ['grab1', 'grab2', 'vacuum', 'robot', 'digger', 'mega']) GROW[t] = [1.3, 1.6];
-for (const t of ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack', 'mixer', 'fryer']) GROW[t] = [1.3, 1.65];
-GROW.premium = [1.25, 1.6];
+for (const t of ['grab1', 'grab2', 'vacuum', 'robot', 'digger', 'mega']) GROW[t] = [1.12, 1.6];
+// Verarbeitung: Gehäuse bleiben innerhalb des Sockels (Spalt zum Nachbarn), dafür je Stufe eine andere Höhe und Silhouette
+GROW.peeler = [1.0, 1.25]; GROW.cutter = [1.0, 1.45]; GROW.oven = [1.0, 1.7]; GROW.caramel = [1.0, 1.85]; GROW.choco = [1.0, 1.95];
+GROW.glaze = [1.0, 1.75]; GROW.refine = [1.0, 2.05]; GROW.pack = [1.0, 1.6]; GROW.mixer = [1.0, 1.5]; GROW.fryer = [1.0, 1.4];
+GROW.premium = [1.0, 2.25];
 // Kraftwerk und Raumhafen: ganzer Aufbau maßstäblich auf die große Grundfläche (15×15 bzw. 11×11)
 GROW.reactor = [15 / 9, 15 / 9];
 GROW.port = [11 / 6, 11 / 6];
-for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'storage', 'silo']) GROW[t] = [1.2, 1.5];
+for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'storage', 'silo']) GROW[t] = [1.05, 1.5];
+
+// Dachaufbauten: jede Verarbeitungsstufe bekommt ihre eigene Silhouette (Glasdach, Sägedach, Schornstein, Tanks, Antenne …)
+function decorate(type: string, wrap: THREE.Group, T: number) {
+  const m = mats();
+  const d = new THREE.Group();
+  const tank = (x: number, z: number, r: number, h: number, mat: THREE.Material) => {
+    cyl(d, r, r, h, mat, x, T + h / 2, z, 20);
+    add(d, new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat), x, T + h, z);
+    add(d, new THREE.Mesh(new THREE.TorusGeometry(r + 0.01, 0.025, 6, 24).rotateX(Math.PI / 2), m.yellow), x, T + h * 0.55, z);
+  };
+  const mast = (x: number, z: number, h: number) => {
+    cyl(d, 0.035, 0.045, h, m.steel, x, T + h / 2, z, 8);
+    add(d, new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3), std('#e0e4ea', 0.4, 0.3, { side: THREE.DoubleSide })), x, T + h * 0.75, z).rotation.x = 2.3;
+    sphere(d, 0.045, LAMP_MATS.blocked, x, T + h + 0.04, z).castShadow = false;
+  };
+  const pipe = (a: THREE.Vector3, b: THREE.Vector3) => rod(d, a, b, 0.045, m.steel);
+  switch (type) {
+    case 'peeler':   // flache Halle mit Glasdach
+      box(d, 1.3, 0.05, 1.1, m.glass, 0, T + 0.12, 0);
+      for (const x of [-0.65, 0, 0.65]) box(d, 0.04, 0.16, 1.14, m.yellow, x, T + 0.08, 0);
+      box(d, 1.34, 0.16, 0.04, m.yellow, 0, T + 0.08, 0.56); box(d, 1.34, 0.16, 0.04, m.yellow, 0, T + 0.08, -0.56);
+      cyl(d, 0.1, 0.1, 0.2, m.steel, 0.7, T + 0.1, 0.5, 10);
+      break;
+    case 'cutter':   // Sägedach
+      for (let i = 0; i < 3; i++) { const r = box(d, 0.5, 0.04, 1.2, m.glass, -0.55 + i * 0.55, T + 0.2, 0); r.rotation.z = 0.7; box(d, 0.04, 0.3, 1.2, m.steel, -0.35 + i * 0.55, T + 0.15, 0); }
+      break;
+    case 'oven': {   // Schornstein mit Warnband
+      cyl(d, 0.17, 0.2, 1.0, m.steel, 0.5, T + 0.5, -0.45, 16);
+      cyl(d, 0.18, 0.18, 0.18, m.red, 0.5, T + 0.92, -0.45, 16);
+      box(d, 0.9, 0.18, 0.6, m.darker, -0.3, T + 0.09, 0.3);
+      break; }
+    case 'caramel': tank(-0.4, 0.35, 0.3, 0.7, m.copper); tank(0.35, -0.3, 0.24, 0.55, m.copper); pipe(new THREE.Vector3(-0.4, T + 0.5, 0.35), new THREE.Vector3(0.35, T + 0.4, -0.3)); break;
+    case 'choco':   tank(-0.4, 0.35, 0.3, 0.75, m.chocolate); tank(0.35, -0.3, 0.24, 0.6, m.chocolate); pipe(new THREE.Vector3(-0.4, T + 0.55, 0.35), new THREE.Vector3(0.35, T + 0.45, -0.3)); break;
+    case 'glaze':   tank(-0.4, 0.35, 0.3, 0.65, m.pink); tank(0.35, -0.3, 0.24, 0.5, m.pink); pipe(new THREE.Vector3(-0.4, T + 0.45, 0.35), new THREE.Vector3(0.35, T + 0.35, -0.3)); break;
+    case 'refine':   mast(0.55, -0.55, 1.1); box(d, 0.9, 0.2, 0.7, m.panelBlue, -0.2, T + 0.1, 0.25); break;
+    case 'pack':     box(d, 1.1, 0.35, 0.8, m.panel, 0, T + 0.18, 0); for (let i = 0; i < 4; i++) box(d, 0.05, 0.3, 0.82, m.yellow, -0.45 + i * 0.3, T + 0.2, 0); break;
+    case 'premium':  add(d, new THREE.Mesh(new THREE.SphereGeometry(0.55, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), m.gold), 0, T, 0); mast(0.7, 0.7, 1.0); mast(-0.7, -0.7, 0.8); break;
+    case 'mixer':    cyl(d, 0.42, 0.34, 0.75, m.glass, 0, T + 0.38, 0, 20); add(d, new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), m.pink), 0, T + 0.75, 0); break;
+    case 'fryer':    box(d, 0.5, 0.9, 0.5, m.steel, 0.4, T + 0.45, -0.4); box(d, 0.7, 0.1, 0.7, m.darker, 0.4, T + 0.92, -0.4); box(d, 0.9, 0.12, 0.6, m.yellow, -0.3, T + 0.06, 0.3); break;
+    default: return;
+  }
+  wrap.add(d);
+  flatten(d);
+}
 
 export function createModel(type: string): Model {
   const grow = GROW[type];
@@ -1734,6 +1815,7 @@ export function createModel(type: string): Model {
   wrap.add(plate, d);
   m.group.add(wrap);
   m.detail = wrap;
+  decorate(type, wrap, m.height * sy - 0.15 * (sy - 1));
   m.lod.scale.y = sy;
   m.lod.position.y *= sy;
   return m;

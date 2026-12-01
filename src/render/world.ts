@@ -16,6 +16,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Yard } from './yard';
 import { VISUAL as V } from './visualConfig';
 import { Environment } from './environment';
@@ -250,6 +251,7 @@ export class GameRenderer {
     this.scene.add(this.scatter);
     this.bunches = this.buildBunches();
     this.scene.add(this.bunches);
+    this.buildLinks();
   }
 
   private drones = new DroneView();
@@ -350,6 +352,7 @@ export class GameRenderer {
     this.lampLight.intensity = (1 - day) * 0.62;
     this.bulbMat.emissiveIntensity = 0.2 + (1 - day) * 3;
     this.yard?.setNight(1 - day);
+    if (this.poolMat) this.poolMat.opacity = Math.max(0, 0.9 - day * 1.2) * 0.34; // Arbeitslicht unter den Maschinen: bei Dämmerung und Nacht
     this.scene.environmentIntensity = 0.12 + (V.ambient.envIntensity - 0.12) * day;
     this.renderer.toneMappingExposure = V.exposure * (0.84 + 0.16 * day);
     const bg = (this.scene.background as THREE.Color);
@@ -384,6 +387,56 @@ export class GameRenderer {
     mesh.receiveShadow = true;
     return mesh;
   }
+  // ---------------------------------------------------------------- Übergabestücke und Arbeitslicht
+  // Steht der Ausgang einer Maschine direkt an einem anderen Gebäude, liegt dazwischen immer eine sichtbare
+  // Übergaberutsche (kurzes Förderstück mit gelb-schwarzem Rahmen und Fließrichtungs-Pfeil).
+  private linkBase!: THREE.InstancedMesh;
+  private linkRail!: THREE.InstancedMesh;
+  private linkChev!: THREE.InstancedMesh;
+  private poolMesh!: THREE.InstancedMesh;
+  private poolMat!: THREE.MeshBasicMaterial;
+  private linkVersion = -1;
+  private buildLinks() {
+    const base = new THREE.InstancedMesh(new THREE.BoxGeometry(0.96, 0.08, 0.76), new THREE.MeshStandardMaterial({ color: '#3a3f47', roughness: 0.5, metalness: 0.6 }), 300);
+    const rails = mergeGeometries([new THREE.BoxGeometry(0.96, 0.09, 0.06).translate(0, 0.045, 0.4), new THREE.BoxGeometry(0.96, 0.09, 0.06).translate(0, 0.045, -0.4)])!;
+    const rail = new THREE.InstancedMesh(rails, new THREE.MeshStandardMaterial({ color: '#f2c230', roughness: 0.45, metalness: 0.15 }), 300);
+    const chev = new THREE.InstancedMesh(new THREE.ConeGeometry(0.17, 0.34, 3).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2).scale(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: '#ffa31a' }), 300);
+    for (const m of [base, rail, chev]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; this.scene.add(m); }
+    base.castShadow = true;
+    this.linkBase = base; this.linkRail = rail; this.linkChev = chev;
+    const tex = canvasTexture(128, 128, (ctx) => { const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); }, false);
+    this.poolMat = new THREE.MeshBasicMaterial({ color: '#ffe2a8', alphaMap: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.poolMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), this.poolMat, 800);
+    this.poolMesh.count = 0; this.poolMesh.frustumCulled = false; this.poolMesh.renderOrder = 6;
+    this.scene.add(this.poolMesh);
+  }
+  private updateLinks() {
+    if (this.linkVersion === this.sim.structVersion) return;
+    this.linkVersion = this.sim.structVersion;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    let n = 0, pn = 0;
+    for (const e of this.sim.ents.values()) {
+      if (e.kind !== 'building') continue;
+      const def = BUILDINGS[e.type];
+      if (def.category !== 'power' && pn < 800) {
+        const r = Math.max(def.w, def.h) * 0.75 + 0.9;
+        m4.compose(v.set(e.x + e.w / 2, 0.035, e.y + e.h / 2), q.identity(), s.set(r, 1, r)); this.poolMesh.setMatrixAt(pn++, m4);
+      }
+      if ((def.category !== 'machine' && def.category !== 'collector' && def.category !== 'storage') || !hasOutput(e.type)) continue;
+      const [ox, oy] = outputCell(e);
+      const t = this.sim.entAt(ox, oy);
+      if (!t || t.kind !== 'building' || !hasInput(t.type) || n >= 300) continue;
+      q.setFromAxisAngle(up, -e.dir * Math.PI / 2);
+      m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.2, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
+      this.linkBase.setMatrixAt(n, m4); this.linkRail.setMatrixAt(n, m4);
+      m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.27, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
+      this.linkChev.setMatrixAt(n, m4);
+      n++;
+    }
+    for (const m of [this.linkBase, this.linkRail, this.linkChev]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    this.poolMesh.count = pn; this.poolMesh.instanceMatrix.needsUpdate = true;
+  }
+
   private bunches!: THREE.InstancedMesh;
   private bunchPos: { x: number; z: number; m: THREE.Matrix4 }[] = [];
   /** Abstehende Bananenstauden am Fuß des Bergs */
@@ -674,12 +727,14 @@ export class GameRenderer {
   }
 
   private addPorts(b: { type: string; x: number; y: number; dir: number }) {
-    const inMat = new THREE.MeshBasicMaterial({ color: '#46ff7a' });
-    const outMat = new THREE.MeshBasicMaterial({ color: '#ffa31a' });
+    const inMat = new THREE.MeshBasicMaterial({ color: '#46ff7a' });          // Haupt-Einlass: große grüne Pfeilspitze
+    const sideMat = new THREE.MeshBasicMaterial({ color: '#38c8ff' });        // Neben-Einlass (Trichter): kleiner blauer Rhombus
+    const outMat = new THREE.MeshBasicMaterial({ color: '#ffa31a' });         // Ausgang: orange
     const cone = new THREE.ConeGeometry(0.22, 0.45, 4).rotateZ(-Math.PI / 2);
-    const place = (x: number, y: number, dir: number, mat: THREE.Material) => {
-      const m = new THREE.Mesh(cone, mat);
-      m.position.set(x + 0.5, 0.55, y + 0.5);
+    const diamond = new THREE.OctahedronGeometry(0.17).scale(1, 0.7, 1);
+    const place = (x: number, y: number, dir: number, mat: THREE.Material, side = false) => {
+      const m = new THREE.Mesh(side ? diamond : cone, mat);
+      m.position.set(x + 0.5, side ? 0.7 : 0.55, y + 0.5);
       m.rotation.y = -dir * Math.PI / 2;
       this.portGroup.add(m);
     };
@@ -693,7 +748,7 @@ export class GameRenderer {
     else if (t === 'filter') { place(b.x + DX[b.dir], b.y + DY[b.dir], b.dir, outMat); for (const d of [(b.dir + 1) % 4, (b.dir + 3) % 4]) place(b.x + DX[d], b.y + DY[d], d, outMat); }
     else if (hasOutput(t)) { const [ox, oy] = outputCell(b); place(ox, oy, b.dir, outMat); }
     if (t === 'merger') { for (const d of [b.dir, (b.dir + 1) % 4, (b.dir + 3) % 4]) place(b.x - DX[d], b.y - DY[d], d, inMat); }
-    else if (hasInput(t)) for (const [ix, iy] of inputCells(b)) place(ix, iy, b.dir, inMat);
+    else if (hasInput(t)) { const cells = inputCells(b); const mainRow = Math.floor(cells.length / 2); cells.forEach(([ix, iy], i) => place(ix, iy, b.dir, i === mainRow ? inMat : sideMat, i !== mainRow)); }
   }
 
   private updatePreview() {
@@ -778,6 +833,7 @@ export class GameRenderer {
     this.time += dt;
     this.updateCamera();
     this.syncBuildings();
+    this.updateLinks();
     this.pile.sync();
     this.pile.update(dt, this.camera.position);
     this.updateBeacon();
