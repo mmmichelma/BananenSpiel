@@ -100,6 +100,13 @@ const STEPS: Step[] = [
     target: edgeNearBase,
   },
   {
+    title: 'Strom: Solarmodul',
+    text: () => 'Ohne Strom läuft keine Maschine! Spar 15 $ und bau unter „Strom“ ein Solarmodul (+2 kW) direkt neben den Greifarm – dann legt er los.',
+    done: (e) => e.sim.power.supply > 0 || e.sim.buildingList().some((b) => (BUILDINGS[b.type].kw ?? 0) > 0),
+    progress: (e) => Math.min(1, e.sim.money / 15),
+    target: edgeNearBase,
+  },
+  {
     title: 'Förderband zur Base',
     text: () => 'Der Greifarm legt Bananen am orangen Ausgang ab. Wähl „Förderbänder“ und zieh ein Band vom Ausgang bis an die Bananen-Base – dort wird automatisch verkauft.',
     done: (e) => e.sim.stats.factorySold > 0,

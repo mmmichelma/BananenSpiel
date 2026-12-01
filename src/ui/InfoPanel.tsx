@@ -5,7 +5,7 @@ import { formatMoney, fmtInt, fmtNum, fmtPct } from './format';
 import { IconUp, IconRotate, IconMove, IconPower, IconTrash, IconCopy, IconClose } from './Icons';
 import { sfx } from './sound';
 
-const STATUS_TEXT = { working: 'Arbeitet', idle: 'Keine Bananen', blocked: 'Ausgang blockiert', off: 'Deaktiviert' };
+const STATUS_TEXT = { working: 'Arbeitet', idle: 'Keine Bananen', blocked: 'Ausgang blockiert', off: 'Deaktiviert', nopower: 'Kein Strom – Solarmodul bauen!' };
 
 function stageSummary(items: Item[]) {
   if (!items.length) return '0';
@@ -81,7 +81,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Bananen im Radius</dt><dd>{fmtInt(sim.bananasInRadius(b))}</dd>
         </>}
         {cat === 'machine' && <>
-          <dt>Verarbeitung</dt><dd>{def.outStage && def.outStage - def.inStage! > 1 ? `${STAGES[def.inStage!].short} … ${STAGES[def.outStage - 1].short}` : STAGES[def.inStage!].short} → {STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
+          <dt>Verarbeitung</dt><dd>{def.outStage && !def.only && def.outStage - def.inStage! > 1 ? `${STAGES[def.inStage!].short} … ${STAGES[def.outStage - 1].short}` : STAGES[def.inStage!].short} → {STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
           <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
         </>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Strombedarf</dt><dd>{fmtNum(powerDemand(def, b.level), 0)} kW{sim.power.factor < 1 ? ` · Versorgung ${fmtPct(sim.power.factor, 0)}` : ''}</dd></>}

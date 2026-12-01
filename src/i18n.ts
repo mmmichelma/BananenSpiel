@@ -112,6 +112,11 @@ const PAIRS: [string, string][] = [
   ['Ziehe die Schale nach unten – oder drück C.', 'Pull the peel down – or press C.'], ['Lauf näher an den Bananenberg', 'Walk closer to the banana mountain'], ['Banane nehmen', 'Take banana'],
   ['Zum Berg laufen', 'Walk to the mountain'], ['Lauf zur Bananen-Base, um zu verkaufen', 'Walk to the Banana Base to sell'], ['Zur Base laufen', 'Walk to base'], ['Max', 'Max'],
   ['Schälbereich öffnen', 'Open peeling area'], ['Verkaufen', 'Sell'], ['Greifen', 'Grab'], ['Springen', 'Jump'],
+  ['Kein Strom – Solarmodul bauen!', 'No power – build a solar module!'], ['Solarmodul', 'Solar module'], ['Ohne Strom läuft keine Maschine! Liefert 2 kW.', 'No machine runs without power! Supplies 2 kW.'], ['Liefert 30 kW Strom, ganz ohne Brennstoff.', 'Supplies 30 kW of power, no fuel needed.'], ['Verbrennt Bananenschalen: 400 kW Strom.', 'Burns banana peels: 400 kW of power.'],
+  ['Strom: Solarmodul', 'Power: solar module'], ['Ohne Strom läuft keine Maschine! Spar 15 $ und bau unter „Strom“ ein Solarmodul (+2 kW) direkt neben den Greifarm – dann legt er los.', 'No machine runs without power! Save $15 and build a solar module (+2 kW) under “Power” right next to the grabber – then it gets going.'],
+  // Nebenprodukte
+  ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
+  ['Geschält → Smoothie (schnelles Geld)', 'Peeled → Smoothie (quick cash)'], ['Geschnitten → Chips (schnelles Geld)', 'Sliced → Chips (quick cash)'],
   // Karten & Szenarien
   ['Karte', 'Map'], ['Szenario', 'Scenario'], ['Frei spielen', 'Free play'], ['Kein Zeitlimit – spiele in deinem Tempo.', 'No time limit – play at your own pace.'], ['Neues Spiel: Karte & Szenario', 'New game: map & scenario'], ['Start', 'Start'], ['Kreativ', 'Creative'],
   ['Bananenberg', 'Banana mountain'], ['Ein großer Kegel in der Mitte – der Klassiker.', 'One big cone in the middle – the classic.'], ['Zwillingshügel', 'Twin hills'], ['Zwei Hügel nebeneinander: mehr Platz für lange Linien.', 'Two hills side by side: more room for long lines.'],

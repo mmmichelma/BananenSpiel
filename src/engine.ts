@@ -46,6 +46,8 @@ export const DEFAULT_SETTINGS: Settings = {
 export type View = 'walk' | 'build';
 export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
 
+// Neues Spiel: Strom ist Pflicht (ohne Solarmodul läuft keine Maschine)
+function startSim(map = 'berg', scn = ''): Sim { const s = Sim.newGame(map, scn); s.stats.reqPower = true; return s; }
 const SETTINGS_KEY = 'banana-mountain-settings';
 
 export type Mode = 'offline' | 'host' | 'guest';
@@ -139,7 +141,7 @@ export class Engine {
   private cleanup: (() => void)[] = [];
 
   constructor() {
-    this.sim = Sim.newGame();
+    this.sim = startSim();
     try {
       const s = JSON.parse(ls.get(SETTINGS_KEY) || 'null');
       if (s) {
@@ -172,7 +174,7 @@ export class Engine {
     await this.leaveWorld();
     this.mode = 'offline';
     this.pid = LOCAL;
-    let sim = Sim.newGame();
+    let sim = startSim();
     try {
       const data = await loadGame();
       if (data) {
@@ -199,7 +201,7 @@ export class Engine {
     } else {
       // Erste Anmeldung: Offline-Spielstand übernehmen, falls vorhanden
       const local = await loadGame().catch(() => null);
-      sim = local ? Sim.deserialize(local) : Sim.newGame();
+      sim = local ? Sim.deserialize(local) : startSim();
       this.toast(local ? 'Dein Offline-Spielstand wurde in dein Konto übernommen.' : 'Deine eigene Fabrik wurde angelegt!', 'good');
     }
     if (sim.manuals[LOCAL] && !sim.manuals[me.id]) { sim.manuals[me.id] = sim.manuals[LOCAL]; delete sim.manuals[LOCAL]; }
@@ -907,7 +909,7 @@ export class Engine {
   async newGame(creative = false) {
     if (this.mode === 'guest') { this.toast('Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     if (this.mode === 'offline') await deleteGame();
-    const sim = Sim.newGame(this.optMap, this.optScn);
+    const sim = startSim(this.optMap, this.optScn);
     this.scnSeen = 0;
     sim.stats.creative = creative;
     this.replaceWorld(sim);

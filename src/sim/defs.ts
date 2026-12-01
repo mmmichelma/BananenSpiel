@@ -40,7 +40,11 @@ export const STAGES: StageDef[] = [
   { name: 'Veredelte Banane', short: 'Veredelt', value: 200, color: '#ffcf40' },
   { name: 'Verpackte Banane', short: 'Verpackt', value: 350, color: '#c49a6c' },
   { name: 'Premium-Bananenprodukt', short: 'Premium', value: 500, color: '#8e5cf0' },
+  // Nebenprodukte (Stufe 10 und 11): eigene Wege zum schnellen Geld, zählen nicht als „höchste Stufe“
+  { name: 'Bananenchips', short: 'Chips', value: 18, color: '#ffe38a' },
+  { name: 'Bananen-Smoothie', short: 'Smoothie', value: 9, color: '#f6a5c0' },
 ];
+export const SIDE_STAGE = 10; // ab hier Nebenprodukte
 
 export type Category = 'collector' | 'machine' | 'sell' | 'storage' | 'logistic' | 'power';
 
@@ -59,6 +63,7 @@ export interface BuildingDef {
   big?: boolean;       // Großanlage (Endgame)
   rate?: number;       // Verkauf & Lager: Bananen pro Sekunde
   capacity?: number;   // Lager
+  only?: boolean;      // Maschine nimmt nur genau den Eingangszustand an (Nebenprodukte)
   kw?: number;         // Kraftwerke: erzeugter Strom in kW
   upgradable?: boolean;
   hidden?: boolean;     // nicht in der Bauleiste (z. B. die Bananen-Base)
@@ -79,6 +84,8 @@ const B: BuildingDef[] = [
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 100, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 250, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
+  { id: 'mixer', name: 'Smoothie-Mixer', category: 'machine', price: 400, w: 2, h: 2, speed: 3, inStage: 1, outStage: 11, only: true, upgradable: true, desc: 'Geschält → Smoothie (schnelles Geld)' },
+  { id: 'fryer', name: 'Chips-Fritteuse', category: 'machine', price: 900, w: 2, h: 2, speed: 3, inStage: 2, outStage: 10, only: true, upgradable: true, desc: 'Geschnitten → Chips (schnelles Geld)' },
   { id: 'oven', name: 'Backofen', category: 'machine', price: 500, w: 2, h: 2, speed: 2, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
   { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 2, h: 2, speed: 2, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
   { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 2, h: 2, speed: 2, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
@@ -97,8 +104,9 @@ const B: BuildingDef[] = [
   { id: 'sell3', name: 'Exportzentrum', category: 'sell', price: 250000, w: 3, h: 3, rate: 250, desc: 'Verkauft 250 Bananen/s.' },
   { id: 'sell4', name: 'Globales Vertriebszentrum', category: 'sell', price: 2000000, w: 4, h: 4, rate: 1000, desc: 'Verkauft 1.000 Bananen/s.' },
   // ---------------------------------------------------------------- Strom
-  { id: 'solar', name: 'Solarfeld', category: 'power', price: 4000, w: 3, h: 3, kw: 12, desc: 'Liefert 12 kW Strom, ganz ohne Brennstoff.' },
-  { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 90000, w: 5, h: 5, kw: 150, big: true, desc: 'Verbrennt Bananenschalen: 150 kW Strom.' },
+  { id: 'solarmini', name: 'Solarmodul', category: 'power', price: 15, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
+  { id: 'solar', name: 'Solarfeld', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Liefert 30 kW Strom, ganz ohne Brennstoff.' },
+  { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   // ---------------------------------------------------------------- Lager
   { id: 'buffer', name: 'Puffer', category: 'storage', price: 100, w: 1, h: 1, capacity: 50, rate: 20, desc: 'Kleiner Zwischenspeicher (50).' },

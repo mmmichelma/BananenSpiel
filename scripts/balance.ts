@@ -10,11 +10,11 @@
 import { Sim, outputCell, Building } from '../src/sim/sim';
 import {
   BUILDINGS, BELT_TIERS, STAGES, MANUAL_UPGRADES, ManualUpgradeId, TOTAL, PHASES, DT, SIM_HZ,
-  machineSpeed, beltThroughput, upgradeCost, PILE_CX, PEEL_DISTANCE, MAP_H, MAP_W,
+  machineSpeed, beltThroughput, upgradeCost, PILE_CX, PEEL_DISTANCE, MAP_H, MAP_W, RESEARCH,
 } from '../src/sim/defs';
 
 const HOURS = Number(process.argv[2] || 6);
-const sim = Sim.newGame();
+const sim = Sim.newGame(); sim.stats.reqPower = true;
 const base = sim.buildingList().find((b) => b.type === 'base')!;
 const MACHINES = ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack', 'premium'];
 const COLLECTORS = ['grab1', 'grab2', 'vacuum'];
@@ -222,6 +222,22 @@ function factoryBuy(): boolean {
       }, what: 'sell' });
     }
   }
+  // Forschung und Strom wie ein Spieler: wenn es sich lohnt
+  {
+    const inc = sim.rates().income;
+    for (const r of RESEARCH) {
+      const c = sim.researchNextCost(r.id);
+      if (c !== null) opts.push({ gain: inc * r.per, cost: c, go: () => { const ok = sim.buyResearch(r.id); if (ok) note(`Forschung: ${r.name} Stufe ${sim.researchLevel(r.id)}`); return ok; }, what: 'res' });
+    }
+    if (sim.power.factor < 1) {
+      for (const pt of ['solar', 'burner']) {
+        const kw = BUILDINGS[pt].kw!;
+        const f2 = Math.min(1, (sim.power.supply + kw) / sim.power.demand);
+        const spot = freeSpot(pt);
+        if (spot) opts.push({ gain: inc * (f2 - sim.power.factor), cost: BUILDINGS[pt].price, go: () => { const ok = !!sim.place(pt, spot[0], spot[1], 1); if (ok) note(`Strom: ${BUILDINGS[pt].name} (+${kw} kW)`); return ok; }, what: 'power' });
+      }
+    }
+  }
   // Neue Linie mit dem besten bezahlbaren Sammler
   for (const ct of COLLECTORS) {
     const cost = BUILDINGS[ct].price + 4 + BUILDINGS.sell1.price;
@@ -235,6 +251,24 @@ function factoryBuy(): boolean {
   const best = reach[0];
   if (sim.money < best.cost) return false;
   return best.go();
+}
+
+function ensurePower(): boolean {
+  if (sim.power.factor >= 0.999) return false;
+  // billigster Strom pro kW, der gerade bezahlbar ist
+  const opts = ['solarmini', 'solar', 'burner'].filter((t) => sim.money >= BUILDINGS[t].price).sort((a, b) => BUILDINGS[a].price / BUILDINGS[a].kw! - BUILDINGS[b].price / BUILDINGS[b].kw!);
+  // Sobald viel fehlt, lieber große Kraftwerke (spart Platz)
+  const need = sim.power.demand - sim.power.supply;
+  const pick = (need > 250 && sim.money >= BUILDINGS.burner.price) ? 'burner' : (need > 25 && sim.money >= BUILDINGS.solar.price) ? 'solar' : opts[0];
+  if (!pick) return false;
+  const spot = freeSpot(pick);
+  if (!spot || !sim.place(pick, spot[0], spot[1], 1)) return false;
+  note(`Strom: ${BUILDINGS[pick].name} (+${BUILDINGS[pick].kw} kW)`);
+  return true;
+}
+function freeSpot(type: string): [number, number] | null {
+  for (let y = 6; y < MAP_H - 12; y += 5) for (let x = 6; x < 40; x += 5) if (sim.canPlace(type, x, y, 1)) return [x, y];
+  return null;
 }
 
 // ---------------------------------------------------------------- Ablauf
@@ -252,8 +286,8 @@ for (let i = 0; i < END && !sim.finished; i++) {
     const factoryIncome = chains.reduce((a, c) => a + chainRate(c) * chainValue(c), 0);
     if (manualOn && factoryIncome > 15) { manualOn = false; note('Bot hört mit der Handarbeit auf (Fabrik bringt mehr).'); }
     for (let k = 0; k < 5; k++) {
-      let did = false;
-      if (manualOn && chains.length === 0 && sim.money < 254 && sim.money < 60) did = buyManual();
+      let did = ensurePower();
+      if (!did && manualOn && chains.length === 0 && sim.money < 254 && sim.money < 60) did = buyManual();
       if (!did) did = factoryBuy();
       if (!did && manualOn && chains.length > 0) did = buyManual();
       if (!did) break;

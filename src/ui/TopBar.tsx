@@ -27,7 +27,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
           <i style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="chip" title="Einnahmen pro Sekunde"><IconChart /><span>{formatMoney(r.income)}/s</span></div>
-        {(sim.power.demand > 0 || sim.power.supply > 30) && (
+        {(sim.power.demand > 0 || sim.power.supply > (sim.stats.reqPower ? 0 : 30)) && (
           <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title="Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer">
             <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}</span>
           </div>

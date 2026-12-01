@@ -545,3 +545,55 @@ describe('Karten und Szenarien', () => {
   });
 });
 
+describe('Nebenprodukte', () => {
+  it('Smoothie-Mixer macht aus geschälten Bananen Smoothies, zählt nicht als höchste Stufe und hält die Bilanz', () => {
+    const sim = Sim.newGame();
+    sim.money = 100000;
+    sim.marketOn = false;
+    const x = eastEdge(sim), y = PILE_CY - 1;
+    expect(sim.place('grab1', x, y, 0)).toBeTruthy();
+    for (let i = 2; i <= 4; i++) sim.placeBelt(x + i, y + 1, 0, 0);
+    expect(sim.place('peeler', x + 5, y, 0)).toBeTruthy();
+    for (let i = 7; i <= 8; i++) sim.placeBelt(x + i, y + 1, 0, 0);
+    expect(sim.place('mixer', x + 9, y, 0)).toBeTruthy();
+    for (let i = 11; i <= 13; i++) sim.placeBelt(x + i, y + 1, 0, 0);
+    expect(sim.place('sell1', x + 14, y, 0)).toBeTruthy();
+    for (let i = 0; i < SIM_HZ * 120; i++) sim.step();
+    expect(sim.stats.factorySold).toBeGreaterThan(5);
+    expect(sim.stats.bestStage ?? 0).toBeLessThan(3);
+    expect(sim.audit().total).toBe(TOTAL);
+    const back = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+    expect(back.audit().total).toBe(TOTAL);
+  });
+});
+
+describe('Strom ist Pflicht', () => {
+  it('ohne Solarmodul steht alles still, mit Solarmodul läuft die Linie', () => {
+    const run = (solar: boolean) => {
+      const sim = Sim.newGame();
+      sim.stats.reqPower = true;
+      sim.money = 100000;
+      const x = eastEdge(sim), y = PILE_CY - 1;
+      sim.place('grab1', x, y, 0);
+      for (let i = 2; i <= 4; i++) sim.placeBelt(x + i, y + 1, 0, 0);
+      sim.place('peeler', x + 5, y, 0);
+      for (let i = 7; i <= 9; i++) sim.placeBelt(x + i, y + 1, 0, 0);
+      sim.place('sell1', x + 10, y, 0);
+      if (solar) { sim.place('solarmini', x + 1, y + 3, 0); sim.place('solarmini', x + 2, y + 3, 0); }
+      for (let i = 0; i < SIM_HZ * 60; i++) sim.step();
+      return sim;
+    };
+    const dark = run(false), lit = run(true);
+    expect(dark.stats.factorySold).toBe(0);
+    expect(dark.buildingList().find((b) => b.type === 'grab1')!.status).toBe('nopower');
+    expect(lit.stats.factorySold).toBeGreaterThan(3);
+    expect(lit.audit().total).toBe(TOTAL);
+    const back = Sim.deserialize(JSON.parse(JSON.stringify(lit.serialize())));
+    expect(back.power.factor).toBe(lit.power.factor);
+    // Sofort-Bauten bringen eigenen Strom mit
+    const m = Sim.newGame(); m.stats.reqPower = true;
+    expect('error' in m.buildMegaFactory()).toBe(false);
+    expect(m.power.factor).toBe(1);
+  });
+});
+

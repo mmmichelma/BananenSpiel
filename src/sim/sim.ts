@@ -10,7 +10,7 @@ import {
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 
 export interface Item {
@@ -21,7 +21,7 @@ export interface Item {
   o?: number; // seitlicher Versatz beim Einfädeln (nur Darstellung)
 }
 
-export type Status = 'working' | 'idle' | 'blocked' | 'off';
+export type Status = 'working' | 'idle' | 'blocked' | 'off' | 'nopower';
 
 export interface Belt {
   kind: 'belt';
@@ -111,6 +111,7 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
   map?: string;        // Kartenform (Standard: Bananenberg)
   scn?: { id: string; state: number }; // Szenario: 0 läuft, 1 geschafft, 2 gescheitert
@@ -449,14 +450,15 @@ export class Sim {
   }
   recalcPower() {
     if (this.netDirty) this.rebuild();
-    let demand = 0, supply = GRID_KW + (this.stats.freeKw ?? 0);
+    const hard = !!this.stats.reqPower;
+    let demand = 0, supply = (hard ? 0 : GRID_KW) + (this.stats.freeKw ?? 0);
     for (const b of this.buildings) {
       const def = BUILDINGS[b.type];
       if (!b.enabled) continue;
       if (def.kw) supply += def.kw * (def.category === 'power' ? 1 : 1);
       else demand += powerDemand(def, b.level);
     }
-    this.power = { demand, supply, factor: demand <= supply || demand === 0 ? 1 : Math.max(MIN_POWER, supply / demand) };
+    this.power = { demand, supply, factor: demand <= supply || demand === 0 ? 1 : Math.max(hard ? 0 : MIN_POWER, supply / demand) };
   }
   /** Gratis-Strom, damit Sofort-Bauten nicht im Stromausfall enden */
   private grantPower() {
@@ -670,7 +672,7 @@ export class Sim {
     this.inFactory--;
     this.stats.factorySold++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
-    if (it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
+    if (it.s < SIDE_STAGE && it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
     this.registerSale(stageValue(it) * (this.marketOn ? marketMult(this.tick) : 1)); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
   }
 
@@ -1307,7 +1309,8 @@ export class Sim {
         return true;
       }
       case 'machine': {
-        if (moveDir !== b.dir || it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
+        if (moveDir !== b.dir) return false;
+        if (def.only ? it.s !== def.inStage : it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
         if (b.inBuf.length >= bufferCap(this.speedOf(def, b.level))) return false;
         b.inBuf.push(it);
         return true;
@@ -1446,6 +1449,7 @@ export class Sim {
     switch (def.category) {
       case 'collector': {
         if (!b.enabled) { b.status = 'off'; break; }
+        if (this.power.factor <= 0) { b.status = 'nopower'; break; }
         const speed = this.speedOf(def, b.level);
         const cap = bufferCap(speed);
         if (!b.radTiles) this.computeRadius(b);
@@ -1473,6 +1477,7 @@ export class Sim {
         break;
       }
       case 'machine': {
+        if (b.enabled && this.power.factor <= 0) { b.status = 'nopower'; break; }
         const speed = this.speedOf(def, b.level);
         const cap = bufferCap(speed);
         active = b.enabled && b.inBuf.length > 0 && b.outBuf.length < cap;
@@ -1483,7 +1488,7 @@ export class Sim {
           while (b.progress >= 1 && b.inBuf.length && b.outBuf.length < cap) {
             const it = b.inBuf.shift()!;
             // Werke überspringen mehrere Schritte – der Qualitätsbonus gilt für jeden übersprungenen Schritt
-            const jump = out - it.s;
+            const jump = def.only ? 1 : out - it.s;
             it.s = out;
             it.q *= ipow(q, jump);
             b.outBuf.push(it);

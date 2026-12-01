@@ -82,6 +82,7 @@ export const LAMP_MATS: Record<Status, THREE.MeshStandardMaterial> = {
   idle: std('#ffd21f', 0.3, 0, { emissive: '#ffcc00', emissiveIntensity: 1.4 }),
   blocked: std('#ff3b30', 0.3, 0, { emissive: '#ff2a1a', emissiveIntensity: 1.8 }),
   off: std('#8a8f96', 0.6, 0, { emissive: '#000000' }),
+  nopower: std('#ff8c1a', 0.3, 0, { emissive: '#ff6a00', emissiveIntensity: 1.2 }),
 };
 
 // ---------------------------------------------------------------- Bausteine
@@ -1546,6 +1547,19 @@ function buildReactor(type: string): Model {
 
 // ---------------------------------------------------------------- Bananen-Raumhafen (6×6)
 // ---------------------------------------------------------------- Strom: Solarfeld (3×3) und Schalen-Kraftwerk (5×5)
+function buildSolarMini(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 1, 1, m.darker);
+  const panelMat = std('#1d3b73', 0.25, 0.6, { emissive: '#0a1a3a', emissiveIntensity: 0.25 });
+  const g = group(d, 0, 0.3, 0);
+  const p = box(g, 0.8, 0.04, 0.7, panelMat, 0, 0.18, 0); p.rotation.x = -0.5;
+  box(g, 0.05, 0.28, 0.05, m.steel, 0, 0.05, 0.12);
+  const lamp = lampAt(d, 0.38, 0.25, -0.38);
+  flatten(d, [lamp]);
+  return finish(type, d, lamp, 0.6, (c) => { panelMat.emissiveIntensity = c.status === 'working' ? 0.3 + Math.sin(c.t * 1.5) * 0.1 : 0.05; });
+}
+
 function buildSolar(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
@@ -1647,12 +1661,12 @@ function buildPort(type: string): Model {
 const BUILDERS: Record<string, (type: string) => Model> = {
   grab1: buildGrab1, grab2: buildGrab2, vacuum: buildVacuum, robot: buildRobot, digger: buildDigger, mega: buildMega,
   peeler: buildPeeler, cutter: buildCutter, oven: buildOven, caramel: buildCaramel, choco: buildChoco,
-  glaze: buildGlaze, refine: buildRefine, pack: buildPack, premium: buildPremium,
+  mixer: buildGlaze, fryer: buildOven, glaze: buildGlaze, refine: buildRefine, pack: buildPack, premium: buildPremium,
   base: buildBase, sell1: buildSell1, sell2: buildSell2, sell3: buildSell3, sell4: buildSell4,
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
-  solar: buildSolar, burner: buildBurner,
+  solarmini: buildSolarMini, solar: buildSolar, burner: buildBurner,
   tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),
   works2: (t) => buildWorks(t, mats().pink, mats().chocolate, 'SÜSSWARENWERK'),
@@ -1663,7 +1677,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
 // Bodenplatte und Anschlüsse bleiben exakt auf ihren Feldern, damit die Bänder passen
 const GROW: Record<string, [number, number]> = {};
 for (const t of ['grab1', 'grab2', 'vacuum', 'robot', 'digger', 'mega']) GROW[t] = [1.3, 1.6];
-for (const t of ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack']) GROW[t] = [1.3, 1.65];
+for (const t of ['peeler', 'cutter', 'oven', 'caramel', 'choco', 'glaze', 'refine', 'pack', 'mixer', 'fryer']) GROW[t] = [1.3, 1.65];
 GROW.premium = [1.25, 1.6];
 // Kraftwerk und Raumhafen: ganzer Aufbau maßstäblich auf die große Grundfläche (15×15 bzw. 11×11)
 GROW.reactor = [15 / 9, 15 / 9];
