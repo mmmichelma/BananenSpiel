@@ -12,7 +12,7 @@ Du beginnst mit leeren Händen vor einem gewaltigen Bananenberg. Nimm eine Banan
 - Greifarme, Sauger, Roboter, Portalkräne und gigantische Schaufelradbagger holen Bananen aus dem Berg
 - Förderbänder mit Kurven, Teilern, Verbindern, Filtern, Kreuzungen und Tunneln
 - 10 Veredelungsstufen: schälen, schneiden, backen, karamellisieren, schokolieren, glasieren, veredeln, verpacken – bis zum Premium-Produkt
-- Helfer-Drohnen und ein Manager-Roboter, der deine Fabrik selbst aufrüstet
+- Helfer-Drohnen, ein Manager-Roboter, der deine Fabrik selbst aufrüstet, und ein Forschungsbaum mit dauerhaften Verbesserungen
 
 **Bau das Bananen-Kraftwerk**
 Am Ende füllen Fusionsreaktoren mit dampfenden Kühltürmen, Raumhäfen mit startenden Raketen und Schaufelradbagger die ganze Halle.
@@ -51,7 +51,7 @@ You start empty-handed in front of a giant banana mountain. Take a banana, pull 
 - Grabber arms, vacuums, robots, gantry cranes and gigantic bucket-wheel excavators dig into the mountain
 - Conveyor belts with curves, splitters, mergers, filters, crossings and tunnels
 - 10 processing stages: peel, slice, bake, caramelise, coat in chocolate, glaze, refine, pack – up to the premium product
-- Helper drones and a manager robot that upgrades your factory on its own
+- Helper drones, a manager robot that upgrades your factory on its own, and a research tree with permanent upgrades
 
 **Build the banana power plant**
 In the endgame, fusion reactors with steaming cooling towers, spaceports launching rockets and bucket-wheel excavators fill the entire hall.

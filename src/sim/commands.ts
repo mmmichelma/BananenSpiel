@@ -23,6 +23,7 @@ export type Cmd =
   | { k: 'drone' }
   | { k: 'droneUp'; up: 'speed' | 'cap' }
   | { k: 'manager'; on?: boolean }
+  | { k: 'research'; id: string }
   | { k: 'mega' }
   | { k: 'endgame' }
   | { k: 'money'; amount: number }
@@ -57,6 +58,7 @@ export function validCmd(c: unknown): c is Cmd {
     }
     case 'salvage': case 'demo': case 'undo': case 'mega': case 'drone': case 'endgame': return true;
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
+    case 'research': return typeof o.id === 'string' && o.id.length < 20;
     case 'manager': return o.on === undefined || typeof o.on === 'boolean';
     case 'money': return typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount >= 1 && o.amount <= 1e12;
     case 'sellHand': return int(o.station, 1, 1e9) && (o.peeledOnly === undefined || typeof o.peeledOnly === 'boolean');
@@ -104,6 +106,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'demo': return !!sim.buildDemoLine();
     case 'drone': return sim.buyDrone();
     case 'droneUp': return sim.upgradeDrones(c.up);
+    case 'research': return sim.buyResearch(c.id);
     case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);
     case 'mega': return 'cost' in sim.buildMegaFactory();
     case 'endgame': return 'cost' in sim.buildEndgame();

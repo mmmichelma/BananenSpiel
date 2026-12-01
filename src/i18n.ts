@@ -112,6 +112,8 @@ const PAIRS: [string, string][] = [
   ['Ziehe die Schale nach unten – oder drück C.', 'Pull the peel down – or press C.'], ['Lauf näher an den Bananenberg', 'Walk closer to the banana mountain'], ['Banane nehmen', 'Take banana'],
   ['Zum Berg laufen', 'Walk to the mountain'], ['Lauf zur Bananen-Base, um zu verkaufen', 'Walk to the Banana Base to sell'], ['Zur Base laufen', 'Walk to base'], ['Max', 'Max'],
   ['Schälbereich öffnen', 'Open peeling area'], ['Verkaufen', 'Sell'], ['Greifen', 'Grab'], ['Springen', 'Jump'],
+  // Forschung
+  ['Forschung', 'Research'], ['Erforschen', 'Research'], ['Sammel-Technik', 'Collection tech'], ['Alle Sammler arbeiten schneller.', 'All collectors work faster.'], ['Verarbeitungs-Technik', 'Processing tech'], ['Alle Produktionsmaschinen arbeiten schneller.', 'All production machines work faster.'], ['Marktforschung', 'Market research'], ['Alle Bananen bringen mehr Geld.', 'Every banana earns more money.'], ['Jetzt', 'Now'], ['Nächste Stufe', 'Next level'], ['Forschung abgeschlossen!', 'Research complete!'], ['Forschung gilt für die ganze Fabrik und bleibt im Spielstand.', 'Research applies to the whole factory and stays in the save.'],
   // Roboter
   ['Roboter-Zentrale', 'Robot center'], ['Helfer-Drohnen', 'Helper drones'], ['Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane).', 'Fly to the mountain on their own, peel in flight and sell at the base ($3 per banana).'],
   ['Tempo', 'Speed'], ['Korb', 'Basket'], ['Manager-Roboter', 'Manager robot'],
@@ -243,6 +245,7 @@ const DICT = new Map<string, string>(PAIRS);
 
 // Texte mit Zahlen/Namen: Muster -> Übersetzung
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Stufe (\d+)\/(\d+)$/, (m) => `Level ${m[1]}/${m[2]}`],
   [/^(.+) hat keine Bananen mehr in Reichweite – versetz ihn näher an den Berg\.$/, (m) => `${tr(m[1])} has no bananas in range – move it closer to the mountain.`],
   [/^🏆 Aufgabe geschafft: (.+) – \+(.+)$/, (m) => `🏆 Goal complete: ${tr(m[1])} – +${m[2]}`],
   [/^Verbinde mit der Fabrik von (.+) …$/, (m) => `Connecting to ${m[1]}'s factory …`],

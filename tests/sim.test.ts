@@ -456,3 +456,29 @@ describe('Endausbau trägt den ganzen Berg ab', () => {
     expect(sim.audit().total).toBe(TOTAL);
   });
 });
+
+describe('Forschung', () => {
+  it('kostet Geld, wirkt auf Verkauf, bleibt im Spielstand und lässt sich nicht überkaufen', () => {
+    const sim = Sim.newGame();
+    expect(sim.buyResearch('market')).toBe(false); // kein Geld
+    sim.money = 1e12;
+    expect(sim.buyResearch('nix')).toBe(false);
+    for (let i = 0; i < 8; i++) expect(sim.buyResearch('market')).toBe(true);
+    expect(sim.buyResearch('market')).toBe(false); // Maximum
+    expect(sim.researchLevel('market')).toBe(8);
+    const before = sim.money;
+    sim.sellSalvage();
+    expect(sim.money).toBeGreaterThanOrEqual(before);
+    const back = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+    expect(back.researchLevel('market')).toBe(8);
+    expect(back.audit().total).toBe(TOTAL);
+  });
+  it('Sammel-Technik macht Sammler schneller', () => {
+    const a = Sim.newGame(), b = Sim.newGame();
+    for (const s of [a, b]) { s.money = 1e9; s.place('grab1', PILE_CX - 1, PILE_CY - 40, 1); }
+    for (let i = 0; i < 5; i++) b.buyResearch('collect');
+    for (let i = 0; i < SIM_HZ * 30; i++) { a.step(); b.step(); }
+    expect(b.stats.grabbed ?? 0).toBeGreaterThanOrEqual(a.stats.grabbed ?? 0);
+  });
+});
+

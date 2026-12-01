@@ -10,7 +10,7 @@ import {
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST,
+  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, RESEARCH, researchCost, researchMult,
 } from './defs';
 
 export interface Item {
@@ -417,6 +417,27 @@ export class Sim {
   drones: Drone[] = [];
   droneUp = { speed: 0, cap: 0 };
   manager = { owned: false, on: false, acc: 0, done: 0 };
+  research: Record<string, number> = {};
+  /** Tempo eines Gebäudes inklusive Forschung */
+  private speedOf(def: BuildingDef, level: number): number {
+    const base = machineSpeed(def, level);
+    const id = def.category === 'collector' ? 'collect' : def.category === 'machine' ? 'process' : '';
+    const lv = id ? this.research[id] | 0 : 0;
+    return lv ? base * researchMult(RESEARCH.find((r) => r.id === id)!, lv) : base;
+  }
+  researchLevel(id: string): number { return this.research[id] | 0; }
+  researchNextCost(id: string): number | null {
+    const d = RESEARCH.find((r) => r.id === id); if (!d) return null;
+    const lv = this.researchLevel(id);
+    return lv >= d.max ? null : researchCost(d, lv);
+  }
+  buyResearch(id: string): boolean {
+    const c = this.researchNextCost(id);
+    if (c === null || this.money < c) return false;
+    this.money -= c;
+    this.research[id] = this.researchLevel(id) + 1;
+    return true;
+  }
 
   buyDrone(): boolean {
     if (this.drones.length >= DRONE_MAX) return false;
@@ -588,6 +609,8 @@ export class Sim {
 
   // ================================================================ Verkauf
   private registerSale(value: number) {
+    const mk = this.research.market | 0;
+    if (mk) value *= researchMult(RESEARCH[2], mk);
     this.money += value;
     this.stats.revenue += value;
     this.stats.sold++;
@@ -1237,7 +1260,7 @@ export class Sim {
       }
       case 'machine': {
         if (moveDir !== b.dir || it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
-        if (b.inBuf.length >= bufferCap(machineSpeed(def, b.level))) return false;
+        if (b.inBuf.length >= bufferCap(this.speedOf(def, b.level))) return false;
         b.inBuf.push(it);
         return true;
       }
@@ -1373,7 +1396,7 @@ export class Sim {
     switch (def.category) {
       case 'collector': {
         if (!b.enabled) { b.status = 'off'; break; }
-        const speed = machineSpeed(def, b.level);
+        const speed = this.speedOf(def, b.level);
         const cap = bufferCap(speed);
         if (!b.radTiles) this.computeRadius(b);
         let empty = false;
@@ -1400,7 +1423,7 @@ export class Sim {
         break;
       }
       case 'machine': {
-        const speed = machineSpeed(def, b.level);
+        const speed = this.speedOf(def, b.level);
         const cap = bufferCap(speed);
         active = b.enabled && b.inBuf.length > 0 && b.outBuf.length < cap;
         if (active) {
@@ -1741,7 +1764,7 @@ export class Sim {
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
       pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 2,
-      drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager },
+      drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager }, rs: { ...this.research },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
   }
@@ -1779,6 +1802,7 @@ export class Sim {
     if (d.undo && typeof d.undo === 'object') sim.undoStack = JSON.parse(JSON.stringify(d.undo));
     if (Array.isArray(d.drones)) sim.drones = d.drones.slice(0, DRONE_MAX).map((x) => ({ x: +x.x, z: +x.z, px: +x.x, pz: +x.z, st: x.st | 0, t: +x.t || 0, load: x.load | 0, tile: x.tile | 0 }));
     if (d.droneUp) sim.droneUp = { speed: Math.min(DRONE_SPEED.length - 1, d.droneUp.speed | 0), cap: Math.min(DRONE_CAP.length - 1, d.droneUp.cap | 0) };
+    if (d.rs) for (const r of RESEARCH) { const lv = Math.min(r.max, Math.max(0, d.rs[r.id] | 0)); if (lv) sim.research[r.id] = lv; }
     if (d.manager) sim.manager = { owned: !!d.manager.owned, on: !!d.manager.on, acc: +d.manager.acc || 0, done: d.manager.done | 0 };
     sim.nextId = d.nextId;
     sim.tick = d.tick;
@@ -1881,6 +1905,7 @@ export interface SaveData {
   drones?: Drone[];
   droneUp?: { speed: number; cap: number };
   manager?: { owned: boolean; on: boolean; acc: number; done: number };
+  rs?: Record<string, number>;
   stats: Stats;
   win?: [number[], number[], number[], number];
 }

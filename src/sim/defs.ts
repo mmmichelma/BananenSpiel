@@ -188,6 +188,15 @@ export const droneCost = (n: number) => Math.round(150 * ipow(1.55, n));        
 export const DRONE_SPEED = [3.5, 5, 7, 10, 14];                                      // Felder pro Sekunde
 export const DRONE_CAP = [2, 4, 7, 12, 20];                                          // Bananen pro Flug
 export const DRONE_UP_COST = { speed: [400, 2500, 15000, 90000], cap: [600, 4000, 25000, 150000] };
+// Forschung: dauerhafte Verbesserungen für die ganze Fabrik (8 Stufen je Technik)
+export interface ResearchDef { id: string; name: string; desc: string; icon: string; per: number; max: number; base: number }
+export const RESEARCH: ResearchDef[] = [
+  { id: 'collect', name: 'Sammel-Technik', desc: 'Alle Sammler arbeiten schneller.', icon: '⛏', per: 0.12, max: 8, base: 25000 },
+  { id: 'process', name: 'Verarbeitungs-Technik', desc: 'Alle Produktionsmaschinen arbeiten schneller.', icon: '⚙', per: 0.12, max: 8, base: 25000 },
+  { id: 'market', name: 'Marktforschung', desc: 'Alle Bananen bringen mehr Geld.', icon: '📈', per: 0.04, max: 8, base: 40000 },
+];
+export function researchCost(def: ResearchDef, level: number): number { return def.base * Math.pow(5, level); }
+export function researchMult(def: ResearchDef, level: number): number { return 1 + def.per * level; }
 export const MANAGER_COST = 5000;   // Manager-Roboter: rüstet die Fabrik automatisch auf
 
 // ---------------------------------------------------------------- Aufgaben & Erfolge
