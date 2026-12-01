@@ -9,7 +9,7 @@ import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells } from './s
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, whoAmI, joinRoom, newCode, setNick } from './net/room';
-import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS } from './sim/defs';
+import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, MAP_W, MAP_H, PILE_CX, PILE_CY } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
@@ -66,7 +66,7 @@ export class Engine {
   settings: Settings = { ...DEFAULT_SETTINGS };
   // ---------------------------------------------------------------- Laufen
   view: View = 'walk';
-  player = { x: 59.5, z: 85, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI / 2, speed: 0, air: false };
+  player = { x: PILE_CX - 4.5, z: PILE_CY + 43, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI / 2, speed: 0, air: false };
   joy = { x: 0, y: 0 };      // Touch-Joystick
   running = false;
   private lastAvatarSend = 0;
@@ -716,7 +716,7 @@ export class Engine {
     resize();
     // Hochformat (Handy): weiter herauszoomen, damit der ganze Berg zu sehen ist
     const rect0 = canvas.getBoundingClientRect();
-    if (rect0.height > rect0.width && this.view === "build") { this.r.cam.dist = 150; this.r.cam.tz = 50; }
+    if (rect0.height > rect0.width && this.view === "build") { this.r.cam.dist = 140; this.r.cam.tz = PILE_CY + 8; }
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
     const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window | Document, ev: string, fn: (e: never) => void, opts?: AddEventListenerOptions) => {
@@ -761,7 +761,7 @@ export class Engine {
     // Hauptmenü: Spiel pausiert, Kamera kreist langsam um die Fabrik
     if (this.paused) {
       this.acc = 0;
-      if (this.r) { const c = this.r.cam; c.follow = false; c.yaw += dt * 0.06; c.tx += (64 - c.tx) * dt; c.tz += (58 - c.tz) * dt; c.dist += (52 - c.dist) * dt; c.pitch += (0.72 - c.pitch) * dt; }
+      if (this.r) { const c = this.r.cam; c.follow = false; c.yaw += dt * 0.06; c.tx += (PILE_CX - c.tx) * dt; c.tz += (PILE_CY + 16 - c.tz) * dt; c.dist += (80 - c.dist) * dt; c.pitch += (0.72 - c.pitch) * dt; }
     } else if (this.hold && this.mode === 'offline') this.acc = 0;
     else this.stepSim(dt);
     if (this.view === 'walk') this.updateWalk(dt);
@@ -968,7 +968,7 @@ export class Engine {
     const R = 0.18;
     for (const [dx, dz] of [[-R, -R], [R, -R], [-R, R], [R, R]]) {
       const tx = Math.floor(x + dx), tz = Math.floor(z + dz);
-      if (tx < 0 || tz < 0 || tx >= 128 || tz >= 112) return true;
+      if (tx < 0 || tz < 0 || tx >= MAP_W || tz >= MAP_H) return true;
       const e = this.sim.entAt(tx, tz);
       if (e && e.kind === 'building' && BUILDINGS[e.type].category !== 'logistic') return true;
       if (this.r!.groundHeight(x + dx, z + dz) - fromY > 0.75) return true; // zu steil
@@ -1206,7 +1206,7 @@ export class Engine {
     sfx.fanfare();
     this.setView('build');
     const c = this.r?.cam;
-    if (c) { c.tx = 64; c.tz = 58; c.dist = 120; c.pitch = 0.95; c.yaw = 0; }
+    if (c) { c.tx = PILE_CX; c.tz = PILE_CY + 16; c.dist = 140; c.pitch = 0.95; c.yaw = 0; }
     this.toast(`Mega-Fabrik gebaut (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Mega-Sammler, Hyper-Ring und zwei Ketten bis zum Premium-Produkt.`, 'good');
   }
 
@@ -1219,7 +1219,7 @@ export class Engine {
     sfx.fanfare();
     this.setView('build');
     const c = this.r?.cam;
-    if (c) { c.tx = 64; c.tz = 60; c.dist = 95; c.pitch = 0.6; c.yaw = 0; }
+    if (c) { c.tx = PILE_CX; c.tz = PILE_CY + 14; c.dist = 140; c.pitch = 0.62; c.yaw = 0; }
     this.toast(`Das Bananen-Kraftwerk steht (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Schaufelradbagger, 2 Fusionsreaktoren, 2 Raumhäfen.`, 'good');
   }
 
@@ -1288,7 +1288,7 @@ export class Engine {
     const p = this.player;
     if (tile < 0) tile = this.sim.nearestPileTile(Math.floor(p.x), Math.floor(p.z), 3);
     if (tile < 0) { this.toast('Geh näher an den Bananenberg, um eine Banane zu nehmen.', 'bad'); return false; }
-    const tx = (tile % 128) + 0.5, tz = Math.floor(tile / 128) + 0.5;
+    const tx = (tile % MAP_W) + 0.5, tz = Math.floor(tile / MAP_W) + 0.5;
     if (Math.hypot(tx - p.x, tz - p.z) > 6) { this.toast('Zu weit weg – lauf näher an den Berg.', 'bad'); return false; }
     this.run({ k: 'take', tile });
     this.r?.player.grab();

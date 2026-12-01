@@ -26,7 +26,7 @@ export interface Quality {
   pileInstances: boolean;
 }
 // weitester Abstand der Bau-Kamera: die ganze Halle passt ins Bild, aber sie schwebt nie im Leeren
-const MAX_BUILD_DIST = 92;
+const MAX_BUILD_DIST = 140;
 
 export const QUALITIES: Quality[] = [
   { name: 'Niedrig', shadows: false, shadowRes: 1024, pixelRatio: 0.85, lod: 45, pileInstances: true },
@@ -100,7 +100,7 @@ export class GameRenderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.25, 600);
     this.scene.background = new THREE.Color('#2b3038');
-    this.scene.fog = new THREE.Fog('#2b3038', 70, 260);
+    this.scene.fog = new THREE.Fog('#2b3038', 110, 400);
 
     // Licht
     // Umgebungsspiegelung: Metall, Lack und Glas glänzen realistisch
@@ -222,10 +222,10 @@ export class GameRenderer {
     const wallMat = (len: number) => {
       const t = wt.clone();
       t.needsUpdate = true;
-      t.repeat.set(len / 8, 1);
+      t.repeat.set(len / 8, 2);
       return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0.2 });
     };
-    const H = 10;
+    const H = 24; // Hallenhöhe: Kühltürme und Startturm passen hinein
     const walls: [number, number, number, number][] = [
       [MAP_W / 2, -0.5, MAP_W + 2, 1], [MAP_W / 2, MAP_H + 0.5, MAP_W + 2, 1],
       [-0.5, MAP_H / 2, 1, MAP_H], [MAP_W + 0.5, MAP_H / 2, 1, MAP_H],
@@ -254,7 +254,7 @@ export class GameRenderer {
       this.scene.add(rail);
     }
     // Schild
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(34, 5.5), new THREE.MeshBasicMaterial({
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(51, 8.25), new THREE.MeshBasicMaterial({
       map: canvasTexture(1024, 160, (ctx) => {
         ctx.fillStyle = '#1b1f27';
         ctx.fillRect(0, 0, 1024, 160);
@@ -265,7 +265,7 @@ export class GameRenderer {
         ctx.fillText('BANANA MOUNTAIN', 512, 86);
       }, false),
     }));
-    sign.position.set(MAP_W / 2, 6.5, 0.05);
+    sign.position.set(MAP_W / 2, 15, 0.05);
     this.scene.add(sign);
     // Hängelampen an den Kranbahnen (leuchten nachts)
     const lampGeo = new THREE.CylinderGeometry(0.45, 0.7, 0.35, 16, 1, true);

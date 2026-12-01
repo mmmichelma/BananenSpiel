@@ -7,7 +7,7 @@
  */
 import {
   TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, DT, DX, DY, STAGES,
-  BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
+  LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
   DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST,
@@ -981,29 +981,42 @@ export class Sim {
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
     if (x1 < x0) return { error: 'Der Bananenberg ist leer.' };
-    const L = x0 - 2, R = x1 + 2, T = Math.max(7, y0 - 2), B = y1;
-    const midY = Math.round((T + B) / 2), midX = Math.round((L + R) / 2);
+    const L = x0 - 2, R = x1 + 2, T = y0 - 2, RB = y1 + 1;
+    const midY = Math.round((T + RB) / 2), midX = Math.round((L + R) / 2);
     const TIER = BELT_TIERS.length - 1;
-    const RB = B + 1, top = RB + 1;
+    if (T - 17 < 1 || RB + 17 > MAP_H - 1 || L - 7 < 1 || R + 7 > MAP_W - 1) return { error: 'Zu wenig Platz rund um den Berg.' };
+    // Ring um den Berg: jede Seite fließt von ihrer Mitte zu den beiden Ecken
     const belts: [number, number, number][] = [];
     for (const ry of [T, RB]) {
       for (let x = L + 1; x < midX; x++) belts.push([x, ry, 2]);
       for (let x = midX; x < R; x++) belts.push([x, ry, 0]);
     }
-    for (let y = T; y < top; y++) belts.push([L, y, 1], [R, y, 1]);
-    const parts: { type: string; x: number; y: number; dir: number; level: number }[] = [];
-    for (const col of [L, R]) {
-      parts.push({ type: 'reactor', x: col - 4, y: top, dir: 1, level: MAX_LEVEL });
-      belts.push([col, top + 9, 1]);
-      parts.push({ type: 'port', x: col - 2, y: top + 10, dir: 1, level: 1 });
+    for (const cx of [L, R]) {
+      for (let y = T + 1; y < midY; y++) belts.push([cx, y, 3]);
+      for (let y = midY; y < RB; y++) belts.push([cx, y, 1]);
     }
-    if (top + 16 > MAP_H) return { error: 'Zu wenig Platz unter dem Berg.' };
-    for (const dy of [-10, 2]) {
+    // Ecken: oben geht es nach oben, unten nach unten – in je einen Fusionsreaktor und dahinter einen Raumhafen
+    const parts: { type: string; x: number; y: number; dir: number; level: number }[] = [];
+    for (const cx of [L, R]) {
+      belts.push([cx, T, 3]);
+      parts.push({ type: 'reactor', x: cx - 4, y: T - 9, dir: 3, level: MAX_LEVEL });
+      belts.push([cx, T - 10, 3]);
+      parts.push({ type: 'port', x: cx - 2, y: T - 16, dir: 3, level: 1 });
+      belts.push([cx, RB, 1]);
+      parts.push({ type: 'reactor', x: cx - 4, y: RB + 1, dir: 1, level: MAX_LEVEL });
+      belts.push([cx, RB + 10, 1]);
+      parts.push({ type: 'port', x: cx - 2, y: RB + 11, dir: 1, level: 1 });
+    }
+    // 14 Schaufelradbagger rund um den Ring
+    for (const dy of [-24, -10, 4, 18]) {
+      if (midY + dy < T + 1 || midY + dy + 6 > RB) continue;
       parts.push({ type: 'wheel', x: L - 6, y: midY + dy, dir: 0, level: 1 });
       parts.push({ type: 'wheel', x: R + 1, y: midY + dy, dir: 2, level: 1 });
     }
-    for (const dx of [-15, 9]) parts.push({ type: 'wheel', x: midX + dx, y: T - 6, dir: 1, level: 1 });
-    for (const dx of [-14, 8]) parts.push({ type: 'wheel', x: midX + dx, y: RB + 1, dir: 3, level: 1 });
+    for (const dx of [-21, -3, 15]) {
+      parts.push({ type: 'wheel', x: midX + dx, y: T - 6, dir: 1, level: 1 });
+      parts.push({ type: 'wheel', x: midX + dx, y: RB + 1, dir: 3, level: 1 });
+    }
     const used = new Set<number>();
     for (const [bx, by] of belts) {
       if (!inBounds(bx, by) || !this.cellFree(bx, by) || used.has(tileIndex(bx, by))) return { error: 'Kein Platz für das Kraftwerk – dort steht schon etwas. Am besten in einem neuen Spiel bauen.' };
@@ -1726,14 +1739,33 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)),
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H,
       drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
   }
 
+  // Spielstand aus einer kleineren Halle: alles in die Mitte der neuen Halle verschieben
+  static migrateMap(d: SaveData): SaveData {
+    const ow = d.mw ?? LEGACY_MAP.w, oh = d.mh ?? LEGACY_MAP.h;
+    if (ow === MAP_W && oh === MAP_H) return d;
+    if (ow > MAP_W || oh > MAP_H) throw new Error('Spielstand aus einer größeren Halle');
+    const ox = Math.floor((MAP_W - ow) / 2), oy = Math.floor((MAP_H - oh) / 2);
+    const pile: number[] = [];
+    for (let k = 0; k < d.pile.length; k += 2) {
+      const i = d.pile[k], x = i % ow, y = Math.floor(i / ow);
+      pile.push((y + oy) * MAP_W + x + ox, d.pile[k + 1]);
+    }
+    return {
+      ...d, mw: MAP_W, mh: MAP_H, pile,
+      ents: d.ents.map((e) => ({ ...e, x: e.x + ox, y: e.y + oy })),
+      drones: d.drones?.map((x) => ({ ...x, x: x.x + ox, z: x.z + oy, px: x.x + ox, pz: x.z + oy, tile: -1, st: x.st === 1 ? 0 : x.st })),
+    };
+  }
+
   static deserialize(d: SaveData): Sim {
     if (!d || d.v !== 1) throw new Error('Unbekanntes Spielstand-Format');
+    d = Sim.migrateMap(d);
     const pile = new Uint32Array(MAP_W * MAP_H);
     for (let k = 0; k < d.pile.length; k += 2) pile[d.pile[k]] = d.pile[k + 1];
     const sim = new Sim(pile);
@@ -1832,6 +1864,7 @@ export interface SaveData {
   manuals?: Record<string, Manual>;
   manual?: Manual;
   undo?: Record<string, number[][]>;
+  mw?: number; mh?: number; // Hallengröße beim Speichern
   drones?: Drone[];
   droneUp?: { speed: number; cap: number };
   manager?: { owned: boolean; on: boolean; acc: number; done: number };

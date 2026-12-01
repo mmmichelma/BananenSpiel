@@ -4,7 +4,7 @@
  * Ein gelber Pfeil in der 3D-Welt zeigt, wohin es geht.
  */
 import type { Engine } from './engine';
-import { BUILDINGS } from './sim/defs';
+import { BUILDINGS, MAP_W } from './sim/defs';
 
 export interface TutView { i: number; n: number; title: string; text: string; progress: number | null }
 
@@ -33,7 +33,7 @@ function pileTarget(e: Engine) {
   const p = e.player;
   const t = e.sim.nearestPileTile(Math.floor(p.x), Math.floor(p.z), 60);
   if (t < 0) return null;
-  return { x: (t % 128) + 0.5, z: Math.floor(t / 128) + 0.5 };
+  return { x: (t % MAP_W) + 0.5, z: Math.floor(t / MAP_W) + 0.5 };
 }
 function baseTarget(e: Engine) {
   const b = e.sim.buildingList().find((x) => x.type === 'base');
@@ -44,7 +44,7 @@ function edgeNearBase(e: Engine) {
   const b = baseTarget(e);
   if (!b) return null;
   const t = e.sim.nearestPileTile(Math.floor(b.x), Math.floor(b.z), 60);
-  return t < 0 ? null : { x: (t % 128) + 0.5, z: Math.floor(t / 128) + 2.5 };
+  return t < 0 ? null : { x: (t % MAP_W) + 0.5, z: Math.floor(t / MAP_W) + 2.5 };
 }
 
 const STEPS: Step[] = [

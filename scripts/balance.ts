@@ -10,7 +10,7 @@
 import { Sim, outputCell, Building } from '../src/sim/sim';
 import {
   BUILDINGS, BELT_TIERS, STAGES, MANUAL_UPGRADES, ManualUpgradeId, TOTAL, PHASES, DT, SIM_HZ,
-  machineSpeed, beltThroughput, upgradeCost, PEEL_DISTANCE, MAP_H, MAP_W,
+  machineSpeed, beltThroughput, upgradeCost, PILE_CX, PEEL_DISTANCE, MAP_H, MAP_W,
 } from '../src/sim/defs';
 
 const HOURS = Number(process.argv[2] || 6);
@@ -70,7 +70,7 @@ function buyManual() {
 
 // ---------------------------------------------------------------- Fabrik-Linien
 const columns: number[] = [];
-for (let x = 22; x <= 104; x += 4) if (x + 3 < base.x - 1 || x > base.x + base.w + 1) columns.push(x);
+for (let x = PILE_CX - 42; x <= PILE_CX + 40; x += 4) if (x + 3 < base.x - 1 || x > base.x + base.w + 1) columns.push(x);
 
 function topFor(x: number, type: string): number {
   for (let y = 10; y < MAP_H - 12; y++) {

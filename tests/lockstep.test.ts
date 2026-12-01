@@ -60,7 +60,7 @@ describe('Rangliste', () => {
     const { Sim } = await import('../src/sim/sim');
     const sim = Sim.newGame();
     sim.money = 1000;
-    applyCmd(sim, 'ben', { k: 'belts', cells: [[75, 92, 0], [76, 92, 0], [77, 92, 0]], tier: 0 });
+    applyCmd(sim, 'ben', { k: 'belts', cells: [[107, 120, 0], [108, 120, 0], [109, 120, 0]], tier: 0 });
     const base = sim.buildingList().find((b) => b.type === 'base')!;
     applyCmd(sim, 'cara', { k: 'take', tile: -1 });
     applyCmd(sim, 'cara', { k: 'sellHand', station: base.id });
@@ -80,16 +80,16 @@ describe('Geld-Code und Rückgängig', () => {
     expect(validCmd({ k: 'money', amount: 1e13 })).toBe(false);
     applyCmd(sim, 'me', { k: 'money', amount: 5000 });
     expect(sim.money).toBe(5000);
-    applyCmd(sim, 'me', { k: 'belts', cells: [[75, 92, 0], [76, 92, 0], [77, 92, 0]], tier: 0 });
-    applyCmd(sim, 'ben', { k: 'belts', cells: [[75, 95, 0]], tier: 0 });
+    applyCmd(sim, 'me', { k: 'belts', cells: [[107, 120, 0], [108, 120, 0], [109, 120, 0]], tier: 0 });
+    applyCmd(sim, 'ben', { k: 'belts', cells: [[107, 123, 0]], tier: 0 });
     expect(sim.money).toBe(5000 - 8);
     // Laden mittendrin: der Rückgängig-Stapel kommt mit
     const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
     for (const s of [sim, copy]) {
       expect(applyCmd(s, 'me', { k: 'undo' })).toBe(true);
       expect(s.money).toBe(5000 - 2);       // nur meine 3 Bänder weg, Bens bleibt
-      expect(s.entAt(76, 92)).toBeUndefined();
-      expect(s.entAt(75, 95)).toBeDefined();
+      expect(s.entAt(108, 120)).toBeUndefined();
+      expect(s.entAt(107, 123)).toBeDefined();
       expect(applyCmd(s, 'me', { k: 'undo' })).toBe(false);
     }
   });

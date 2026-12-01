@@ -6,10 +6,12 @@
 export const TOTAL = 1_000_000;
 
 // Bauraster (1 Feld = 1 Einheit in der 3D-Welt)
-export const MAP_W = 128;
-export const MAP_H = 112;
-export const PILE_CX = 64;
-export const PILE_CY = 42;
+export const MAP_W = 192;
+export const MAP_H = 168;
+export const PILE_CX = 96;
+export const PILE_CY = 70;
+// Frühere Hallengröße: alte Spielstände werden beim Laden in die Mitte der neuen Halle verschoben
+export const LEGACY_MAP = { w: 128, h: 112 };
 export const PILE_R = 31;
 
 // Feste Simulationsrate

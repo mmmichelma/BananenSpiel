@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sim, generatePile, tileIndex } from '../src/sim/sim';
-import { TOTAL, MAP_W, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
+import { TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
 
 function run(sim: Sim, seconds: number, check = true) {
   for (let i = 0; i < seconds * SIM_HZ; i++) {
@@ -45,8 +45,8 @@ describe('Bananenberg', () => {
   it('auf Bananen darf nicht gebaut werden', () => {
     const sim = Sim.newGame();
     sim.money = 1e9;
-    expect(sim.place('peeler', 63, PILE_CY, 0)).toBeNull();
-    expect(sim.placeBelt(64, PILE_CY, 0, 0)).toBeNull();
+    expect(sim.place('peeler', PILE_CX - 1, PILE_CY, 0)).toBeNull();
+    expect(sim.placeBelt(PILE_CX, PILE_CY, 0, 0)).toBeNull();
   });
 });
 
@@ -401,5 +401,25 @@ describe('Endausbau', () => {
     expect(sim.stats.bestStage).toBe(9);
     expect(sim.rates().sold).toBeGreaterThan(100);
     expect(sim.audit().total).toBe(TOTAL);
+  });
+});
+
+describe('Größere Halle', () => {
+  it('alter Spielstand (128×112) wird in die Mitte verschoben und läuft gleich weiter', () => {
+    const sim = Sim.newGame();
+    sim.buildDemoLine();
+    for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
+    const d = JSON.parse(JSON.stringify(sim.serialize()));
+    // so hätte derselbe Stand in der alten, kleineren Halle ausgesehen
+    const ox = 32, oy = 28;
+    d.mw = 128; d.mh = 112;
+    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : (Math.floor(v / MAP_W) - oy) * 128 + (v % MAP_W) - ox));
+    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox, y: e.y - oy }));
+    const back = Sim.deserialize(d);
+    expect(back.pileRemaining).toBe(sim.pileRemaining);
+    expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
+    for (let i = 0; i < SIM_HZ * 10; i++) { back.step(); sim.step(); }
+    expect(back.money).toBe(sim.money);
+    expect(back.audit().total).toBe(TOTAL);
   });
 });
