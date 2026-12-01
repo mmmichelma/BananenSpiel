@@ -446,3 +446,13 @@ describe('Großes Kraftwerk', () => {
     expect(back.audit().total).toBe(TOTAL);
   });
 });
+
+describe('Endausbau trägt den ganzen Berg ab', () => {
+  it('F10 allein schafft den Berg bis zur Mitte', () => {
+    const sim = Sim.newGame();
+    expect('error' in sim.buildEndgame()).toBe(false);
+    for (let i = 0; i < SIM_HZ * 3600; i++) sim.step();
+    expect(sim.pileRemaining).toBe(0);
+    expect(sim.audit().total).toBe(TOTAL);
+  });
+});
