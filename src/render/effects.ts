@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { bananaGeometry, softDotTexture } from './assets';
 import { isEn } from '../i18n';
+import { VISUAL as V } from './visualConfig';
 
 interface Flyer { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; spin: number; arc: number }
 interface Popup { sprite: THREE.Sprite; t: number; base: THREE.Vector3; active: boolean }
@@ -158,9 +159,41 @@ export class Effects {
     p.life = (1.2 + Math.random() * 0.8) * (size > 1 ? 2.2 : 1);
     p.size = size;
     p.vel.set((Math.random() - 0.5) * 0.3 * size + (size > 1 ? 0.35 : 0), (0.7 + Math.random() * 0.4) * Math.sqrt(size), (Math.random() - 0.5) * 0.3 * size);
+    // Winddrift: großer Dampf zieht deutlich, kleiner nur leicht
+    p.vel.x += V.particles.wind[0] * (size > 1 ? 0.9 : 0.12); p.vel.z += V.particles.wind[1] * (size > 1 ? 0.9 : 0.12);
     p.sprite.position.copy(pos);
     (p.sprite.material as THREE.SpriteMaterial).color.set(color);
     p.sprite.visible = true;
+  }
+
+  /** Staub und kleine Bananenreste, wo ein Sammler in den Berg greift */
+  dust(pos: THREE.Vector3) {
+    const p = this.puffs.find((x) => !x.active);
+    if (!p) return;
+    p.active = true; p.t = 0; p.life = 0.9 + Math.random() * 0.7; p.size = 0.6;
+    p.vel.set((Math.random() - 0.5) * 0.9 + V.particles.wind[0] * 0.2, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 0.9 + V.particles.wind[1] * 0.2);
+    p.sprite.position.copy(pos);
+    (p.sprite.material as THREE.SpriteMaterial).color.set(Math.random() < 0.3 ? '#9bbf5a' : '#d8c58a');
+    p.sprite.visible = true;
+  }
+
+  // Boden-Ringe: kurzes Aufleuchten beim Bauen, Aufrüsten und Auswählen
+  private rings: { mesh: THREE.Mesh; t: number; size: number; active: boolean }[] = [];
+  pulse(pos: THREE.Vector3, color: string, size: number) {
+    if (V.particles.pulse <= 0) return;
+    if (!this.rings.length) {
+      const geo = new THREE.RingGeometry(0.88, 1, 56).rotateX(-Math.PI / 2);
+      for (let i = 0; i < 10; i++) {
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+        mesh.visible = false; mesh.renderOrder = 8; this.group.add(mesh);
+        this.rings.push({ mesh, t: 0, size: 1, active: false });
+      }
+    }
+    const r = this.rings.find((x) => !x.active) ?? this.rings[0];
+    r.active = true; r.t = 0; r.size = size * V.particles.pulse;
+    r.mesh.position.copy(pos);
+    (r.mesh.material as THREE.MeshBasicMaterial).color.set(color);
+    r.mesh.visible = true;
   }
 
   /** Schneeflocke: fällt langsam, schwankt leicht */
@@ -176,6 +209,15 @@ export class Effects {
 
   update(dt: number, camDist: number) {
     this.updateRollers(dt);
+    for (const r of this.rings) {
+      if (!r.active) continue;
+      r.t += dt;
+      const k = r.t / 0.7;
+      if (k >= 1) { r.active = false; r.mesh.visible = false; continue; }
+      const s = r.size * (0.4 + 1.4 * (1 - Math.pow(1 - k, 3)));
+      r.mesh.scale.set(s, 1, s);
+      (r.mesh.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k) * (1 - k);
+    }
     // Fliegende Bananen
     let n = 0;
     this.flyers = this.flyers.filter((f) => (f.t += dt) < f.dur);

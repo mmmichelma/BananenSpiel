@@ -1546,12 +1546,16 @@ function buildReactor(type: string): Model {
 }
 
 // ---------------------------------------------------------------- Bananen-Raumhafen (6×6)
+// Solarpanel: glänzendes Silizium unter Glas mit Klarlack und Sonnen-Reflexion
+function solarGlass(color: string): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.16, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 2.4, emissive: '#0a1a40', emissiveIntensity: 0.25 });
+}
 // ---------------------------------------------------------------- Strom: Solarfeld (3×3) und Schalen-Kraftwerk (5×5)
 function buildSolarMini(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   basePlate(d, 1, 1, m.darker);
-  const panelMat = std('#1d3b73', 0.25, 0.6, { emissive: '#0a1a3a', emissiveIntensity: 0.25 });
+  const panelMat = solarGlass('#1d3b73');
   const g = group(d, 0, 0.3, 0);
   const p = box(g, 0.8, 0.04, 0.7, panelMat, 0, 0.18, 0); p.rotation.x = -0.5;
   box(g, 0.05, 0.28, 0.05, m.steel, 0, 0.05, 0.12);
@@ -1564,7 +1568,7 @@ function buildSolar(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   basePlate(d, 3, 3, m.darker);
-  const panelMat = std('#1d3b73', 0.25, 0.6, { emissive: '#0a1a3a', emissiveIntensity: 0.25 });
+  const panelMat = solarGlass('#1d3b73');
   const panels: THREE.Object3D[] = [];
   for (const z of [-0.85, 0.85]) for (const x of [-0.78, 0, 0.78]) {
     const g = group(d, x, 0.55, z);
@@ -1581,7 +1585,7 @@ function buildSolarPark(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
   basePlate(d, 5, 5, m.darker);
-  const panelMat = std('#1b3a78', 0.22, 0.65, { emissive: '#0a1a40', emissiveIntensity: 0.25 });
+  const panelMat = solarGlass('#1b3a78');
   const frameMat = m.steel;
   const rows: THREE.Object3D[] = [];
   for (const z of [-1.55, -0.45, 0.65]) {

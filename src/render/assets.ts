@@ -454,6 +454,22 @@ export function beltPath(curve: number, p: number, out: { x: number; z: number; 
 // ---------------------------------------------------------------- Texturen
 // Versiegelter Industrieboden (Epoxid auf Beton): 8×8 Felder pro Kachel, feine Körnung, Fugen nur an den Plattenrändern.
 // Keine Flecken in der Kachel – großflächige Unterschiede kommen aus den Vertex-Farben des Bodens (wiederholen sich nicht).
+// Mikrostruktur des Bodens (Graustufen): Körnung, Risse, Pfützenflecken – für Bump und Rauheit
+export function floorRelief() {
+  const S = 512;
+  const t = canvasTexture(S, S, (ctx) => {
+    const r = rand(31);
+    ctx.fillStyle = '#9a9a9a'; ctx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 24000; i++) { const v = 100 + r() * 110; ctx.fillStyle = `rgba(${v},${v},${v},0.5)`; ctx.fillRect(r() * S, r() * S, 1 + r() * 2, 1 + r() * 2); }
+    for (let i = 0; i < 60; i++) { const x = r() * S, y = r() * S, rad = 14 + r() * 50; const g = ctx.createRadialGradient(x, y, 0, x, y, rad); const light = r() < 0.5; g.addColorStop(0, light ? 'rgba(235,235,235,0.35)' : 'rgba(60,60,60,0.35)'); g.addColorStop(1, 'rgba(150,150,150,0)'); ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+    ctx.strokeStyle = 'rgba(30,30,30,0.32)'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 4; i++) { let x = r() * S, y = r() * S; ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 50; ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.fillStyle = 'rgba(20,20,20,0.6)'; ctx.fillRect(0, 0, S, 2); ctx.fillRect(0, 0, 2, S);
+  });
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
 export function floorTexture() {
   const S = 1024;
   return canvasTexture(S, S, (ctx) => {

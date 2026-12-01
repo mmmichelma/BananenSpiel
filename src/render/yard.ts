@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { MAP_W, MAP_H } from '../sim/defs';
 import { canvasTexture } from './assets';
+import { VISUAL as V } from './visualConfig';
 
 export const WALL_H = 3.2;
 
@@ -76,8 +77,11 @@ export class Yard {
   private truckCab: THREE.InstancedMesh;
   private truckBox: THREE.InstancedMesh;
   private birds: THREE.InstancedMesh;
-  private readonly NT = 5;
-  private readonly NB = 16;
+  private readonly NT = V.props.trucks;
+  private readonly NB = V.props.birds;
+  private winMat = new THREE.MeshStandardMaterial({ color: '#d8c9a0', emissive: '#ffcf70', emissiveIntensity: 0.12, roughness: 0.3 });
+  private coneMat: THREE.MeshBasicMaterial | null = null;
+  private poolMat: THREE.MeshBasicMaterial | null = null;
   private lampMat = new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 0.4 });
   private m4 = new THREE.Matrix4();
   private q = new THREE.Quaternion();
@@ -85,8 +89,8 @@ export class Yard {
   private s = new THREE.Vector3(1, 1, 1);
   private up = new THREE.Vector3(0, 1, 0);
   private rand = rng(99);
-  private readonly NW = 46;
-  private readonly NF = 7;
+  private readonly NW = V.props.workers;
+  private readonly NF = V.props.forklifts;
 
   constructor() {
     const r = this.rand;
@@ -122,6 +126,9 @@ export class Yard {
     const roofs = new THREE.InstancedMesh(hutGeo, new THREE.MeshStandardMaterial({ color: '#6a6e74', roughness: 0.6, metalness: 0.4 }), 40);
     huts.castShadow = roofs.castShadow = true;
     let n = 0;
+    // Beleuchtete Fenster an den Hütten (leuchten bei Dämmerung)
+    const wins = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.55), this.winMat, 160);
+    let wn = 0;
     const col = new THREE.Color();
     const hutCols = ['#caa66f', '#b88a55', '#8a97a6', '#c4553a', '#4a7a9a', '#d8c9a8'];
     const place = (x: number, z: number, w: number, d: number, h: number, ry: number) => {
@@ -129,12 +136,23 @@ export class Yard {
       this.m4.compose(this.v.set(x, h / 2, z), this.q, this.s.set(w, h, d)); huts.setMatrixAt(n, this.m4);
       this.m4.compose(this.v.set(x, h + 0.12, z), this.q, this.s.set(w + 0.5, 0.25, d + 0.5)); roofs.setMatrixAt(n, this.m4);
       huts.setColorAt(n, col.set(hutCols[Math.floor(r() * hutCols.length)]));
+      // Fenster zur Anlagenmitte hin
+      const lateral = x < 10 || x > MAP_W - 10;
+      const fx = lateral ? (x < MAP_W / 2 ? 1 : -1) : 0, fz = lateral ? 0 : (z < MAP_H / 2 ? 1 : -1);
+      const half = lateral ? w / 2 : d / 2, wry = lateral ? (fx > 0 ? Math.PI / 2 : -Math.PI / 2) : (fz > 0 ? 0 : Math.PI);
+      for (const off of [-0.7, 0.7]) {
+        if (wn >= 160) break;
+        this.q.setFromAxisAngle(this.up, wry);
+        this.m4.compose(this.v.set(x + fx * (half + 0.02) + (lateral ? 0 : off), h * 0.55, z + fz * (half + 0.02) + (lateral ? off : 0)), this.q, this.s.set(1, 1, 1));
+        wins.setMatrixAt(wn++, this.m4);
+      }
       n++;
     };
     for (let x = 14; x < MAP_W - 10; x += 14 + r() * 12) { place(x, 4.2 + r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); place(x + r() * 4, MAP_H - 4.2 - r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); }
     for (let z = 20; z < MAP_H - 16; z += 18 + r() * 14) { place(4.2 + r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); place(MAP_W - 4.2 - r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); }
     huts.count = roofs.count = n;
-    this.group.add(huts, roofs);
+    wins.count = wn;
+    this.group.add(huts, roofs, wins);
 
     // Flutlichtmasten
     const poleGeo = new THREE.CylinderGeometry(0.12, 0.18, 12, 8);
@@ -152,12 +170,41 @@ export class Yard {
     });
     poles.castShadow = true;
     this.group.add(poles, heads);
+    // Sichtbare Lichtkegel und Lichtpfützen der Flutlichter (bei Dämmerung und Nacht)
+    if (V.props.lightCones) {
+      const grad = canvasTexture(4, 128, (ctx) => { const g = ctx.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 128); }, false);
+      const pool = canvasTexture(128, 128, (ctx) => { const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#000000'); ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); }, false);
+      this.coneMat = new THREE.MeshBasicMaterial({ color: '#ffe2a8', alphaMap: grad, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      this.poolMat = new THREE.MeshBasicMaterial({ color: '#ffd890', alphaMap: pool, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(6.5, 12, 28, 1, true).translate(0, -6, 0), this.coneMat, masts.length);
+      const pools = new THREE.InstancedMesh(new THREE.CircleGeometry(6.5, 32).rotateX(-Math.PI / 2), this.poolMat, masts.length);
+      masts.forEach(([x, z], i) => {
+        this.m4.compose(this.v.set(x, 12, z), new THREE.Quaternion(), this.s.set(1, 1, 1)); cones.setMatrixAt(i, this.m4);
+        this.m4.compose(this.v.set(x, 0.04, z), new THREE.Quaternion(), this.s.set(1, 1, 1)); pools.setMatrixAt(i, this.m4);
+      });
+      cones.frustumCulled = pools.frustumCulled = false; cones.renderOrder = pools.renderOrder = 7;
+      this.group.add(cones, pools);
+    }
 
     // Dschungel hinter der Mauer: Palmen und Büsche
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 1 }));
-    ground.position.set(MAP_W / 2, -0.6, MAP_H / 2);
+    // Tropischer Boden: Gras, Erde und Laub in großen Flecken
+    const grass = canvasTexture(512, 512, (ctx) => {
+      const gr = rng(77);
+      ctx.fillStyle = '#4f6e2e'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 260; i++) {
+        const x = gr() * 512, y = gr() * 512, rad = 10 + gr() * 46, k = gr();
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        const c = k < 0.45 ? '70,110,40' : k < 0.75 ? '48,86,36' : k < 0.9 ? '108,92,52' : '150,130,60';
+        g.addColorStop(0, `rgba(${c},0.55)`); g.addColorStop(1, `rgba(${c},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      for (let i = 0; i < 9000; i++) { const v = 40 + gr() * 80; ctx.fillStyle = `rgba(${v * 0.6},${v + 30},${v * 0.4},0.35)`; ctx.fillRect(gr() * 512, gr() * 512, 1.5, 3); }
+    });
+    grass.repeat.set(60, 60);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: grass, roughness: 1 }));
+    ground.position.set(MAP_W / 2, -0.06, MAP_H / 2);
     this.group.add(ground);
-    const NP = 300;
+    const NP = V.props.trees;
     const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 1, 8).translate(0, 0.5, 0);
     const FR = 7;
     const crownGeo = new THREE.BoxGeometry(3.2, 0.22, 1.25).translate(1.6, 0, 0);
@@ -200,7 +247,7 @@ export class Yard {
     this.truckCab = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.4).translate(0, 1.0, 2.6), new THREE.MeshStandardMaterial({ color: '#d93a2b', roughness: 0.5 }), this.NT);
     this.truckBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 1.9, 4.2).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.6 }), this.NT);
     // Vögel kreisen über dem Berg
-    this.birds = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.05, 0.35), new THREE.MeshStandardMaterial({ color: '#2a2a2e', roughness: 0.9 }), this.NB);
+    this.birds = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.04, 0.22), new THREE.MeshStandardMaterial({ color: '#3a3330', roughness: 0.9 }), this.NB);
     for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox, this.birds]) { m.castShadow = m !== this.birds; m.frustumCulled = false; this.group.add(m); }
     for (let i = 0; i < this.NW + this.NF + this.NT; i++) {
       const kind: 0 | 1 | 2 = i < this.NW ? 0 : i < this.NW + this.NF ? 1 : 2;
@@ -231,7 +278,14 @@ export class Yard {
   }
 
   /** Tag/Nacht: Flutlichter gehen nachts an */
-  setNight(night: number) { this.lampMat.emissiveIntensity = 0.4 + night * 3.5; }
+  setNight(night: number) {
+    this.lampMat.emissiveIntensity = 0.4 + night * 3.5;
+    this.winMat.emissiveIntensity = 0.12 + night * 2.4;
+    // Lichtkegel erst ab der Dämmerung sichtbar
+    const k = Math.max(0, night - 0.15);
+    if (this.coneMat) this.coneMat.opacity = k * 0.42;
+    if (this.poolMat) this.poolMat.opacity = k * 0.5;
+  }
 
   update(dt: number, time: number) {
     let w = 0, f = 0, tk = 0;

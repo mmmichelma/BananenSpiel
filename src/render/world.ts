@@ -8,7 +8,7 @@ import { PileView } from './pileView';
 import { BeltView } from './beltView';
 import { Effects } from './effects';
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
-import { floorTexture, wallTexture, hazardTexture, canvasTexture, bananaGeometry, gridTexture } from './assets';
+import { floorTexture, floorRelief, wallTexture, hazardTexture, canvasTexture, bananaGeometry, bananaBunchGeometry, gridTexture } from './assets';
 import { DroneView } from './droneView';
 import { Character, nameSprite } from './character';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -17,12 +17,14 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Yard } from './yard';
+import { VISUAL as V } from './visualConfig';
+import { Environment } from './environment';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 // Farbabstimmung nach dem Tonemapping: etwas mehr Kontrast und Farbe, warme Lichter, leichte Vignette
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, vignette: { value: 0.32 }, sat: { value: 1.1 }, contrast: { value: 1.06 } },
+  uniforms: { tDiffuse: { value: null }, vignette: { value: V.post.vignette }, sat: { value: V.post.saturation }, contrast: { value: V.post.contrast } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float vignette, sat, contrast; varying vec2 vUv;
     void main(){
@@ -116,30 +118,30 @@ export class GameRenderer {
     this.sim = sim;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = V.exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.4, 520);
-    this.scene.background = new THREE.Color('#d9b48a');
-    this.scene.fog = new THREE.Fog('#d9b48a', 120, 330);
+    this.scene.background = new THREE.Color(V.sky);
+    this.scene.fog = new THREE.Fog(V.fog.color, V.fog.near, V.fog.far);
 
     // Licht
     // Umgebungsspiegelung: Metall, Lack und Glas glänzen realistisch
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.45;
+    this.scene.environmentIntensity = V.ambient.envIntensity;
     pmrem.dispose();
-    this.hemi = new THREE.HemisphereLight('#ffe2c2', '#4a4036', 0.7);
+    this.hemi = new THREE.HemisphereLight(V.ambient.sky, V.ambient.ground, V.ambient.intensity);
     this.scene.add(this.hemi);
     // Hallenlampen: warmes Licht, das nachts angeht
     this.lampLight = new THREE.HemisphereLight('#ffd9a0', '#3a2c18', 0);
     this.scene.add(this.lampLight);
-    this.sun = new THREE.DirectionalLight('#fff4e0', 2.4);
+    this.sun = new THREE.DirectionalLight(V.sun.color, V.sun.intensity);
     this.sun.castShadow = true;
-    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.bias = V.sun.shadowBias;
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun, this.sun.target);
-    const fill = this.fill = new THREE.DirectionalLight('#9fc4ff', 0.5);
+    const fill = this.fill = new THREE.DirectionalLight(V.ambient.fill, V.ambient.fillIntensity);
     fill.position.set(60, 40, 200);
     this.scene.add(fill);
 
@@ -180,6 +182,9 @@ export class GameRenderer {
     const ft = floorTexture();
     ft.repeat.set(MAP_W / 8, MAP_H / 8);
     ft.anisotropy = 16;
+    const relief = floorRelief();
+    relief.repeat.set(MAP_W / 8, MAP_H / 8);
+    relief.anisotropy = 16;
     // Boden mit großflächigen Helligkeitsunterschieden und Bananenstaub rund um den Berg (Vertex-Farben)
     const fg = new THREE.PlaneGeometry(MAP_W, MAP_H, MAP_W, MAP_H).rotateX(-Math.PI / 2).translate(MAP_W / 2, 0, MAP_H / 2);
     const fp = fg.attributes.position;
@@ -205,7 +210,7 @@ export class GameRenderer {
       col[i * 3] = rr - e; col[i * 3 + 1] = gg - e; col[i * 3 + 2] = bb - e;
     }
     fg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, roughness: 0.42, metalness: 0.05, envMapIntensity: 0.9 }));
+    const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, roughness: 0.95, roughnessMap: relief, bumpMap: relief, bumpScale: 1.2, metalness: 0.05, envMapIntensity: 0.9 }));
     floor.receiveShadow = true;
     this.scene.add(floor);
     // Bauraster (nur in der Bau-Ansicht)
@@ -224,10 +229,6 @@ export class GameRenderer {
       l.receiveShadow = true;
       this.scene.add(l);
     }
-    const outside = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: '#23272e', roughness: 1 }));
-    outside.rotation.x = -Math.PI / 2;
-    outside.position.set(MAP_W / 2, -0.05, MAP_H / 2);
-    this.scene.add(outside);
 
     // Warnring um die Bananenzone
     const hz = hazardTexture();
@@ -241,10 +242,14 @@ export class GameRenderer {
     // Fabrikgelände unter freiem Himmel: Mauer, Dschungel, Flutlicht, Hütten, Arbeiter
     this.yard = new Yard();
     this.scene.add(this.yard.group);
+    this.env = new Environment();
+    this.scene.add(this.env.group);
     this.buildEggs();
     // Ein paar Bananen sind vom Berg heruntergekullert
     this.scatter = this.buildScatter();
     this.scene.add(this.scatter);
+    this.bunches = this.buildBunches();
+    this.scene.add(this.bunches);
   }
 
   private drones = new DroneView();
@@ -276,6 +281,8 @@ export class GameRenderer {
   }
   setGoldFound(found: boolean) { this.goldFound = found; this.gold.visible = !found; }
   nearGold(x: number, z: number) { return !this.goldFound && Math.hypot(x - this.goldPos.x, z - this.goldPos.z) < 1.8; }
+  /** Boden-Ring an einer Stelle (Bauen, Aufrüsten, Auswählen) */
+  pulse(x: number, z: number, color = '#ffe14a', size = 1.6) { this.fx.pulse(new THREE.Vector3(x, this.groundHeight(x, z) + 0.1, z), color, size); }
   private shakeT = 0;
   shake(amount: number) { this.shakeT = Math.max(this.shakeT, amount); }
   private snowAcc = 0;
@@ -313,7 +320,7 @@ export class GameRenderer {
       this.sun.color.setHSL((h + 0.5) % 1, 0.9, 0.62);
       this.fill.color.setHSL((h + 0.25) % 1, 0.9, 0.6);
       this.hemi.intensity = 1.1;
-      if (this.discoT <= 0) { this.hemi.color.set('#ffe2c2'); this.fill.color.set('#9fc4ff'); }
+      if (this.discoT <= 0) { this.hemi.color.set(V.ambient.sky); this.fill.color.set(V.ambient.fill); }
     }
     if (this.rainT > 0) {
       this.rainT -= dt;
@@ -326,24 +333,25 @@ export class GameRenderer {
   }
 
   private yard!: Yard;
+  private env!: Environment;
   private bulbMat = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 0.2 });
   dayNight = true;
   dayPhase = 0.34;          // 0 = Mitternacht, 0.5 = Mittag (Start: Vormittag)
-  private dayCol = { bg: new THREE.Color('#d9b48a'), night: new THREE.Color('#0e1220'), sunDay: new THREE.Color('#ffc78a'), sunNight: new THREE.Color('#7f9cff'), dusk: new THREE.Color('#ff9a5a') };
+  private dayCol = { bg: new THREE.Color(V.sky), night: new THREE.Color('#0e1220'), sunDay: new THREE.Color(V.sun.color), sunNight: new THREE.Color('#7f9cff'), dusk: new THREE.Color('#ff9a5a') };
   private updateDayNight(dt: number) {
     if (this.dayNight) this.dayPhase = (this.dayPhase + dt / 600) % 1; // 10 Minuten pro Tag
     const p = this.dayNight ? this.dayPhase : 0.5;
     const day = THREE.MathUtils.smoothstep(Math.sin((p - 0.25) * Math.PI * 2), -0.25, 0.35); // 0 Nacht … 1 Tag
     const dusk = Math.max(0, 1 - Math.abs(Math.sin((p - 0.25) * Math.PI * 2)) * 4) * (1 - Math.abs(day - 0.5) * 2 + 0.3);
-    this.sun.intensity = 0.1 + 2.7 * day;
+    this.sun.intensity = 0.1 + (V.sun.intensity - 0.1) * day;
     this.sun.color.copy(this.dayCol.sunNight).lerp(this.dayCol.sunDay, day).lerp(this.dayCol.dusk, Math.min(0.6, dusk * 0.6));
-    this.hemi.intensity = 0.12 + 0.58 * day;
-    this.fill.intensity = 0.08 + 0.42 * day;
-    this.lampLight.intensity = (1 - day) * 0.42;
+    this.hemi.intensity = 0.12 + (V.ambient.intensity - 0.12) * day;
+    this.fill.intensity = 0.08 + (V.ambient.fillIntensity - 0.08) * day;
+    this.lampLight.intensity = (1 - day) * 0.62;
     this.bulbMat.emissiveIntensity = 0.2 + (1 - day) * 3;
     this.yard?.setNight(1 - day);
-    this.scene.environmentIntensity = 0.12 + 0.33 * day;
-    this.renderer.toneMappingExposure = 0.8 + 0.25 * day;
+    this.scene.environmentIntensity = 0.12 + (V.ambient.envIntensity - 0.12) * day;
+    this.renderer.toneMappingExposure = V.exposure * (0.84 + 0.16 * day);
     const bg = (this.scene.background as THREE.Color);
     bg.copy(this.dayCol.night).lerp(this.dayCol.bg, day);
     (this.scene.fog as THREE.Fog).color.copy(bg);
@@ -376,9 +384,39 @@ export class GameRenderer {
     mesh.receiveShadow = true;
     return mesh;
   }
+  private bunches!: THREE.InstancedMesh;
+  private bunchPos: { x: number; z: number; m: THREE.Matrix4 }[] = [];
+  /** Abstehende Bananenstauden am Fuß des Bergs */
+  private buildBunches(): THREE.InstancedMesh {
+    const geo = bananaBunchGeometry(5, { len: 0.8, radius: 0.1, bend: 0.2, green: 0.35 });
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.6 }), 90);
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    for (let i = 0; i < 90; i++) {
+      const a = rnd() * Math.PI * 2, r = PILE_R + 0.2 + Math.pow(rnd(), 2) * 3.2;
+      const x = PILE_CX + Math.cos(a) * r, z = PILE_CY + Math.sin(a) * r;
+      if (x < 1 || z < 1 || x > MAP_W - 1 || z > MAP_H - 1) continue;
+      e.set((rnd() - 0.5) * 0.4, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.5);
+      q.setFromEuler(e);
+      const s0 = 1.1 + rnd() * 0.9;
+      v.set(x, 0.12 + s0 * 0.04, z); sc.set(s0, s0, s0);
+      this.bunchPos.push({ x, z, m: new THREE.Matrix4().compose(v, q, sc) });
+    }
+    mesh.count = 0; mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  }
   private updateScatter() {
     if (this.scatterVersion === this.sim.structVersion) return;
     this.scatterVersion = this.sim.structVersion;
+    let bn = 0;
+    for (const p of this.bunchPos) {
+      const tx = Math.floor(p.x), tz = Math.floor(p.z);
+      if (this.sim.entAt(tx, tz) || this.sim.pile[tz * MAP_W + tx]) continue;
+      this.bunches.setMatrixAt(bn++, p.m);
+    }
+    this.bunches.count = bn;
+    this.bunches.instanceMatrix.needsUpdate = true;
     let n = 0;
     for (const p of this.scatterPos) {
       const tx = Math.floor(p.x), tz = Math.floor(p.z);
@@ -444,11 +482,11 @@ export class GameRenderer {
     c.addPass(new RenderPass(this.scene, this.camera));
     const ao = new GTAOPass(this.scene, this.camera, this.size.w, this.size.h);
     ao.updateGtaoMaterial({ radius: 0.7, distanceExponent: 1.3, thickness: 1.2, scale: 1.1 });
-    ao.blendIntensity = 0.85;
+    ao.blendIntensity = V.post.aoIntensity;
     ao.enabled = this.aoOn;
     c.addPass(ao);
     // Nur wirklich helle Stellen leuchten nach (Lampen, Reaktoren, Raketenfeuer, Sonne auf Metall)
-    const bloom = new UnrealBloomPass(new THREE.Vector2(this.size.w / 2, this.size.h / 2), 0.32, 0.55, 0.92);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(this.size.w / 2, this.size.h / 2), V.post.bloomStrength, V.post.bloomRadius, V.post.bloomThreshold);
     c.addPass(bloom);
     c.addPass(new OutputPass());
     c.addPass(new ShaderPass(GradeShader));
@@ -527,7 +565,7 @@ export class GameRenderer {
       sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 1; sc.far = 260;
       sc.updateProjectionMatrix();
     }
-    this.sun.position.set(c.tx - 70, 34, c.tz - 22);
+    this.sun.position.set(c.tx + V.sun.offset[0], V.sun.offset[1], c.tz + V.sun.offset[2]);
     this.sun.target.position.set(c.tx, 0, c.tz);
   }
 
@@ -745,6 +783,7 @@ export class GameRenderer {
     this.updateBeacon();
     this.updateDayNight(dt);
     this.yard.update(dt, this.time);
+    this.env.refresh(this.sim.structVersion, (x, z) => { const tx = Math.floor(x), tz = Math.floor(z); return !!this.sim.entAt(tx, tz); });
     this.updateEggs(dt);
     this.updateScatter();
     this.belts.update(this.sim, this.time, alpha, this.viewRect);
@@ -780,7 +819,7 @@ export class GameRenderer {
         fill: def.category === 'storage' ? e.inBuf.length / cap : 0, target, filterStage: e.filter,
         outMask: e.outMask, tier: e.level - 1, prio: e.prio,
       });
-      if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * (e.type === 'reactor' ? 16 : e.type === 'burner' ? 8 : 5)) {
+      if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * V.particles.steamDensity * (e.type === 'reactor' ? 16 : e.type === 'burner' ? 8 : 5)) {
         // Kühltürme: große, langsam aufsteigende Dampfwolken
         const big = e.type === 'reactor' ? 9 + Math.random() * 5 : e.type === 'burner' ? 3 + Math.random() * 2 : e.type.startsWith('works') ? 1.6 : 1;
         for (const em of v.model.emitters) {
@@ -801,6 +840,7 @@ export class GameRenderer {
         if (this.time - lf < 0.33) continue;
         this.lastFly.set(ev.id!, this.time);
         flyBudget--;
+        if (this.tuning.effects && Math.random() < 0.55 * V.particles.dustDensity) { const tp = this.pile.tileTop(ev.tile); for (let k = 0; k < 2; k++) this.fx.dust(tp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.15, (Math.random() - 0.5) * 0.6))); }
         this.fx.fly(this.pile.tileTop(ev.tile), v.center.clone().setY(1.2), 0.5, 1.5);
         if (this.tuning.effects && Math.random() < 0.12) this.rollFrom(ev.tile);
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined && ev.pid !== undefined && ev.pid !== this.myPid) {

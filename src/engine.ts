@@ -1170,6 +1170,7 @@ export class Engine {
 
   select(ids: number[]) {
     this.selection = ids.filter((id) => this.sim.get(id));
+    if (this.selection.length === 1) { const e = this.sim.get(this.selection[0]); if (e && e.kind === 'building') this.r?.pulse(e.x + e.w / 2, e.y + e.h / 2, '#7fd4ff', Math.max(e.w, e.h) * 0.7 + 0.6); }
     this.r?.setSelection(this.selection);
     this.emit();
   }
@@ -1197,6 +1198,7 @@ export class Engine {
     if (!prices.length) { this.toast('Schon auf dem höchsten Level.', 'bad'); return; }
     if (this.sim.money < Math.min(...prices)) { this.toast('Nicht genug Geld.', 'bad'); return; }
     this.run({ k: 'upgrade', ids: [...this.selection] });
+    for (const id of this.selection) { const e = this.sim.get(id); if (e && e.kind === 'building') this.r?.pulse(e.x + e.w / 2, e.y + e.h / 2, '#ffd21f', Math.max(e.w, e.h) * 0.9 + 1.2); }
   }
 
   upgradeSelectionCost(): number {
@@ -1647,6 +1649,7 @@ export class Engine {
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
       if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast('Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
       this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: t.dir });
+      { const [pw, ph] = rotatedSize(def, t.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); }
     } else if (t.kind === 'move') {
       const e = this.sim.get(t.id);
       if (!e) return;
