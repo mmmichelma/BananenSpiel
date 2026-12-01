@@ -256,7 +256,7 @@ function factoryBuy(): boolean {
 function ensurePower(): boolean {
   if (sim.power.factor >= 0.999) return false;
   // billigster Strom pro kW, der gerade bezahlbar ist
-  const opts = ['solarmini', 'solar', 'burner'].filter((t) => sim.money >= BUILDINGS[t].price).sort((a, b) => BUILDINGS[a].price / BUILDINGS[a].kw! - BUILDINGS[b].price / BUILDINGS[b].kw!);
+  const opts = ['solarmini', 'solar', 'solarpark', 'burner'].filter((t) => sim.money >= BUILDINGS[t].price).sort((a, b) => BUILDINGS[a].price / BUILDINGS[a].kw! - BUILDINGS[b].price / BUILDINGS[b].kw!);
   // Sobald viel fehlt, lieber große Kraftwerke (spart Platz)
   const need = sim.power.demand - sim.power.supply;
   const pick = (need > 250 && sim.money >= BUILDINGS.burner.price) ? 'burner' : (need > 25 && sim.money >= BUILDINGS.solar.price) ? 'solar' : opts[0];

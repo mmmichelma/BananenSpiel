@@ -1577,6 +1577,36 @@ function buildSolar(type: string): Model {
   return finish(type, d, lamp, 1.0, (c) => { const w = c.status === 'working'; panelMat.emissiveIntensity = w ? 0.3 + Math.sin(c.t * 1.5) * 0.1 : 0.05; });
 }
 
+function buildSolarPark(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 5, 5, m.darker);
+  const panelMat = std('#1b3a78', 0.22, 0.65, { emissive: '#0a1a40', emissiveIntensity: 0.25 });
+  const frameMat = m.steel;
+  const rows: THREE.Object3D[] = [];
+  for (const z of [-1.55, -0.45, 0.65]) {
+    const row = group(d, 0, 0.5, z);
+    for (const x of [-1.6, -0.55, 0.5, 1.55]) {
+      const p = box(row, 0.95, 0.05, 0.85, panelMat, x, 0.2, 0); p.rotation.x = -0.45;
+      box(row, 0.97, 0.025, 0.02, m.white, x, 0.205, 0.02).rotation.x = -0.45;
+      cyl(row, 0.035, 0.035, 0.42, frameMat, x, 0.02, 0.2, 8);
+    }
+    rows.push(row);
+  }
+  // Wechselrichter-Container mit Gitter und Warnlicht
+  box(d, 1.5, 0.9, 0.8, m.panelBlue, -1.0, 0.65, 1.85);
+  box(d, 1.56, 0.06, 0.86, m.dark, -1.0, 1.13, 1.85);
+  for (let i = 0; i < 5; i++) box(d, 0.05, 0.5, 0.02, m.steel, -1.45 + i * 0.22, 0.65, 2.27);
+  box(d, 0.5, 0.7, 0.5, m.panel, 1.3, 0.55, 1.9);
+  const lamp = lampAt(d, 2.1, 0.9, 2.0);
+  flatten(d, [lamp]);
+  return finish(type, d, lamp, 1.3, (c) => {
+    const w = c.status === 'working';
+    panelMat.emissiveIntensity = w ? 0.3 + Math.sin(c.t * 1.2) * 0.1 : 0.05;
+    rows.forEach((r, i) => { r.rotation.x = w ? Math.sin(c.t * 0.25 + i * 0.4) * 0.08 : 0; });
+  });
+}
+
 function buildBurner(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
@@ -1666,7 +1696,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
-  solarmini: buildSolarMini, solar: buildSolar, burner: buildBurner,
+  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner,
   tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),
   works2: (t) => buildWorks(t, mats().pink, mats().chocolate, 'SÜSSWARENWERK'),

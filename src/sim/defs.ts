@@ -104,8 +104,9 @@ const B: BuildingDef[] = [
   { id: 'sell3', name: 'Exportzentrum', category: 'sell', price: 250000, w: 3, h: 3, rate: 250, desc: 'Verkauft 250 Bananen/s.' },
   { id: 'sell4', name: 'Globales Vertriebszentrum', category: 'sell', price: 2000000, w: 4, h: 4, rate: 1000, desc: 'Verkauft 1.000 Bananen/s.' },
   // ---------------------------------------------------------------- Strom
-  { id: 'solarmini', name: 'Solarmodul', category: 'power', price: 15, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
-  { id: 'solar', name: 'Solarfeld', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Liefert 30 kW Strom, ganz ohne Brennstoff.' },
+  { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 15, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
+  { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
+  { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 6000, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   // ---------------------------------------------------------------- Lager
