@@ -458,7 +458,7 @@ export function floorTexture() {
   const S = 1024;
   return canvasTexture(S, S, (ctx) => {
     const r = rand(7);
-    ctx.fillStyle = '#84878a';
+    ctx.fillStyle = '#6c6f73';
     ctx.fillRect(0, 0, S, S);
     // Wolkige Flecken wie bei echtem, geglättetem Industriebeton
     for (let i = 0; i < 90; i++) {

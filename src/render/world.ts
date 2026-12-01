@@ -16,6 +16,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { Yard } from './yard';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
@@ -119,8 +120,8 @@ export class GameRenderer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.25, 600);
-    this.scene.background = new THREE.Color('#2b3038');
-    this.scene.fog = new THREE.Fog('#2b3038', 110, 400);
+    this.scene.background = new THREE.Color('#d9b48a');
+    this.scene.fog = new THREE.Fog('#d9b48a', 130, 520);
 
     // Licht
     // Umgebungsspiegelung: Metall, Lack und Glas glänzen realistisch
@@ -128,7 +129,7 @@ export class GameRenderer {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.45;
     pmrem.dispose();
-    this.hemi = new THREE.HemisphereLight('#e6eef8', '#4a4036', 0.7);
+    this.hemi = new THREE.HemisphereLight('#ffe2c2', '#4a4036', 0.7);
     this.scene.add(this.hemi);
     // Hallenlampen: warmes Licht, das nachts angeht
     this.lampLight = new THREE.HemisphereLight('#ffd9a0', '#3a2c18', 0);
@@ -237,67 +238,9 @@ export class GameRenderer {
     ring.receiveShadow = true;
     this.scene.add(ring);
 
-    // Wände
-    const wt = wallTexture();
-    const wallMat = (len: number) => {
-      const t = wt.clone();
-      t.needsUpdate = true;
-      t.repeat.set(len / 8, 2);
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, metalness: 0.2 });
-    };
-    const H = 34; // Hallenhöhe: Kühltürme und Startturm passen hinein
-    const walls: [number, number, number, number][] = [
-      [MAP_W / 2, -0.5, MAP_W + 2, 1], [MAP_W / 2, MAP_H + 0.5, MAP_W + 2, 1],
-      [-0.5, MAP_H / 2, 1, MAP_H], [MAP_W + 0.5, MAP_H / 2, 1, MAP_H],
-    ];
-    for (const [x, z, w, d] of walls) {
-      const len = Math.max(w, d);
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), wallMat(len));
-      wall.position.set(x, H / 2, z);
-      wall.receiveShadow = true;
-      this.scene.add(wall);
-    }
-    // Stahlstützen und Kranbahn
-    const steel = new THREE.MeshStandardMaterial({ color: '#d9a21b', roughness: 0.5, metalness: 0.4 });
-    const pillarGeo = new THREE.BoxGeometry(0.8, H + 2, 0.8);
-    const pillars = new THREE.InstancedMesh(pillarGeo, steel, 64);
-    let n = 0;
-    const m4 = new THREE.Matrix4();
-    for (let x = 0; x <= MAP_W; x += 16) for (const z of [0, MAP_H]) { m4.makeTranslation(x, (H + 2) / 2, z); pillars.setMatrixAt(n++, m4); }
-    for (let z = 16; z < MAP_H; z += 16) for (const x of [0, MAP_W]) { m4.makeTranslation(x, (H + 2) / 2, z); pillars.setMatrixAt(n++, m4); }
-    pillars.count = n;
-    pillars.castShadow = true;
-    this.scene.add(pillars);
-    for (const z of [0.2, MAP_H - 0.2]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(MAP_W, 0.6, 0.6), steel);
-      rail.position.set(MAP_W / 2, H + 1.6, z);
-      this.scene.add(rail);
-    }
-    // Schild
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(51, 8.25), new THREE.MeshBasicMaterial({
-      map: canvasTexture(1024, 160, (ctx) => {
-        ctx.fillStyle = '#1b1f27';
-        ctx.fillRect(0, 0, 1024, 160);
-        ctx.fillStyle = '#ffd21f';
-        ctx.font = '900 104px Inter, Arial Black, Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('BANANA MOUNTAIN', 512, 86);
-      }, false),
-    }));
-    sign.position.set(MAP_W / 2, 20, 0.05);
-    this.scene.add(sign);
-    // Hängelampen an den Kranbahnen (leuchten nachts)
-    const lampGeo = new THREE.CylinderGeometry(0.45, 0.7, 0.35, 16, 1, true);
-    const lamps = new THREE.InstancedMesh(lampGeo, new THREE.MeshStandardMaterial({ color: '#30353d', roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }), 32);
-    const bulbs = new THREE.InstancedMesh(new THREE.CircleGeometry(0.42, 16).rotateX(Math.PI / 2), this.bulbMat, 32);
-    let li = 0;
-    for (let x = 8; x < MAP_W; x += 16) for (const z of [1.6, MAP_H - 1.6]) {
-      m4.makeTranslation(x, H + 0.9, z); lamps.setMatrixAt(li, m4);
-      m4.makeTranslation(x, H + 0.74, z); bulbs.setMatrixAt(li, m4); li++;
-    }
-    lamps.count = bulbs.count = li;
-    this.scene.add(lamps, bulbs);
+    // Fabrikgelände unter freiem Himmel: Mauer, Dschungel, Flutlicht, Hütten, Arbeiter
+    this.yard = new Yard();
+    this.scene.add(this.yard.group);
     // Ein paar Bananen sind vom Berg heruntergekullert
     this.scatter = this.buildScatter();
     this.scene.add(this.scatter);
@@ -313,21 +256,23 @@ export class GameRenderer {
   private hemi!: THREE.HemisphereLight;
   private lampLight!: THREE.HemisphereLight;
   private fill!: THREE.DirectionalLight;
+  private yard!: Yard;
   private bulbMat = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 0.2 });
   dayNight = true;
   dayPhase = 0.34;          // 0 = Mitternacht, 0.5 = Mittag (Start: Vormittag)
-  private dayCol = { bg: new THREE.Color('#2b3038'), night: new THREE.Color('#0e1220'), sunDay: new THREE.Color('#fff4e0'), sunNight: new THREE.Color('#7f9cff'), dusk: new THREE.Color('#ff9a5a') };
+  private dayCol = { bg: new THREE.Color('#d9b48a'), night: new THREE.Color('#0e1220'), sunDay: new THREE.Color('#ffc78a'), sunNight: new THREE.Color('#7f9cff'), dusk: new THREE.Color('#ff9a5a') };
   private updateDayNight(dt: number) {
     if (this.dayNight) this.dayPhase = (this.dayPhase + dt / 600) % 1; // 10 Minuten pro Tag
     const p = this.dayNight ? this.dayPhase : 0.5;
     const day = THREE.MathUtils.smoothstep(Math.sin((p - 0.25) * Math.PI * 2), -0.25, 0.35); // 0 Nacht … 1 Tag
     const dusk = Math.max(0, 1 - Math.abs(Math.sin((p - 0.25) * Math.PI * 2)) * 4) * (1 - Math.abs(day - 0.5) * 2 + 0.3);
-    this.sun.intensity = 0.1 + 2.3 * day;
+    this.sun.intensity = 0.1 + 2.7 * day;
     this.sun.color.copy(this.dayCol.sunNight).lerp(this.dayCol.sunDay, day).lerp(this.dayCol.dusk, Math.min(0.6, dusk * 0.6));
     this.hemi.intensity = 0.12 + 0.58 * day;
     this.fill.intensity = 0.08 + 0.42 * day;
     this.lampLight.intensity = (1 - day) * 0.42;
     this.bulbMat.emissiveIntensity = 0.2 + (1 - day) * 3;
+    this.yard?.setNight(1 - day);
     this.scene.environmentIntensity = 0.12 + 0.33 * day;
     this.renderer.toneMappingExposure = 0.8 + 0.25 * day;
     const bg = (this.scene.background as THREE.Color);
@@ -513,7 +458,7 @@ export class GameRenderer {
       sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 1; sc.far = 260;
       sc.updateProjectionMatrix();
     }
-    this.sun.position.set(c.tx - 60, 62, c.tz - 25);
+    this.sun.position.set(c.tx - 70, 34, c.tz - 22);
     this.sun.target.position.set(c.tx, 0, c.tz);
   }
 
@@ -730,6 +675,7 @@ export class GameRenderer {
     this.pile.update(dt, this.camera.position);
     this.updateBeacon();
     this.updateDayNight(dt);
+    this.yard.update(dt, this.time);
     this.updateScatter();
     this.belts.update(this.sim, this.time, alpha, this.viewRect);
     this.drones.update(this.sim, dt, this.time, alpha, (x, z) => this.groundHeight(x, z));
