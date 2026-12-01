@@ -241,6 +241,7 @@ export class GameRenderer {
     // Fabrikgelände unter freiem Himmel: Mauer, Dschungel, Flutlicht, Hütten, Arbeiter
     this.yard = new Yard();
     this.scene.add(this.yard.group);
+    this.buildEggs();
     // Ein paar Bananen sind vom Berg heruntergekullert
     this.scatter = this.buildScatter();
     this.scene.add(this.scatter);
@@ -256,6 +257,55 @@ export class GameRenderer {
   private hemi!: THREE.HemisphereLight;
   private lampLight!: THREE.HemisphereLight;
   private fill!: THREE.DirectionalLight;
+  // ---------------------------------------------------------------- Easter Eggs
+  private gold!: THREE.Group;
+  private goldFound = false;
+  private discoT = 0;
+  private rainT = 0;
+  readonly goldPos = { x: MAP_W - 9, z: MAP_H - 13 };
+  private buildEggs() {
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffcc2e', metalness: 1, roughness: 0.12, emissive: '#b07a00', emissiveIntensity: 0.55 });
+    const b = new THREE.Mesh(bananaGeometry({ len: 0.9, radius: 0.12, bend: 0.2, seg: 12 }), mat);
+    b.rotation.z = 0.5;
+    this.gold = new THREE.Group();
+    this.gold.add(b);
+    const glow = new THREE.PointLight('#ffd24a', 1.6, 7, 2);
+    this.gold.add(glow);
+    this.gold.position.set(this.goldPos.x, 0.9, this.goldPos.z);
+    this.scene.add(this.gold);
+  }
+  setGoldFound(found: boolean) { this.goldFound = found; this.gold.visible = !found; }
+  nearGold(x: number, z: number) { return !this.goldFound && Math.hypot(x - this.goldPos.x, z - this.goldPos.z) < 1.8; }
+  startDisco(sec: number) { this.discoT = sec; }
+  startRain(sec: number) { this.rainT = sec; }
+  confettiAt(x: number, z: number) {
+    for (let i = 0; i < 60; i++) this.fx.fly(new THREE.Vector3(x, 0.8, z), new THREE.Vector3(x + (Math.random() - 0.5) * 9, 0.1, z + (Math.random() - 0.5) * 9), 0.8 + Math.random() * 0.7, 3 + Math.random() * 4);
+  }
+  private updateEggs(dt: number) {
+    if (!this.goldFound) {
+      this.gold.rotation.y += dt * 1.6;
+      this.gold.position.y = 0.9 + Math.sin(this.time * 2) * 0.12;
+      if (Math.random() < dt * 4) this.fx.steam(new THREE.Vector3(this.goldPos.x + (Math.random() - 0.5) * 0.8, 1.1, this.goldPos.z + (Math.random() - 0.5) * 0.8), '#ffe066', 0.4);
+    }
+    if (this.discoT > 0) {
+      this.discoT -= dt;
+      const h = (this.time * 0.6) % 1;
+      this.hemi.color.setHSL(h, 0.85, 0.62);
+      this.sun.color.setHSL((h + 0.5) % 1, 0.9, 0.62);
+      this.fill.color.setHSL((h + 0.25) % 1, 0.9, 0.6);
+      this.hemi.intensity = 1.1;
+      if (this.discoT <= 0) { this.hemi.color.set('#ffe2c2'); this.fill.color.set('#9fc4ff'); }
+    }
+    if (this.rainT > 0) {
+      this.rainT -= dt;
+      const c = this.cam;
+      for (let i = 0; i < 2; i++) {
+        const x = c.tx + (Math.random() - 0.5) * 50, z = c.tz + (Math.random() - 0.5) * 40;
+        this.fx.fly(new THREE.Vector3(x, 22 + Math.random() * 8, z), new THREE.Vector3(x + (Math.random() - 0.5) * 3, 0.15, z), 1.3 + Math.random() * 0.6, 0);
+      }
+    }
+  }
+
   private yard!: Yard;
   private bulbMat = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd890', emissiveIntensity: 0.2 });
   dayNight = true;
@@ -676,6 +726,7 @@ export class GameRenderer {
     this.updateBeacon();
     this.updateDayNight(dt);
     this.yard.update(dt, this.time);
+    this.updateEggs(dt);
     this.updateScatter();
     this.belts.update(this.sim, this.time, alpha, this.viewRect);
     this.drones.update(this.sim, dt, this.time, alpha, (x, z) => this.groundHeight(x, z));

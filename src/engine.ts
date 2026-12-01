@@ -1011,6 +1011,13 @@ export class Engine {
   private updateWalk(dt: number) {
     const r = this.r!;
     const p = this.player;
+    this.applyGold();
+    if (r.nearGold(p.x, p.z)) {
+      this.goldFound = true; ls.set('bm-gold', '1');
+      r.setGoldFound(true); r.player.setGoldHelmet(); r.confettiAt(p.x, p.z);
+      sfx.fanfare();
+      this.toast('✨ Goldene Banane gefunden! Dein Helm glänzt jetzt golden.', 'good');
+    }
     const c = r.cam;
     const k = this.keys;
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
@@ -1210,6 +1217,8 @@ export class Engine {
   enterCode(raw: string): { ok: boolean; text: string } {
     const code = raw.trim().toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/\s+/g, ' ');
     if (!code) return { ok: false, text: 'Bitte einen Code eingeben.' };
+    const egg = this.easter(code);
+    if (egg) { this.toast(egg, 'good'); return { ok: true, text: egg }; }
     if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
     let amount = 0;
     const m = code.match(/^(GELD|MONEY|\$)\s*([0-9.,]+)\s*(K|TSD|MIO|M|MRD)?$/);
@@ -1572,6 +1581,13 @@ export class Engine {
     const r = this.r!;
     const ent = r.pickEntity(e.clientX, e.clientY);
     if (ent) {
+      if (ent.kind === 'building' && ent.type === 'base') {
+        // Easter Egg: zehnmal schnell auf die Base klicken
+        const now = performance.now();
+        this.baseClicks = this.baseClicks.filter((t) => now - t < 4000);
+        this.baseClicks.push(now);
+        if (this.baseClicks.length >= 10) { this.baseClicks = []; this.toast('👑 Du bist der Bananen-Boss! Alle Arbeiter jubeln.', 'good'); this.r?.startRain(6); sfx.fanfare(); }
+      }
       if (e.shiftKey) this.select(this.selection.includes(ent.id) ? this.selection.filter((i) => i !== ent.id) : [...this.selection, ent.id]);
       else this.select([ent.id]);
       return;
@@ -1622,9 +1638,43 @@ export class Engine {
     }
   }
 
+  // Konami-Code: ↑ ↑ ↓ ↓ ← → ← → B A
+  private konami = 0;
+  private static KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+  private baseClicks: number[] = [];
+  private goldApplied = false;
+  goldFound = ls.get('bm-gold') === '1';
+  disco(sec = 20) {
+    this.r?.startDisco(sec); this.r?.startRain(Math.min(sec, 12));
+    sfx.fanfare();
+  }
+  /** Versteckte Überraschungen */
+  easter(code: string): string | null {
+    switch (code) {
+      case 'BANANA': case 'BANANE': return '🍌 Bananaaa! Schön, dass du da bist.';
+      case 'AFFE': return '🐒 Ein Affe klaut sich eine Banane vom Haufen … und wird von einem Gabelstapler verscheucht.';
+      case '42': return '🌌 Die Antwort auf alles: 42 Bananen.';
+      case 'GOLD': return this.goldFound ? '✨ Du trägst schon den goldenen Helm!' : '✨ Irgendwo in der Fabrik funkelt eine goldene Banane … such in den Ecken!';
+      case 'KONAMI': return '⬆⬆⬇⬇⬅➡⬅➡ B A – probier es auf der Tastatur!';
+      case 'DISCO': this.disco(); return '🪩 Disco-Schicht! Die Fabrik feiert.';
+      case 'PAUSE': return '☕ Pause ist wichtig. Die Bananen laufen nicht weg – nur auf dem Band.';
+      case 'GELB': return '💛 Gelb ist die beste Farbe. Das ist Wissenschaft.';
+      default: return null;
+    }
+  }
+  private applyGold() {
+    if (this.goldApplied || !this.r) return;
+    this.goldApplied = true;
+    this.r.setGoldFound(this.goldFound);
+    if (this.goldFound) this.r.player.setGoldHelmet();
+  }
   private onKey(e: KeyboardEvent, down: boolean) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
+    if (down && !e.repeat) {
+      if (k === Engine.KONAMI[this.konami]) { if (++this.konami === Engine.KONAMI.length) { this.konami = 0; this.toast('🪩 Konami-Code! Disco-Schicht mit Bananenregen.', 'good'); this.disco(); } }
+      else this.konami = k === Engine.KONAMI[0] ? 1 : 0;
+    }
     if (k === 'f8') { e.preventDefault(); if (down && !e.repeat) this.buildDemo(); return; }
     if (k === 'f9') { e.preventDefault(); if (down && !e.repeat) this.buildMega(); return; }
     if (k === 'f10') { e.preventDefault(); if (down && !e.repeat) this.buildEndgame(); return; }

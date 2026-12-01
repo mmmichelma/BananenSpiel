@@ -60,10 +60,14 @@ export class Character {
   private held: THREE.Mesh;
   grabTimer = 0;
   onStep: (() => void) | null = null;
+  private helmetMat!: THREE.MeshStandardMaterial;
+  /** Easter Egg: goldener Helm */
+  setGoldHelmet() { const m = this.helmetMat; m.color.set('#ffc933'); m.metalness = 0.95; m.roughness = 0.18; m.emissive.set('#aa7a10'); m.emissiveIntensity = 0.35; m.needsUpdate = true; }
 
   constructor(look: CharacterLook = DEFAULT_LOOK) {
     const skin = std(look.skin, 0.55), shirt = std(look.shirt, 0.8), vest = std(look.vest, 0.6);
     const pants = std(look.pants, 0.85), boot = std('#3a2a1a', 0.7), helmet = std(look.helmet, 0.35, 0.1);
+    this.helmetMat = helmet as THREE.MeshStandardMaterial;
     const refl = std('#e8e8e8', 0.2, 0.6, { emissive: '#555555', emissiveIntensity: 0.4 });
     const glove = std('#4b5563', 0.85);
     const J = this.J;
