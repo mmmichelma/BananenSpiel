@@ -142,8 +142,13 @@ const B: BuildingDef[] = [
 export const BUILDINGS: Record<string, BuildingDef> = Object.fromEntries(B.map((b) => [b.id, b]));
 // Automatisierung ist teuer: Sammler, Maschinen und Verkaufsstationen kosten das Doppelte
 // (Strom, Lager und Logistik bleiben günstig, damit man früh nicht ausgebremst wird)
-export const AUTOMATION_PRICE = 2;
-for (const b of B) if (!b.hidden && (b.category === 'collector' || b.category === 'machine' || b.category === 'sell')) b.price *= AUTOMATION_PRICE;
+export const AUTOMATION_PRICE = 5;
+export const SUPPORT_PRICE = 2.5; // Strom und Lager
+for (const b of B) {
+  if (b.hidden) continue;
+  if (b.category === 'collector' || b.category === 'machine' || b.category === 'sell') b.price *= AUTOMATION_PRICE;
+  else if ((b.category === 'power' && b.id !== 'solarmini') || b.category === 'storage' || b.category === 'export') b.price *= SUPPORT_PRICE;
+}
 export const BUILDING_LIST = B;
 
 export interface BeltTier {
@@ -179,7 +184,7 @@ export function ipow(base: number, exp: number): number {
 }
 export const machineSpeed = (def: BuildingDef, level: number) => (def.speed || 0) * ipow(1.5, level - 1);
 export const qualityMult = (level: number) => 1 + 0.15 * (level - 1);
-export const UPGRADE_GROWTH = 2.1;
+export const UPGRADE_GROWTH = 2.4;
 export const upgradeCost = (def: BuildingDef, level: number) => def.price * ipow(UPGRADE_GROWTH, level);
 export const collectorRadius = (def: BuildingDef, level: number) => (def.radius || 0) + (level - 1);
 // Zwischenspeicher: höchstens 120 – sonst „horten“ sehr schnelle Maschinen tausende Bananen
@@ -195,14 +200,14 @@ export interface ManualUpgradeDef {
 export type ManualUpgradeId = 'tool' | 'finger' | 'strips' | 'hands' | 'tongs' | 'autosell' | 'autograb' | 'apprentice';
 
 export const MANUAL_UPGRADES: ManualUpgradeDef[] = [
-  { id: 'tool', name: 'Schaufel', desc: 'Werkzeug in der Hand: Schaufel → Grabegabel → Profi-Schaufel. Ein Klick schaufelt 2 / 3 / 4 Bananen auf einmal.', costs: [40, 300, 1800] },
-  { id: 'finger', name: 'Geschickte Finger', desc: 'Du musst weniger weit ziehen, um einen Streifen abzuschälen.', costs: [8, 60] },
-  { id: 'strips', name: 'Profi-Schältechnik', desc: 'Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.', costs: [35, 220] },
-  { id: 'hands', name: 'Mehr Hände', desc: 'Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.', costs: [20, 90, 400, 1800, 7500] },
-  { id: 'tongs', name: 'Bananenzange', desc: 'Ein Klick auf den Berg füllt alle freien Hände.', costs: [45] },
-  { id: 'autosell', name: 'Verkaufskorb', desc: 'An einer Verkaufsstation werden geschälte Bananen automatisch verkauft – du musst nur hinlaufen.', costs: [70] },
-  { id: 'autograb', name: 'Nachschub-Rutsche', desc: 'Leere Hände werden automatisch aus dem Berg gefüllt.', costs: [350, 1500, 6000, 24000] },
-  { id: 'apprentice', name: 'Schäl-Lehrling', desc: 'Ein Helfer schält automatisch Streifen ab.', costs: [250, 1200, 5000, 20000, 80000] },
+  { id: 'tool', name: 'Schaufel', desc: 'Werkzeug in der Hand: Schaufel → Grabegabel → Profi-Schaufel. Ein Klick schaufelt 2 / 3 / 4 Bananen auf einmal.', costs: [80, 600, 3600] },
+  { id: 'finger', name: 'Geschickte Finger', desc: 'Du musst weniger weit ziehen, um einen Streifen abzuschälen.', costs: [16, 120] },
+  { id: 'strips', name: 'Profi-Schältechnik', desc: 'Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.', costs: [70, 440] },
+  { id: 'hands', name: 'Mehr Hände', desc: 'Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.', costs: [40, 180, 800, 3600, 15000] },
+  { id: 'tongs', name: 'Bananenzange', desc: 'Ein Klick auf den Berg füllt alle freien Hände.', costs: [90] },
+  { id: 'autosell', name: 'Verkaufskorb', desc: 'An einer Verkaufsstation werden geschälte Bananen automatisch verkauft – du musst nur hinlaufen.', costs: [140] },
+  { id: 'autograb', name: 'Nachschub-Rutsche', desc: 'Leere Hände werden automatisch aus dem Berg gefüllt.', costs: [700, 3000, 12000, 48000] },
+  { id: 'apprentice', name: 'Schäl-Lehrling', desc: 'Ein Helfer schält automatisch Streifen ab.', costs: [500, 2400, 10000, 40000, 160000] },
 ];
 export const AUTOGRAB_RATE = [0, 0.5, 1, 2, 4];       // Bananen pro Sekunde
 export const APPRENTICE_RATE = [0, 0.6, 1.2, 2.5, 5, 10]; // Streifen pro Sekunde
@@ -220,7 +225,7 @@ export const PHASES = [
 // ---------------------------------------------------------------- Roboter
 // Helfer-Drohnen fliegen zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane)
 export const DRONE_MAX = 20;
-export const droneCost = (n: number) => Math.round(400 * ipow(1.7, n));          // Preis der (n+1)-ten Drohne
+export const droneCost = (n: number) => Math.round(1000 * ipow(1.8, n));          // Preis der (n+1)-ten Drohne
 export const DRONE_SPEED = [3.5, 5, 7, 10, 14];                                      // Felder pro Sekunde
 export const DRONE_CAP = [2, 4, 7, 12, 20];                                          // Bananen pro Flug
 export const DRONE_UP_COST = { speed: [400, 2500, 15000, 90000], cap: [600, 4000, 25000, 150000] };
@@ -231,7 +236,7 @@ export const RESEARCH: ResearchDef[] = [
   { id: 'process', name: 'Verarbeitungs-Technik', desc: 'Alle Produktionsmaschinen arbeiten schneller.', icon: '⚙', per: 0.12, max: 8, base: 25000 },
   { id: 'market', name: 'Marktforschung', desc: 'Alle Bananen bringen mehr Geld.', icon: '📈', per: 0.04, max: 8, base: 40000 },
 ];
-export function researchCost(def: ResearchDef, level: number): number { return def.base * Math.pow(5, level); }
+export function researchCost(def: ResearchDef, level: number): number { return def.base * 2.5 * Math.pow(5, level); }
 export function researchMult(def: ResearchDef, level: number): number { return 1 + def.per * level; }
 // Strom: Sammler und Maschinen brauchen kW. Reicht der Strom nicht, arbeiten alle langsamer (mindestens 35 %).
 export const GRID_KW = 30;          // Grundanschluss: reicht für die ersten Maschinen
@@ -271,7 +276,7 @@ export const SCENARIOS: ScenarioDef[] = [
   { id: 'reich', name: 'Schnell reich', desc: 'Verdiene 5 Mio. $ in 40 Minuten.', limit: 40 * 60, metric: 'revenue', target: 5e6 },
   { id: 'strom', name: 'Stromnetz', desc: 'Baue in 25 Minuten ein Stromnetz mit 300 kW – ohne Mangel.', limit: 25 * 60, metric: 'kw', target: 300 },
 ];
-export const MANAGER_COST = 25000;
+export const MANAGER_COST = 80000;
 // Anfang mit Handarbeit: Sammler und Drohnen erst nach so vielen Werkstatt-Upgrades (neue Spiele)
 export const HAND_GATE = 3;
 // Fabrik-Verkäufe bringen nur diesen Anteil des Wertes (Handverkauf bleibt voll) – Automatisierung zahlt sich langsamer aus
