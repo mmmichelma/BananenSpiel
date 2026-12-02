@@ -391,7 +391,7 @@ export class GameRenderer {
       e.set((rnd() - 0.5) * 0.3, rnd() * Math.PI * 2, Math.PI / 2 * (rnd() < 0.5 ? 0 : 0.0) + (rnd() - 0.5) * 0.3);
       q.setFromEuler(e);
       v.set(x, 0.1, z);
-      const s0 = 0.85 + rnd() * 0.3;
+      const s0 = 0.6 + rnd() * 0.25;
       sc.set(s0, s0, s0);
       this.scatterPos.push({ x, z, m: new THREE.Matrix4().compose(v, q, sc) });
     }
@@ -476,12 +476,20 @@ export class GameRenderer {
       if (x < 1 || z < 1 || x > MAP_W - 1 || z > MAP_H - 1) continue;
       e.set((rnd() - 0.5) * 0.4, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.5);
       q.setFromEuler(e);
-      const s0 = 1.1 + rnd() * 0.9;
-      v.set(x, 0.12 + s0 * 0.04, z); sc.set(s0, s0, s0);
+      const s0 = 0.5 + rnd() * 0.4;
+      v.set(x, 0.1 + s0 * 0.04, z); sc.set(s0, s0, s0);
       this.bunchPos.push({ x, z, m: new THREE.Matrix4().compose(v, q, sc) });
     }
     mesh.count = 0; mesh.castShadow = true; mesh.receiveShadow = true;
     return mesh;
+  }
+  // Liegt in der Nähe (höchstens r Felder) ein Bananenfeld? Dann ist es sinnvoll, dass dort Bananen liegen.
+  private nearPile(tx: number, tz: number, r: number): boolean {
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      const x = tx + dx, z = tz + dz;
+      if (x >= 0 && z >= 0 && x < MAP_W && z < MAP_H && this.sim.pile[z * MAP_W + x] > 0) return true;
+    }
+    return false;
   }
   private updateScatter() {
     if (this.scatterVersion === this.sim.structVersion) return;
@@ -489,7 +497,7 @@ export class GameRenderer {
     let bn = 0;
     for (const p of this.bunchPos) {
       const tx = Math.floor(p.x), tz = Math.floor(p.z);
-      if (this.sim.entAt(tx, tz) || this.sim.pile[tz * MAP_W + tx]) continue;
+      if (this.sim.entAt(tx, tz) || this.sim.pile[tz * MAP_W + tx] || !this.nearPile(tx, tz, 3)) continue;
       this.bunches.setMatrixAt(bn++, p.m);
     }
     this.bunches.count = bn;
@@ -497,7 +505,7 @@ export class GameRenderer {
     let n = 0;
     for (const p of this.scatterPos) {
       const tx = Math.floor(p.x), tz = Math.floor(p.z);
-      if (this.sim.entAt(tx, tz) || this.sim.pile[tz * MAP_W + tx]) continue;
+      if (this.sim.entAt(tx, tz) || this.sim.pile[tz * MAP_W + tx] || !this.nearPile(tx, tz, 4)) continue;
       this.scatter.setMatrixAt(n++, p.m);
     }
     this.scatter.count = n;

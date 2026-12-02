@@ -742,7 +742,19 @@ export class Sim {
       const e = this.entAt(x, y);
       if (e && e.kind === 'belt') return true;
     }
-    return this.footprint(type, x, y, dir).every(([cx, cy]) => this.cellFree(cx, cy, ignore));
+    if (!this.footprint(type, x, y, dir).every(([cx, cy]) => this.cellFree(cx, cy, ignore))) return false;
+    // Verkaufsstände dürfen nicht im Berg stehen: der Berg ist sichtbar breiter als seine Felder – 2 Felder Abstand
+    if (BUILDINGS[type].category === 'sell' && !BUILDINGS[type].fixed && this.pileNear(type, x, y, dir, 2)) return false;
+    return true;
+  }
+
+  /** Liegen Bananen im Umkreis (in Feldern) um die Grundfläche? */
+  pileNear(type: string, x: number, y: number, dir: number, margin: number): boolean {
+    const [w, h] = rotatedSize(BUILDINGS[type], dir);
+    for (let j = y - margin; j < y + h + margin; j++) for (let i = x - margin; i < x + w + margin; i++) {
+      if (inBounds(i, j) && this.pile[tileIndex(i, j)] > 0) return true;
+    }
+    return false;
   }
 
   private newBuilding(type: string, x: number, y: number, dir: number, level: number, invested: number): Building {

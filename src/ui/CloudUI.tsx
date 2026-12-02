@@ -7,6 +7,31 @@ import type { Engine } from '../engine';
 import { Modal } from './Modals';
 import { fmtInt, formatMoney } from './format';
 
+// Wer gerade da ist und wessen Fabrik offen ist – zum direkten Mitspielen (geht ohne Online-Speichern)
+function OpenGames({ engine, onClose, busy, setBusy }: { engine: Engine; onClose: () => void; busy: boolean; setBusy: (b: boolean) => void }) {
+  const games = engine.roomGames.filter((g) => g.code !== engine.roomCode);
+  const people = engine.lobby ? engine.lobby.people.filter((p) => p.id !== engine.roomMe?.id) : [];
+  const join = async (g: (typeof games)[number]) => {
+    setBusy(true);
+    try { await engine.joinRoomGame(g); onClose(); } catch (e) { engine.toast('Mitspielen: ' + (e as Error).message, 'bad'); }
+    setBusy(false);
+  };
+  return (
+    <section className="robot-card">
+      <div className="robot-head"><span className="robot-ico">🏭</span><div><b>Offene Fabriken ({games.length})</b><small>Ein Klick, und du spielst in der Fabrik mit. {people.length ? `Gerade online: ${people.map((p) => p.name).join(', ')}` : 'Gerade ist niemand sonst online.'}</small></div></div>
+      {!games.length && <p className="note">Noch ist keine Fabrik offen. Wer mitspielen lassen will, öffnet seine Fabrik („Meine Fabrik für Freunde öffnen“ oder unter „Mehrspieler“).</p>}
+      {games.map((g) => (
+        <div key={g.code} className="shop-row">
+          <span className="shop-ico" style={{ borderColor: '#3fae4b' }}>🟢</span>
+          <div className="shop-main"><b>{g.name}</b><small>{g.n} {g.n === 1 ? 'Spieler' : 'Spieler'} in dieser Fabrik</small></div>
+          <button className="btn small" disabled={busy} onClick={() => join(g)}>Mitspielen</button>
+        </div>
+      ))}
+      {!engine.roomMode && engine.roomAvailable && <div className="robot-actions"><button className="btn ghost" disabled={busy} onClick={() => { setBusy(true); engine.hostRoom(false).then(() => { engine.toast('Deine Fabrik ist offen – andere können jetzt mitspielen.', 'good'); }).catch((e) => engine.toast('Öffnen fehlgeschlagen: ' + (e as Error).message, 'bad')).finally(() => setBusy(false)); }}>Meine Fabrik für andere öffnen</button></div>}
+    </section>
+  );
+}
+
 export function CloudModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const c = engine.cloud;
   const [name, setName] = useState(engine.cloudName);
@@ -23,7 +48,8 @@ export function CloudModal({ engine, onClose }: { engine: Engine; onClose: () =>
           <p><b>Online-Konto ist für dich gerade nicht freigeschaltet.</b></p>
           <p>Claude erlaubt das Online-Konto auf dieser Seite nur Leuten, die der Besitzer eingeladen hat. Wer nur über einen öffentlichen Link kommt, darf hier nichts speichern – das ist eine Regel von Claude, kein Fehler im Spiel.</p>
           <p><b>So klappt es:</b> Der Besitzer öffnet oben rechts „Teilen“ und lädt dich mit deiner E-Mail-Adresse als <b>Bearbeiter</b> ein. Danach diese Seite neu laden – dann bist du automatisch angemeldet. Du musst bei claude.ai eingeloggt sein.</p>
-          <p className="note">Bis dahin kannst du ganz normal spielen: Deine Fabrik wird in diesem Browser gespeichert, und über „Mehrspieler“ kannst du trotzdem mit Freunden zusammen spielen.</p>
+          <p className="note">Bis dahin kannst du ganz normal spielen: Deine Fabrik wird in diesem Browser gespeichert. Mitspielen geht trotzdem – hier:</p>
+          <OpenGames engine={engine} onClose={onClose} busy={busy} setBusy={setBusy} />
         </div>
       </Modal>
     );
@@ -65,6 +91,8 @@ export function CloudModal({ engine, onClose }: { engine: Engine; onClose: () =>
           </label>
           {c.writable && <div className="robot-actions"><button className="btn ghost" onClick={() => { engine.cloudSave(true).then(() => { engine.toast('Online gespeichert.', 'good'); refresh(); }); }}>Jetzt online speichern</button></div>}
         </section>
+
+        <OpenGames engine={engine} onClose={onClose} busy={busy} setBusy={setBusy} />
 
         <section className="robot-card">
           <div className="robot-head"><span className="robot-ico">🤝</span><div><b>Freunde ({friends.length})</b><small>Grün = gerade da. Hat ein Freund seine Fabrik geöffnet, kannst du direkt mitspielen.</small></div></div>
