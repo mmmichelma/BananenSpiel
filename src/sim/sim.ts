@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
 
@@ -123,6 +123,7 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  handGate?: boolean; // neue Spiele: Sammler/Drohnen erst nach HAND_GATE Hand-Upgrades
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
   franchise?: number;  // Franchise-Stufe (Neues Spiel+): +10 % Verkaufserlös je Stufe
@@ -511,6 +512,7 @@ export class Sim {
   }
 
   buyDrone(): boolean {
+    if (this.handLocked) return false;
     if (this.drones.length >= DRONE_MAX) return false;
     const cost = droneCost(this.drones.length);
     const base = this.buildingList().find((b) => b.type === 'base');
@@ -763,9 +765,19 @@ export class Sim {
     this.structVersion++;
   }
 
+  /** Meiste gekaufte Werkstatt-Upgrades eines Spielers */
+  handUpgrades(): number {
+    let best = 0;
+    for (const m of Object.values(this.manuals)) { let n = 0; for (const v of Object.values(m.up)) n += v | 0; best = Math.max(best, n); }
+    return best;
+  }
+  /** Automatisierung noch gesperrt? (erst Hände aufrüsten) */
+  get handLocked(): boolean { return !!this.stats.handGate && !this.stats.creative && this.handUpgrades() < HAND_GATE; }
+
   place(type: string, x: number, y: number, dir: number, opts: { free?: boolean; level?: number; filter?: number; outMask?: number; prio?: boolean } = {}): Building | null {
     const def = BUILDINGS[type];
     if (!def || !this.canPlace(type, x, y, dir)) return null;
+    if (!opts.free && def.category === 'collector' && this.handLocked) return null;
     const level = opts.level || 1;
     const cost = opts.free ? 0 : buildCost(type, level);
     if (this.money < cost) return null;

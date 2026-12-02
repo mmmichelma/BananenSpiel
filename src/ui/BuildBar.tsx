@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Engine } from '../engine';
-import { BUILDING_LIST, BELT_TIERS, Category, beltThroughput } from '../sim/defs';
+import { BUILDING_LIST, BELT_TIERS, Category, beltThroughput, HAND_GATE } from '../sim/defs';
 import { formatMoney, fmtNum } from './format';
 import { IconCursor, IconBox, IconTrash, IconRotate, IconUndo } from './Icons';
 import { sfx } from './sound';
@@ -34,7 +34,8 @@ export function BuildBar({ engine }: { engine: Engine }) {
     : tab
       ? BUILDING_LIST.filter((d) => d.category === tab && !d.hidden).map((d) => ({
         key: d.id, name: d.name, price: d.price,
-        sub: d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
+        sub: d.category === 'collector' && engine.sim.handLocked ? `🔒 Erst ${HAND_GATE} Hand-Upgrades (${engine.sim.handUpgrades()}/${HAND_GATE})`
+          : d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
           : d.category === 'machine' ? `${d.speed}/s · ${d.desc}`
           : d.category === 'power' ? (d.kw ? `+${d.kw} kW` : `+${FUSION.kw} kW · Kern-Brennstoff`)
           : d.category === 'supply' ? `${d.rate}/s · wählt eine Zutat`

@@ -198,3 +198,20 @@ describe('Fusionsreaktor', () => {
     expect(acc(ING.helium)).toBe(false);
   });
 });
+
+describe('Handarbeit zuerst', () => {
+  it('Sammler und Drohnen erst nach 3 Hand-Upgrades', () => {
+    const sim = Sim.newGame();
+    sim.stats.handGate = true;
+    sim.money = 1e6;
+    const x = eastEdge(sim), y = PILE_CY - 1;
+    expect(sim.place('grab1', x, y, 0)).toBeNull();
+    expect(sim.buyDrone()).toBe(false);
+    expect(sim.buyManualUpgrade('finger')).toBe(true);
+    expect(sim.buyManualUpgrade('strips')).toBe(true);
+    expect(sim.place('grab1', x, y, 0)).toBeNull();
+    expect(sim.buyManualUpgrade('hands')).toBe(true);
+    expect(sim.handLocked).toBe(false);
+    expect(sim.place('grab1', x, y, 0)).toBeTruthy();
+  });
+});

@@ -173,7 +173,7 @@ describe('Fabrik', () => {
 
   it('Stau: volles Band stoppt den Sammler, nichts geht verloren', () => {
     const sim = Sim.newGame();
-    sim.money = 1000;
+    sim.money = 1000 + 2 * 3;
     const x = eastEdge(sim), y = PILE_CY - 1;
     const col = sim.place('grab2', x, y, 0)!;
     for (let i = 2; i < 5; i++) sim.placeBelt(x + i, y + 1, 0, 0); // Sackgasse
@@ -204,7 +204,7 @@ describe('Fabrik', () => {
     expect(machineSpeed(def, 1)).toBe(3);
     expect(machineSpeed(def, 3)).toBeCloseTo(6.75);
     expect(qualityMult(3)).toBeCloseTo(1.3);
-    expect(upgradeCost(def, 1)).toBeCloseTo(180);
+    expect(upgradeCost(def, 1)).toBeCloseTo(def.price * 1.8);
     const sim = Sim.newGame();
     sim.marketOn = false;
     sim.money = 1e6;
@@ -212,7 +212,7 @@ describe('Fabrik', () => {
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(line.peeler.level).toBe(3);
-    expect(line.peeler.invested).toBeCloseTo(100 + 180 + 324);
+    expect(line.peeler.invested).toBeCloseTo(def.price * (1 + 1.8 + 1.8 * 1.8));
     sim.stats.goals = (1 << GOALS.length) - 1; // Aufgaben-Belohnungen hier ausblenden
     const m0 = sim.money;
     run(sim, 30);

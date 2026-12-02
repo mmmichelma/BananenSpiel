@@ -297,6 +297,7 @@ const PAIRS: [string, string][] = [
   ['Meine Fabrik für Freunde öffnen', 'Open my factory for friends'], ['Deine Fabrik ist offen – Freunde können jetzt mitspielen.', 'Your factory is open – friends can join now.'], ['Rangliste', 'Leaderboard'], ['Verkaufte Bananen aller Spieler dieses Links.', 'Bananas sold by every player of this link.'], ['Noch niemand in der Rangliste.', 'Nobody on the leaderboard yet.'],
   ['Online-Spielstand aus deinem Claude-Konto geladen.', 'Online save loaded from your Claude account.'],
   ['Du darfst auf dieser Seite nur zuschauen: Deine Fabrik wird nur in diesem Browser gespeichert. Für Online-Speichern muss dich der Besitzer im „Teilen“-Menü als Bearbeiter einladen.', 'You can only view this page: your factory is saved in this browser only. To save online, the owner must invite you as an editor in the “Share” menu.'],
+  ['Rüste deine Hände auf', 'Upgrade your hands'],
   // Wirtschaft: Banane + 1 Zutat, Shop, Flughafen, Fusionsreaktor
   ['Wirtschaft', 'Economy'], ['Shop', 'Shop'], ['Zutaten-Shop', 'Ingredient shop'], ['🛒 Zutaten-Shop', '🛒 Ingredient shop'], ['🔗 Produktionskette', '🔗 Production chain'], ['✈ Flughafen & ⚛ Reaktor', '✈ Airport & ⚛ Reactor'],
   ['Wirtschaft: Zutaten-Shop, Produktionskette, Flughafen & Reaktor', 'Economy: ingredient shop, production chain, airport & reactor'],
@@ -367,6 +368,10 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^· (.+)$/, (m) => `· ${tr(m[1])}`], [/^(.+) ·$/, (m) => `${tr(m[1])} ·`], [/^(.+) \(\+?$/, (m) => `${tr(m[1])} (${m[0].endsWith('+') ? '+' : ''}`],
   [/^\((\d+)× (.+)\)$/, (m) => `(${m[1]}× ${tr(m[2])})`], [/^(.+)\/s$/, (m) => `${tr(m[1])}/s`],
   [/^Freunde \((\d+)\)$/, (m) => `Friends (${m[1]})`], [/^(.+) ist jetzt dein Freund\.$/, (m) => `${m[1]} is now your friend.`],
+  [/^Erst die Hände aufrüsten: (\d+)\/(\d+) Upgrades in der Werkstatt \(Schälbereich\)\.$/, (m) => `Upgrade your hands first: ${m[1]}/${m[2]} upgrades in the workshop (peeling area).`],
+  [/^🔒 Erst (\d+) Hand-Upgrades \((\d+)\/(\d+)\)$/, (m) => `🔒 Needs ${m[1]} hand upgrades (${m[2]}/${m[3]})`],
+  [/^Super, dein erstes Geld! Am Anfang ist Handarbeit alles: .*\((\d+)\/(\d+)\)\.$/, (m) => `Great, your first money! Early on, handwork is everything: buy hand upgrades in the “Workshop” (peeling area) – you can only build machines after ${m[2]} upgrades (${m[1]}/${m[2]}).`],
+  [/^Deine Hände sind fit! Spar jetzt (.+) \$ für einen Greifarm, der für dich arbeitet\.$/, (m) => `Your hands are ready! Now save $${m[1]} for a grabber arm that works for you.`],
   [/^(\d+)× im Einsatz$/, (m) => `${m[1]}× in use`], [/^Maschine: (.+)$/, (m) => `Machine: ${tr(m[1])}`], [/^(\d+) Stück$/, (m) => `${m[1]} pcs`],
   [/^Für Zutaten ausgegeben: (.+)$/, (m) => `Spent on ingredients: ${m[1]}`],
   [/^Phase (\d) – (.+) · Kreativ$/, (m) => `${tr(`Phase ${m[1]} – ${m[2]}`)} · Creative`],

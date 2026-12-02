@@ -81,21 +81,21 @@ export interface BuildingDef {
 
 const B: BuildingDef[] = [
   // ---------------------------------------------------------------- Sammelmaschinen
-  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 50, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
-  { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 300, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
-  { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 2000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
-  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 15000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
+  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 200, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
+  { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1000, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
+  { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 5000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
+  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 30000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
   { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 100000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
   { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1000000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
   { id: 'tower', name: 'Saugturm', category: 'collector', price: 40000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
   { id: 'crane', name: 'Portalkran', category: 'collector', price: 400000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
   { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 5000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
-  { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 100, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
-  { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 250, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
-  { id: 'mixer', name: 'Smoothie-Mixer', category: 'machine', price: 400, w: 2, h: 2, speed: 3, inStage: 1, outStage: 11, only: true, upgradable: true, desc: 'Geschält → Smoothie (schnelles Geld)' },
-  { id: 'fryer', name: 'Chips-Fritteuse', category: 'machine', price: 900, w: 2, h: 2, speed: 3, inStage: 2, outStage: 10, only: true, upgradable: true, desc: 'Geschnitten → Chips (schnelles Geld)' },
-  { id: 'oven', name: 'Backofen', category: 'machine', price: 500, w: 2, h: 2, speed: 2, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
+  { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 300, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
+  { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
+  { id: 'mixer', name: 'Smoothie-Mixer', category: 'machine', price: 800, w: 2, h: 2, speed: 3, inStage: 1, outStage: 11, only: true, upgradable: true, desc: 'Geschält → Smoothie (schnelles Geld)' },
+  { id: 'fryer', name: 'Chips-Fritteuse', category: 'machine', price: 1500, w: 2, h: 2, speed: 3, inStage: 2, outStage: 10, only: true, upgradable: true, desc: 'Geschnitten → Chips (schnelles Geld)' },
+  { id: 'oven', name: 'Backofen', category: 'machine', price: 1200, w: 2, h: 2, speed: 2, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
   { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 2, h: 2, speed: 2, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
   { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 2, h: 2, speed: 2, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
   { id: 'glaze', name: 'Glasiermaschine', category: 'machine', price: 10000, w: 2, h: 2, speed: 2, inStage: 5, upgradable: true, desc: 'Schokoliert → Glasiert' },
@@ -112,12 +112,12 @@ const B: BuildingDef[] = [
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
-  { id: 'sell1', name: 'Standard-Verkauf', category: 'sell', price: 200, w: 2, h: 2, rate: 10, desc: 'Verkauft 10 Bananen/s. Nimmt von allen Seiten an.' },
+  { id: 'sell1', name: 'Standard-Verkauf', category: 'sell', price: 500, w: 2, h: 2, rate: 10, desc: 'Verkauft 10 Bananen/s. Nimmt von allen Seiten an.' },
   { id: 'sell2', name: 'Großhandel', category: 'sell', price: 15000, w: 3, h: 3, rate: 50, desc: 'Verkauft 50 Bananen/s.' },
   { id: 'sell3', name: 'Exportzentrum', category: 'sell', price: 250000, w: 3, h: 3, rate: 250, desc: 'Verkauft 250 Bananen/s.' },
   { id: 'sell4', name: 'Globales Vertriebszentrum', category: 'sell', price: 2000000, w: 4, h: 4, rate: 1000, desc: 'Verkauft 1.000 Bananen/s.' },
   // ---------------------------------------------------------------- Strom
-  { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 15, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
+  { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 40, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
   { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
   { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 6000, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
@@ -265,7 +265,9 @@ export const SCENARIOS: ScenarioDef[] = [
   { id: 'reich', name: 'Schnell reich', desc: 'Verdiene 5 Mio. $ in 40 Minuten.', limit: 40 * 60, metric: 'revenue', target: 5e6 },
   { id: 'strom', name: 'Stromnetz', desc: 'Baue in 25 Minuten ein Stromnetz mit 300 kW – ohne Mangel.', limit: 25 * 60, metric: 'kw', target: 300 },
 ];
-export const MANAGER_COST = 5000;   // Manager-Roboter: rüstet die Fabrik automatisch auf
+export const MANAGER_COST = 5000;
+// Anfang mit Handarbeit: Sammler und Drohnen erst nach so vielen Werkstatt-Upgrades (neue Spiele)
+export const HAND_GATE = 3;   // Manager-Roboter: rüstet die Fabrik automatisch auf
 
 // ---------------------------------------------------------------- Aufgaben & Erfolge
 // Werden automatisch in der Simulation geprüft (jede Sekunde) und belohnt – auf allen Geräten gleich.

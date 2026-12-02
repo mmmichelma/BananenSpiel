@@ -4,7 +4,7 @@
  * Ein gelber Pfeil in der 3D-Welt zeigt, wohin es geht.
  */
 import type { Engine } from './engine';
-import { BUILDINGS, MAP_W } from './sim/defs';
+import { BUILDINGS, MAP_W, HAND_GATE } from './sim/defs';
 
 export interface TutView { i: number; n: number; title: string; text: string; progress: number | null }
 
@@ -87,10 +87,16 @@ const STEPS: Step[] = [
     target: baseTarget,
   },
   {
+    title: 'Rüste deine Hände auf',
+    text: (e) => `Super, dein erstes Geld! Am Anfang ist Handarbeit alles: Kauf in der „Werkstatt“ (im Schälbereich) Upgrades für deine Hände – erst nach ${HAND_GATE} Upgrades kannst du Maschinen bauen (${e.sim.handUpgrades()}/${HAND_GATE}).`,
+    done: (e) => !e.sim.handLocked || count(e).collectors > 0,
+    progress: (e) => Math.min(1, e.sim.handUpgrades() / HAND_GATE),
+  },
+  {
     title: 'Spar auf deinen ersten Greifarm',
-    text: () => 'Super, dein erstes Geld! Hol mehr Bananen, schäl sie und verkauf sie. Bei 50 $ kannst du einen Greifarm kaufen, der für dich arbeitet. Tipp: In der „Werkstatt“ im Schälbereich gibt es Upgrades für deine Hände.',
-    done: (e) => e.sim.money >= 50 || count(e).collectors > 0,
-    progress: (e) => Math.min(1, e.sim.money / 50),
+    text: () => `Deine Hände sind fit! Spar jetzt ${BUILDINGS.grab1.price} $ für einen Greifarm, der für dich arbeitet.`,
+    done: (e) => e.sim.money >= BUILDINGS.grab1.price || count(e).collectors > 0,
+    progress: (e) => Math.min(1, e.sim.money / BUILDINGS.grab1.price),
   },
   {
     title: 'Bau einen Greifarm',
@@ -101,9 +107,9 @@ const STEPS: Step[] = [
   },
   {
     title: 'Strom: Solarmodul',
-    text: () => 'Ohne Strom läuft keine Maschine! Spar 15 $ und bau unter „Strom“ ein Solarmodul (+2 kW) direkt neben den Greifarm – dann legt er los.',
+    text: () => `Ohne Strom läuft keine Maschine! Spar ${BUILDINGS.solarmini.price} $ und bau unter „Strom“ ein Solarmodul (+2 kW) direkt neben den Greifarm – dann legt er los.`,
     done: (e) => e.sim.power.supply > 0 || e.sim.buildingList().some((b) => (BUILDINGS[b.type].kw ?? 0) > 0),
-    progress: (e) => Math.min(1, e.sim.money / 15),
+    progress: (e) => Math.min(1, e.sim.money / BUILDINGS.solarmini.price),
     target: edgeNearBase,
   },
   {
@@ -114,9 +120,9 @@ const STEPS: Step[] = [
   },
   {
     title: 'Deine erste Maschine',
-    text: () => 'Deine Fabrik läuft! Mit 100 $ kannst du eine Schälmaschine („Produktion“) in die Linie bauen: Band rein bei den grünen Pfeilen, raus beim orangen. Geschälte Bananen bringen 3 $.',
+    text: () => `Deine Fabrik läuft! Mit ${BUILDINGS.peeler.price} $ kannst du eine Schälmaschine („Produktion“) in die Linie bauen: Band rein bei den grünen Pfeilen, raus beim orangen. Geschälte Bananen bringen 3 $.`,
     done: (e) => count(e).machines > 0,
-    progress: (e) => Math.min(1, e.sim.money / 100),
+    progress: (e) => Math.min(1, e.sim.money / BUILDINGS.peeler.price),
   },
 ];
 
