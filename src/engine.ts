@@ -1025,7 +1025,7 @@ export class Engine {
   // ---------------------------------------------------------------- Laufen & Ansicht
   setView(v: View) {
     this.view = v;
-    if (v === 'walk' && this.pcWalk && !this.aimHintShown && this.loaded) { this.aimHintShown = true; setTimeout(() => this.toast(this.fpActive ? '👁 Klicke ins Spiel, dann steuerst du mit der Maus. W/A/S/D laufen, Tab = Bau-Menü, Esc gibt die Maus frei, F3 = Dritte Person.' : '🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.'), 600); }
+    if (v === 'walk' && (this.pcWalk || this.fpTouch) && !this.aimHintShown && this.loaded) { this.aimHintShown = true; setTimeout(() => this.toast(this.fpTouch ? '👁 Ich-Perspektive: Joystick links zum Laufen, Wischen zum Umschauen. Umschalten in den Einstellungen.' : this.fpActive ? '👁 Klicke ins Spiel, dann steuerst du mit der Maus. W/A/S/D laufen, Tab = Bau-Menü, Esc gibt die Maus frei, F3 = Dritte Person.' : '🖱 Die Figur läuft zum Mauszeiger (W vor, S zurück, A/D seitwärts). Tab öffnet das Bau-Menü.'), 600); }
     if (v !== 'walk') { this.quickMenu = false; this.r?.setAim(null, 0); if (this.r) this.r.cam.fp = false; if (document.pointerLockElement) document.exitPointerLock(); }
     const r = this.r;
     if (!r) return;
@@ -1569,11 +1569,18 @@ export class Engine {
       this.lastCamDrag = performance.now();
       const sens = this.settings.sensitivity;
       const inv = this.settings.invertY ? -1 : 1;
+      if (this.fpActive && p.type !== 'mouse') {
+        // Ego-Ansicht am Handy: Wischen dreht den Blick (Joystick bleibt zum Laufen)
+        const c = this.r.cam;
+        c.yaw -= (p.x - prev.x) * 0.0055 * sens;
+        c.look = Math.max(-1.45, Math.min(1.45, c.look - (p.y - prev.y) * 0.0045 * sens * (this.settings.invertY ? -1 : 1)));
+        return;
+      }
       this.r.rotate(-(p.x - prev.x) * 0.006 * sens, (p.y - prev.y) * 0.004 * sens * inv * (this.view === 'walk' ? 1.2 : 1));
       return;
     }
     // Im Laufen-Modus dreht Ziehen die Kamera (statt sie zu verschieben)
-    if (this.view === 'walk' && this.gesture === 'pending' && moved > 6 && !this.mouseAimActive && !this.fpActive) this.gesture = 'rotate';
+    if (this.view === 'walk' && this.gesture === 'pending' && moved > 6 && !this.mouseAimActive && !(this.fpActive && this.finePointer)) this.gesture = 'rotate';
     if ((this.gesture === 'pending' && moved > 6) || (this.gesture === 'place' && p && p.type !== 'mouse' && moved > 14)) this.gesture = 'pan';
     if (this.gesture === 'pan') {
       const gp = this.r.groundPoint(e.clientX, e.clientY);
@@ -1713,10 +1720,12 @@ export class Engine {
   private aimHintShown = false;
   private get finePointer(): boolean { return typeof matchMedia !== 'undefined' && !matchMedia('(pointer: coarse)').matches; }
   /** Ego-Perspektive am PC: Maus wird eingefangen und steuert die Blickrichtung wie in jedem normalen Spiel */
-  get fpActive(): boolean { return this.settings.fp && this.view === 'walk' && this.finePointer; }
+  get fpActive(): boolean { return this.settings.fp && this.view === 'walk'; }
+  /** Am PC mit Maus-Einfangen, auf Handy/Tablet mit Wischen zum Umschauen */
+  get fpTouch(): boolean { return this.fpActive && !this.finePointer; }
   fpLocked = false;
   /** Laufen-Modus am PC (Ego oder Maus-Richtung): Bau-Leiste ist per Tab erreichbar */
-  get pcWalk(): boolean { return this.fpActive || this.mouseAimActive; }
+  get pcWalk(): boolean { return (this.fpActive && this.finePointer) || this.mouseAimActive; }
   get mouseAimActive(): boolean {
     return this.settings.mouseAim && !this.settings.fp && this.view === 'walk' && this.finePointer;
   }

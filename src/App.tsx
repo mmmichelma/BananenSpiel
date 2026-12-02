@@ -141,7 +141,7 @@ export default function App() {
             </div>
           )}
           {(!engine.pcWalk || engine.quickMenu) && <BuildBar engine={engine} />}
-          {engine.fpActive && !engine.quickMenu && modal === 'none' && (engine.fpLocked ? <div className="crosshair" /> : <div className="fp-hint">Klicke ins Spiel, um die Maus zu steuern<small>Esc gibt die Maus frei · Tab Bau-Menü · F3 Dritte Person</small></div>)}
+          {engine.fpActive && !engine.quickMenu && modal === 'none' && (engine.fpLocked || engine.fpTouch ? <div className="crosshair" /> : <div className="fp-hint">Klicke ins Spiel, um die Maus zu steuern<small>Esc gibt die Maus frei · Tab Bau-Menü · F3 Dritte Person</small></div>)}
           {engine.tooltip && (
             <div className={'tooltip' + (engine.tooltip.ok ? '' : ' bad')} style={{ left: engine.tooltip.x + 16, top: engine.tooltip.y + 18 }}>{engine.tooltip.text}</div>
           )}

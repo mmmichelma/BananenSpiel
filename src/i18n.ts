@@ -142,6 +142,8 @@ const PAIRS: [string, string][] = [
   ['Klicke ins Spiel, um die Maus zu steuern', 'Click into the game to control with the mouse'], ['Esc gibt die Maus frei · Tab Bau-Menü · F3 Dritte Person', 'Esc releases the mouse · Tab build menu · F3 third person'],
   ['👁 Ego-Perspektive', '👁 First person'], ['🧍 Dritte Person', '🧍 Third person'],
   ['👁 Klicke ins Spiel, dann steuerst du mit der Maus. W/A/S/D laufen, Tab = Bau-Menü, Esc gibt die Maus frei, F3 = Dritte Person.', '👁 Click into the game to control with the mouse. W/A/S/D walk, Tab = build menu, Esc releases the mouse, F3 = third person.'],
+  ['Ego-Perspektive', 'First person'], ['Ich-Sicht: PC = Klick fängt die Maus ein (F3 wechselt), Handy = Wischen zum Umschauen', 'First person: PC = click captures the mouse (F3 switches), phone = swipe to look around'],
+  ['👁 Ich-Perspektive: Joystick links zum Laufen, Wischen zum Umschauen. Umschalten in den Einstellungen.', '👁 First person: joystick on the left to walk, swipe to look around. Switch in the settings.'],
   // Nebenprodukte
   ['Bananenchips', 'Banana chips'], ['Chips', 'Chips'], ['Bananen-Smoothie', 'Banana smoothie'], ['Smoothie', 'Smoothie'], ['Smoothie-Mixer', 'Smoothie mixer'], ['Chips-Fritteuse', 'Chip fryer'],
   ['Geschält → Smoothie (schnelles Geld)', 'Peeled → Smoothie (quick cash)'], ['Geschnitten → Chips (schnelles Geld)', 'Sliced → Chips (quick cash)'],
