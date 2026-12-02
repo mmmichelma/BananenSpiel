@@ -258,8 +258,18 @@ export class Yard {
   }
 
   // Wege liegen auf der Fahrbahn rund um die Anlage (Streifen 3–10 Felder vom Rand)
+  // Gesperrt: Bananenhaufen oder Gebäude (wird von der Welt gesetzt) – dort fährt und läuft niemand
+  blocked: (x: number, z: number) => boolean = () => false;
+  private free(x: number, z: number, r: number) {
+    for (const [ox, oz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (this.blocked(x + ox, z + oz)) return false;
+    return true;
+  }
   private pickStart(a: Agent) {
-    const p = this.randomRoadPoint(); a.x = p[0]; a.z = p[1];
+    for (let k = 0; k < 20; k++) {
+      const p = this.randomRoadPoint();
+      if (this.free(p[0], p[1], a.kind === 2 ? 3 : 1.5)) { a.x = p[0]; a.z = p[1]; return; }
+    }
+    a.x = -50; a.z = -50; a.tx = a.x; a.tz = a.z; // kein Platz: unsichtbar parken
   }
   private randomRoadPoint(): [number, number] {
     const r = this.rand, band = 3.5 + r() * 6;
@@ -291,8 +301,18 @@ export class Yard {
     let w = 0, f = 0, tk = 0;
     for (const a of this.agents) {
       const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
+      if (a.x < 0) { if (this.rand() < dt) { this.pickStart(a); this.pickTarget(a); } continue; }
       if (d < 0.4) { this.pickTarget(a); if (this.rand() < 0.3) this.pickStart(a); }
-      else { a.x += dx / d * a.speed * dt; a.z += dz / d * a.speed * dt; a.dir = Math.atan2(dx, dz); }
+      else {
+        const step = a.speed * dt, nx = a.x + dx / d * step, nz = a.z + dz / d * step;
+        // Vorausschauen: steht vorne Bananenhaufen oder ein Gebäude, wird umgedreht
+        const look = a.kind === 2 ? 3.2 : a.kind ? 1.6 : 0.6;
+        if (this.blocked(nx + dx / d * look, nz + dz / d * look) || this.blocked(nx, nz)) {
+          a.tx = a.x - (a.tx - a.x); a.tz = a.z - (a.tz - a.z);
+          a.tx = Math.max(6, Math.min(MAP_W - 6, a.tx)); a.tz = Math.max(6, Math.min(MAP_H - 6, a.tz));
+          if (this.blocked(a.x, a.z)) this.pickStart(a);
+        } else { a.x = nx; a.z = nz; a.dir = Math.atan2(dx, dz); }
+      }
       this.q.setFromAxisAngle(this.up, a.dir);
       if (a.kind === 0) {
         const bob = Math.abs(Math.sin(time * 7 + a.phase)) * 0.05;

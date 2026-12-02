@@ -1632,8 +1632,39 @@ function buildReactor(type: string): Model {
 
 // ---------------------------------------------------------------- Bananen-Raumhafen (6×6)
 // Solarpanel: glänzendes Silizium unter Glas mit Klarlack und Sonnen-Reflexion
+// Solarzellen-Muster: dunkelblaue Zellen mit feinen Silberbahnen (Busbars), Zellfugen und Alurahmen
+let solarTex: THREE.Texture | null = null;
+function solarCells(): THREE.Texture {
+  if (solarTex) return solarTex;
+  solarTex = canvasTexture(512, 512, (ctx) => {
+    ctx.fillStyle = '#8a94a3'; ctx.fillRect(0, 0, 512, 512);           // Rahmen / Fugen
+    const cols = 6, rows = 8, pad = 14, gap = 5;
+    const cw = (512 - pad * 2 - gap * (cols - 1)) / cols, ch = (512 - pad * 2 - gap * (rows - 1)) / rows;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = pad + c * (cw + gap), y = pad + r * (ch + gap);
+      const g = ctx.createLinearGradient(x, y, x + cw, y + ch);
+      g.addColorStop(0, '#132c5e'); g.addColorStop(0.5, '#0c1f48'); g.addColorStop(1, '#16336c');
+      ctx.fillStyle = g; ctx.fillRect(x, y, cw, ch);
+      // abgeschrägte Ecken der monokristallinen Zellen
+      ctx.fillStyle = '#8a94a3';
+      const k = 6;
+      for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + cw, y, -1, 1], [x, y + ch, 1, -1], [x + cw, y + ch, -1, -1]] as const) {
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * k, cy); ctx.lineTo(cx, cy + dy * k); ctx.closePath(); ctx.fill();
+      }
+      // feine Leiterbahnen quer, zwei Busbars längs
+      ctx.strokeStyle = 'rgba(200,215,235,0.28)'; ctx.lineWidth = 1;
+      for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(x, y + i * ch / 9); ctx.lineTo(x + cw, y + i * ch / 9); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(225,232,242,0.85)';
+      ctx.fillRect(x + cw * 0.3 - 1.5, y, 3, ch); ctx.fillRect(x + cw * 0.7 - 1.5, y, 3, ch);
+    }
+    ctx.strokeStyle = '#8e98a6'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 502, 502);  // Alurahmen
+  }, false);
+  return solarTex;
+}
+// Solarpanel: Zellen-Muster unter Glas mit Klarlack und Sonnen-Reflexion
 function solarGlass(color: string): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.16, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 2.4, emissive: '#0a1a40', emissiveIntensity: 0.25 });
+  void color;
+  return new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: solarCells(), roughness: 0.3, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.9, emissive: '#0a1a40', emissiveIntensity: 0.25 });
 }
 // ---------------------------------------------------------------- Strom: Solarfeld (3×3) und Schalen-Kraftwerk (5×5)
 function buildSolarMini(type: string): Model {

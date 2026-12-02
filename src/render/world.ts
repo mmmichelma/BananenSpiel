@@ -869,6 +869,13 @@ export class GameRenderer {
     this.pile.update(dt, this.camera.position);
     this.updateBeacon();
     this.updateDayNight(dt);
+    this.yard.blocked = (x, z) => {
+      const tx = Math.floor(x), tz = Math.floor(z);
+      if (tx < 0 || tz < 0 || tx >= MAP_W || tz >= MAP_H) return false;
+      if (this.sim.pile[tileIndex(tx, tz)] > 0) return true;
+      const e = this.sim.entAt(tx, tz);
+      return !!e && e.kind === 'building';
+    };
     this.yard.update(dt, this.time);
     this.env.refresh(this.sim.structVersion, (x, z) => { const tx = Math.floor(x), tz = Math.floor(z); return !!this.sim.entAt(tx, tz); });
     this.updateEggs(dt);
