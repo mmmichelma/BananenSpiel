@@ -68,6 +68,7 @@ export class Environment {
     for (let x = 6; x < MAP_W - 6; x += 5 + r() * 9) {
       for (const south of [false, true]) {
         const z = south ? MAP_H - edge(Math.floor(r() * 3)) : edge(Math.floor(r() * 3));
+        if (south && Math.abs(x - MAP_W / 2) < 13) { r(); continue; } // Tordurchfahrt frei
         const kind = r();
         if (kind < 0.35) { for (let k = 0; k < 1 + Math.floor(r() * 3); k++) barrels.add(x + k * 0.9, z, compose(x + k * 0.9, 0, z, 0), col.set(barrelCols[Math.floor(r() * 4)])); }
         else if (kind < 0.65) { pallets.add(x, z, compose(x, 0, z, r() * 0.3)); for (let h = 0; h < 1 + Math.floor(r() * 2); h++) crates.add(x, z, compose(x + (r() - 0.5) * 0.15, h * 0.8, z, r() * 0.4)); }

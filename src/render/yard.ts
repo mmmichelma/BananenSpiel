@@ -64,7 +64,9 @@ function lowPoly(geo: THREE.BufferGeometry, color: string, rough = 0.8) {
   return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.05 }));
 }
 
-interface Agent { x: number; z: number; tx: number; tz: number; speed: number; phase: number; kind: 0 | 1 | 2; dir: number }
+interface Agent { x: number; z: number; tx: number; tz: number; speed: number; phase: number; kind: 0 | 1 | 2; dir: number; trip?: number; wait?: number }
+// Tor in der Südmauer: Lastwagen fahren hier hinaus in die Welt und kommen wieder zurück
+const GATE_X = MAP_W / 2, GATE_HALF = 7;
 
 export class Yard {
   group = new THREE.Group();
@@ -110,7 +112,9 @@ export class Yard {
       }
     });
     const walls: [number, number, number, number][] = [
-      [MAP_W / 2, -0.5, MAP_W + 2, 1], [MAP_W / 2, MAP_H + 0.5, MAP_W + 2, 1],
+      [MAP_W / 2, -0.5, MAP_W + 2, 1],
+      // Südmauer mit Toröffnung für die Lastwagen
+      [(GATE_X - GATE_HALF - 1) / 2, MAP_H + 0.5, GATE_X - GATE_HALF + 1, 1], [(GATE_X + GATE_HALF + MAP_W + 1) / 2, MAP_H + 0.5, MAP_W + 1 - GATE_X - GATE_HALF, 1],
       [-0.5, MAP_H / 2, 1, MAP_H], [MAP_W + 0.5, MAP_H / 2, 1, MAP_H],
     ];
     for (const [x, z, w, d] of walls) {
@@ -132,6 +136,7 @@ export class Yard {
     const col = new THREE.Color();
     const hutCols = ['#caa66f', '#b88a55', '#8a97a6', '#c4553a', '#4a7a9a', '#d8c9a8'];
     const place = (x: number, z: number, w: number, d: number, h: number, ry: number) => {
+      if (z > MAP_H / 2 && Math.abs(x - GATE_X) < GATE_HALF + 4 + w / 2) return; // Torzufahrt frei lassen
       this.q.setFromAxisAngle(this.up, ry);
       this.m4.compose(this.v.set(x, h / 2, z), this.q, this.s.set(w, h, d)); huts.setMatrixAt(n, this.m4);
       this.m4.compose(this.v.set(x, h + 0.12, z), this.q, this.s.set(w + 0.5, 0.25, d + 0.5)); roofs.setMatrixAt(n, this.m4);
@@ -158,7 +163,7 @@ export class Yard {
     const poleGeo = new THREE.CylinderGeometry(0.12, 0.18, 12, 8);
     const headGeo = new THREE.BoxGeometry(1.8, 0.7, 0.5);
     const masts: [number, number][] = [];
-    for (const x of [3, MAP_W / 2, MAP_W - 3]) for (const z of [3, MAP_H - 3]) masts.push([x, z]);
+    for (const x of [3, MAP_W / 2, MAP_W - 3]) for (const z of [3, MAP_H - 3]) masts.push([x === MAP_W / 2 && z > 10 ? x + GATE_HALF + 6 : x, z]);
     for (const z of [MAP_H / 2]) for (const x of [3, MAP_W - 3]) masts.push([x, z]);
     const poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshStandardMaterial({ color: '#4a4f57', roughness: 0.5, metalness: 0.6 }), masts.length);
     const heads = new THREE.InstancedMesh(headGeo, this.lampMat, masts.length);
@@ -218,7 +223,7 @@ export class Yard {
         x = r() < 0.5 ? -10 - r() * 50 : MAP_W + 10 + r() * 50;
         z = -50 + r() * (MAP_H + 100);
         if (r() < 0.4) { x = -20 + r() * (MAP_W + 40); z = r() < 0.5 ? -8 - r() * 50 : MAP_H + 8 + r() * 50; }
-        if (x < -4 || x > MAP_W + 4 || z < -4 || z > MAP_H + 4) break;
+        if ((x < -4 || x > MAP_W + 4 || z < -4 || z > MAP_H + 4) && !(z > MAP_H && Math.abs(x - GATE_X) < 14)) break; // nicht auf die Zufahrtsstraße
       }
       const h = 5 + r() * 9, lean = (r() - 0.5) * 0.25;
       this.q.setFromEuler(new THREE.Euler(lean, r() * 6, lean));
@@ -272,7 +277,7 @@ export class Yard {
     a.x = -50; a.z = -50; a.tx = a.x; a.tz = a.z; // kein Platz: unsichtbar parken
   }
   private randomRoadPoint(): [number, number] {
-    const r = this.rand, band = 3.5 + r() * 6;
+    const r = this.rand, band = 7 + r() * 3;
     const side = Math.floor(r() * 4);
     if (side === 0) return [8 + r() * (MAP_W - 16), band];
     if (side === 1) return [8 + r() * (MAP_W - 16), MAP_H - band];
@@ -298,11 +303,42 @@ export class Yard {
     if (this.poolMat) this.poolMat.opacity = k * 0.5;
   }
 
+  // ---------------------------------------------------------------- Auslieferung durch das Tor
+  private tk = 0;
+  private drawTruck(a: Agent) {
+    if (a.wait && a.wait > 0) return; // gerade draußen in der Welt unterwegs
+    this.q.setFromAxisAngle(this.up, a.dir);
+    this.m4.compose(this.v.set(a.x, 0, a.z), this.q, this.s.set(1, 1, 1));
+    this.truckCab.setMatrixAt(this.tk, this.m4); this.truckBox.setMatrixAt(this.tk, this.m4); this.tk++;
+  }
+  private drive(a: Agent, tx: number, tz: number, dt: number): boolean {
+    const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
+    if (d < 0.3) { a.x = tx; a.z = tz; return true; }
+    const step = Math.min(d, a.speed * dt);
+    a.x += dx / d * step; a.z += dz / d * step; a.dir = Math.atan2(dx, dz);
+    return false;
+  }
+  /** Fahrt durch das Tor: 1 zur Torzufahrt · 2 hinaus · 3 draußen · 4 zurück herein. true = Fahrt läuft */
+  private tripStep(a: Agent, dt: number): boolean {
+    const OUT = GATE_X + 2.2, IN = GATE_X - 2.2, ROAD = MAP_H - 8.5, FAR = MAP_H + 190;
+    if (!a.trip) {
+      // Lastwagen auf der Südstraße in der Nähe des Tors: ab und zu hinaus zur Auslieferung
+      if (a.z > MAP_H - 12 && Math.abs(a.x - GATE_X) < 30 && this.rand() < dt * 0.25) a.trip = 1;
+      else return false;
+    }
+    if (a.trip === 1) { if (this.drive(a, OUT, ROAD, dt)) a.trip = 2; }
+    else if (a.trip === 2) { a.speed = 7; if (this.drive(a, OUT, FAR, dt)) { a.trip = 3; a.wait = 15 + this.rand() * 25; } }
+    else if (a.trip === 3) { a.wait! -= dt; if (a.wait! <= 0) { a.wait = 0; a.x = IN; a.z = FAR; a.trip = 4; } }
+    else if (a.trip === 4) { if (this.drive(a, IN, ROAD, dt)) { a.trip = 0; a.speed = 4.2; a.tz = a.z; a.tx = Math.max(8, Math.min(MAP_W - 8, a.x + (this.rand() < 0.5 ? -60 : 60))); } }
+    return true;
+  }
+
   update(dt: number, time: number) {
     let w = 0, f = 0, tk = 0;
     for (const a of this.agents) {
       const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
       if (a.x < 0) { if (this.rand() < dt) { this.pickStart(a); this.pickTarget(a); } continue; }
+      if (a.kind === 2 && this.tripStep(a, dt)) { this.drawTruck(a); continue; }
       if (d < 0.4) { if (this.rand() < 0.3) this.pickStart(a); this.pickTarget(a); }
       else {
         const step = a.speed * dt, nx = a.x + dx / d * step, nz = a.z + dz / d * step;
@@ -320,8 +356,7 @@ export class Yard {
         this.m4.compose(this.v.set(a.x, bob, a.z), this.q, this.s.set(1, 1, 1));
         this.workerBody.setMatrixAt(w, this.m4); this.workerHead.setMatrixAt(w, this.m4); w++;
       } else if (a.kind === 2) {
-        this.m4.compose(this.v.set(a.x, 0, a.z), this.q, this.s.set(1, 1, 1));
-        this.truckCab.setMatrixAt(tk, this.m4); this.truckBox.setMatrixAt(tk, this.m4); tk++;
+        this.drawTruck(a);
       } else {
         this.m4.compose(this.v.set(a.x, 0, a.z), this.q, this.s.set(1, 1, 1));
         this.forkBody.setMatrixAt(f, this.m4); this.forkMast.setMatrixAt(f, this.m4); this.forkCab.setMatrixAt(f, this.m4); f++;
@@ -337,7 +372,9 @@ export class Yard {
     }
     this.birds.instanceMatrix.needsUpdate = true;
     for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox]) m.instanceMatrix.needsUpdate = true;
-    this.truckCab.count = this.truckBox.count = tk;
+    this.truckCab.count = this.truckBox.count = this.tk;
+    this.tk = 0;
+    void tk;
     this.workerBody.count = this.workerHead.count = w;
     this.forkBody.count = this.forkMast.count = this.forkCab.count = f;
   }
