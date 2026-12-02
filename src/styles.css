@@ -555,3 +555,11 @@ html.compact .minimap { bottom: 64px; }
 .info dd.bad { color: #ff8a7a; }
 .stage-chips button:disabled { opacity: .45; }
 .cloud-search { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: inherit; font: inherit; }
+/* Schälbereich: Kopfzeile darf nicht über den Rand ragen – Reiter in eine eigene Zeile */
+.peel { max-width: calc(100vw - 20px); box-sizing: border-box; }
+.peel .panel-head { flex-wrap: wrap; row-gap: 8px; min-width: 0; }
+.peel .panel-head b { white-space: nowrap; }
+.peel .panel-head .hands { white-space: nowrap; }
+.peel .panel-head .x { margin-left: auto; flex: none; }
+.peel .panel-head .seg { order: 10; flex: 1 1 100%; display: flex; }
+.peel .panel-head .seg button { flex: 1; }
