@@ -5,12 +5,13 @@ Apple erlaubt das nicht unter Windows oder Linux. Dieses Projekt ist dafür vorb
 
 ## Bauen auf einem Mac
 1. Xcode aus dem App Store installieren (kostenlos).
-2. Die Spieldatei ist schon drin (`ios/App/App/public/index.html`).
-   Nur wenn du eine neuere Version einspielen willst, im Ordner `ios-app` ausführen:
+2. Die aktuelle Spieldatei (mit Login, Freunden und Online-Mehrspieler) liegt schon in `www/index.html`.
+   Einmalig im Ordner `ios-app` im Terminal ausführen:
    ```
    npm install
    npm run sync
    ```
+   (`npm run update` holt eine neu gebaute Online-Version aus dem Hauptordner.)
 3. `ios/App/App.xcodeproj` in Xcode öffnen.
 4. Links auf „App“ klicken → „Signing & Capabilities“ → bei „Team“ die eigene Apple-ID wählen
    (eine kostenlose Apple-ID reicht zum Testen auf dem eigenen iPad).

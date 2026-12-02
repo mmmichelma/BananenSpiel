@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "description": "iPad/iPhone-App für Banana Mountain (WKWebView über Capacitor)",
   "scripts": {
-    "sync": "cp ../banana-mountain-solo.html www/index.html && npx cap sync ios"
+    "sync": "npx cap sync ios",
+    "update": "cp ../banana-mountain-online.html www/index.html && npx cap sync ios"
   },
   "dependencies": {
     "@capacitor/core": "^7.6.11",

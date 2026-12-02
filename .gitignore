@@ -10,7 +10,6 @@ android/.gradle/
 android/app/build/
 android/build/
 android/local.properties
-ios-app/www/
 ios-app/ios/App/App/public/
 dist-mock/
 banana-mountain-mock.html
