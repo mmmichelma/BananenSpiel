@@ -554,3 +554,4 @@ html.compact .minimap { bottom: 64px; }
 .bad-note { color: #ff8a7a; font-weight: 700; }
 .info dd.bad { color: #ff8a7a; }
 .stage-chips button:disabled { opacity: .45; }
+.cloud-search { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: inherit; font: inherit; }

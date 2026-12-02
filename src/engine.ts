@@ -8,7 +8,8 @@ import { tutorialStep, tutorialView, tutorialTarget, alreadyExperienced, TutView
 import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells } from './sim/sim';
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
-import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, whoAmI, joinRoom, newCode, setNick } from './net/room';
+import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
+import { Cloud } from './net/cloud';
 import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
@@ -345,6 +346,37 @@ export class Engine {
   restartTutorial() { this.tutStep = 0; ls.set('bm-tutorial', '0'); this.tutInit = true; this.updateTutorial(); this.emit(); }
 
   // ================================================================ Browser-Mehrspieler
+  // ---------------------------------------------------------------- Claude-Konto (nur im claude.ai-Link)
+  cloud = new Cloud();
+  cloudReady = false;
+  private cloudTimer = 0;
+  async initCloud() {
+    if (!(await this.cloud.init())) { this.emit(); return; }
+    this.cloudReady = true;
+    const remote = await this.cloud.loadWorld();
+    if (remote && this.mode === 'offline' && remote.time > this.sim.stats.time + 5) {
+      try {
+        this.replaceWorld(Sim.deserialize(remote.data));
+        await saveGame(this.sim.serialize());
+        this.toast('Online-Spielstand aus deinem Claude-Konto geladen.', 'good');
+      } catch (e) { console.warn(e); }
+    }
+    await this.cloud.loadPlayers();
+    this.cloudSave(true);
+    this.emit();
+  }
+  get cloudName() { return this.cloud.id ? savedNick(this.cloud.id) : ''; }
+  async cloudSave(force = false) {
+    if (!this.cloudReady || !this.cloud.writable || !this.loaded) return;
+    if (this.mode === 'guest') return;
+    const now = Date.now();
+    if (!force && now - this.cloudTimer < 60_000) return;
+    this.cloudTimer = now;
+    if (await this.cloud.saveWorld(this.sim.serialize(), this.cloudName)) this.cloudSavedAt = now;
+    this.emit();
+  }
+  cloudSavedAt = 0;
+
   async initRoom() {
     const room = await getRoom();
     this.roomAvailable = !!room;
@@ -366,6 +398,7 @@ export class Engine {
   setRoomName(name: string) {
     setNick(name);
     whoAmI().then((me) => { this.roomMe = me; this.emit(); });
+    this.cloudSave(true);
   }
 
   private announceGame(n: number) {
@@ -870,7 +903,7 @@ export class Engine {
     if (this.saving || !this.loaded) return; // vor dem Start nichts überschreiben
     this.saving = true;
     try {
-      if (this.mode === 'offline' || (this.mode === 'host' && this.roomMode)) await saveGame(this.sim.serialize());
+      if (this.mode === 'offline' || (this.mode === 'host' && this.roomMode)) { await saveGame(this.sim.serialize()); this.cloudSave(); }
       else if (this.mode === 'host') await this.net.saveWorld(this.sim.serialize());
       if (this.mode !== 'guest') this.lastSaved = Date.now();
     } catch (e) {

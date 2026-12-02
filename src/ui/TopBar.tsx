@@ -5,7 +5,7 @@ import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
 import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy, IconHelp } from './Icons';
 import { GOALS, SCENARIOS } from '../sim/defs';
 
-export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch, onAnalysis, onEconomy }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void; onAnalysis: () => void; onEconomy: () => void }) {
+export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch, onAnalysis, onEconomy, onCloud }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void; onAnalysis: () => void; onEconomy: () => void; onCloud: () => void }) {
   const sim = engine.sim;
   const goalsDone = GOALS.filter((_, i) => ((sim.stats.goals ?? 0) & (1 << i)) !== 0).length;
   const r = sim.rates();
@@ -64,6 +64,11 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
           <button className={'icon-btn' + (engine.roomMode ? ' live' : '')} onClick={onRoom} title="Mehrspieler">
             <IconUsers /><span className="hide-sm">Mehrspieler</span>
             {!engine.roomMode && engine.roomGames.length > 0 && <em className="badge">{engine.roomGames.length}</em>}
+          </button>
+        )}
+        {import.meta.env.VITE_SOLO === '1' && (
+          <button className={'icon-btn' + (engine.cloudReady ? ' live' : '')} onClick={onCloud} title="Konto & Freunde (Claude-Konto)">
+            <IconUsers /><span className="hide-sm">{engine.cloudReady ? 'Freunde' : 'Konto'}</span>
           </button>
         )}
         {engine.mode !== 'offline' && !engine.roomMode && (

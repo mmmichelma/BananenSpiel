@@ -1,0 +1,108 @@
+/*
+ * Konto & Freunde im claude.ai-Link: Anmeldung über das Claude-Konto, Fabrik online gespeichert,
+ * Freundesliste, wer gerade da ist, Mitspielen per Klick, Rangliste.
+ */
+import { useEffect, useState } from 'react';
+import type { Engine } from '../engine';
+import { Modal } from './Modals';
+import { fmtInt, formatMoney } from './format';
+
+export function CloudModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
+  const c = engine.cloud;
+  const [name, setName] = useState(engine.cloudName);
+  const [q, setQ] = useState('');
+  const [, tick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const refresh = () => tick((x) => x + 1);
+  useEffect(() => { if (engine.cloudReady) c.loadPlayers().then(refresh); }, []);
+
+  if (!engine.cloudReady) {
+    return (
+      <Modal title="Konto & Freunde" onClose={onClose}>
+        <div className="robots">
+          <p>Hier meldest du dich mit deinem <b>Claude-Konto</b> an – ohne Passwort. Dafür musst du bei claude.ai angemeldet sein und diese Seite in Claude geöffnet haben.</p>
+          <p className="note">Gerade ist kein Claude-Konto erreichbar (nicht angemeldet, oder die Seite läuft außerhalb von Claude, z. B. als APK). Deine Fabrik wird trotzdem in diesem Browser gespeichert.</p>
+          <p className="note">Mitspielen geht trotzdem über „Mehrspieler“.</p>
+        </div>
+      </Modal>
+    );
+  }
+
+  const online = new Map(engine.lobby ? engine.lobby.people.map((p) => [p.id, p.name]) : []);
+  const gameOf = (id: string) => engine.roomGames.find((g) => g.owner === id);
+  const players = c.players;
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const friends = c.friends.map((id) => byId.get(id) || { id, name: online.get(id) || 'Spieler', sold: 0, revenue: 0, seen: 0 });
+  const others = [...players, ...[...online].filter(([id]) => !byId.has(id)).map(([id, n]) => ({ id, name: n, sold: 0, revenue: 0, seen: 0 }))]
+    .filter((p) => p.id !== c.id && !c.friends.includes(p.id) && (!q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase())))
+    .slice(0, 12);
+  const top = [...players].sort((a, b) => b.sold - a.sold).slice(0, 10);
+  const join = async (id: string) => {
+    const g = gameOf(id);
+    if (!g) return;
+    setBusy(true);
+    try { await engine.joinRoomGame(g); onClose(); } catch (e) { engine.toast('Mitspielen: ' + (e as Error).message, 'bad'); }
+    setBusy(false);
+  };
+  const ago = (t: number) => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 2 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.floor(m / 60)} Std.` : `vor ${Math.floor(m / 1440)} Tagen`; };
+
+  return (
+    <Modal title="Konto & Freunde" onClose={onClose} wide>
+      <div className="robots">
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">👤</span><div>
+            <b>Angemeldet mit deinem Claude-Konto</b>
+            <small>{c.writable
+              ? `Deine Fabrik wird online gespeichert${engine.cloudSavedAt ? ` (zuletzt ${ago(engine.cloudSavedAt)})` : ''} – auf jedem Gerät, auf dem du diese Seite öffnest.`
+              : 'Du darfst auf dieser Seite nur zuschauen: Deine Fabrik wird nur in diesem Browser gespeichert. Für Online-Speichern muss dich der Besitzer im „Teilen“-Menü als Bearbeiter einladen.'}</small>
+          </div></div>
+          <label className="room-name">Spielername
+            <span>
+              <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} placeholder="Name" />
+              <button className="btn small ghost" disabled={!name.trim() || name.trim() === engine.cloudName} onClick={() => { engine.setRoomName(name); engine.toast('Name gespeichert.', 'good'); refresh(); }}>Speichern</button>
+            </span>
+          </label>
+          {c.writable && <div className="robot-actions"><button className="btn ghost" onClick={() => { engine.cloudSave(true).then(() => { engine.toast('Online gespeichert.', 'good'); refresh(); }); }}>Jetzt online speichern</button></div>}
+        </section>
+
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">🤝</span><div><b>Freunde ({friends.length})</b><small>Grün = gerade da. Hat ein Freund seine Fabrik geöffnet, kannst du direkt mitspielen.</small></div></div>
+          {!friends.length && <p className="note">Noch keine Freunde. Suche unten nach Spielern und füge sie hinzu.</p>}
+          {friends.map((f) => {
+            const on = online.has(f.id), g = gameOf(f.id);
+            return (
+              <div key={f.id} className="shop-row">
+                <span className="shop-ico" style={{ borderColor: on ? '#3fae4b' : '#555' }}>{on ? '🟢' : '⚪'}</span>
+                <div className="shop-main"><b>{online.get(f.id) || f.name}</b><small>{on ? (g ? 'Spielt gerade – Fabrik ist offen' : 'Gerade da') : f.seen ? `Zuletzt ${ago(f.seen)}` : 'Offline'} · {fmtInt(f.sold)} Bananen verkauft</small></div>
+                {g && <button className="btn small" disabled={busy || engine.roomCode === g.code} onClick={() => join(f.id)}>Mitspielen</button>}
+                <button className="btn small ghost" onClick={() => { c.removeFriend(f.id).then(refresh); }}>Entfernen</button>
+              </div>
+            );
+          })}
+          {!engine.roomMode && <div className="robot-actions"><button className="btn ghost" onClick={() => { engine.hostRoom(false).then(() => { engine.toast('Deine Fabrik ist offen – Freunde können jetzt mitspielen.', 'good'); refresh(); }); }}>Meine Fabrik für Freunde öffnen</button></div>}
+        </section>
+
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">🔎</span><div><b>Spieler finden</b><small>Alle, die dieses Spiel über diesen Link spielen.</small></div></div>
+          <input className="cloud-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name suchen …" maxLength={16} />
+          {!others.length && <p className="note">Keine weiteren Spieler gefunden.</p>}
+          {others.map((p) => (
+            <div key={p.id} className="shop-row">
+              <span className="shop-ico" style={{ borderColor: online.has(p.id) ? '#3fae4b' : '#555' }}>{online.has(p.id) ? '🟢' : '⚪'}</span>
+              <div className="shop-main"><b>{p.name}</b><small>{fmtInt(p.sold)} Bananen verkauft</small></div>
+              <button className="btn small" disabled={!c.writable} onClick={() => { c.addFriend(p.id).then(() => { engine.toast(`${p.name} ist jetzt dein Freund.`, 'good'); refresh(); }); }}>Als Freund</button>
+            </div>
+          ))}
+        </section>
+
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">🏆</span><div><b>Rangliste</b><small>Verkaufte Bananen aller Spieler dieses Links.</small></div></div>
+          <table className="an-table"><tbody>
+            {top.map((p, i) => <tr key={p.id}><td>{i + 1}.</td><td><b>{p.name}</b>{p.id === c.id ? ' (du)' : ''}</td><td>{fmtInt(p.sold)} Bananen</td><td>{formatMoney(p.revenue)}</td></tr>)}
+          </tbody></table>
+          {!top.length && <p className="note">Noch niemand in der Rangliste.</p>}
+        </section>
+      </div>
+    </Modal>
+  );
+}

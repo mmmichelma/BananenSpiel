@@ -23,7 +23,7 @@ const TOPIC = 'm';
 
 // Steuer- und unsichtbare Zeichen entfernen (ohne Regex, damit der Build keine Sonderzeichen enthält)
 const badChar = (c: number) => c < 32 || (c >= 0x7f && c <= 0x9f) || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || (c >= 0x2060 && c <= 0x206f) || c === 0xfeff;
-const clean = (v: unknown, n = 16) => Array.from(String(v ?? '')).filter((ch) => !badChar(ch.codePointAt(0)!)).join('').trim().slice(0, n);
+export const clean = (v: unknown, n = 16) => Array.from(String(v ?? '')).filter((ch) => !badChar(ch.codePointAt(0)!)).join('').trim().slice(0, n);
 
 // ---------------------------------------------------------------- Verbindung zur Seite
 let roomP: Promise<any | null> | null = null;
@@ -50,21 +50,28 @@ export async function whoAmI(): Promise<RoomMe> {
   return { id, name: nick || name || 'Spieler ' + id.slice(-3).toUpperCase() };
 }
 export function setNick(name: string) { ls.set('bm-room-name', clean(name, 16)); }
+/** Selbst gewählter Spielername (nie der Name aus dem Claude-Profil) – wird online gespeichert */
+export function savedNick(id: string) { return clean(ls.get('bm-room-name'), 16) || 'Spieler ' + id.slice(-3).toUpperCase(); }
 
 // ---------------------------------------------------------------- Lobby
 export class Lobby {
   games: RoomGame[] = [];
+  people: { id: string; name: string }[] = []; // wer die Seite gerade offen hat
   online = 0;
   private off: (() => void) | null = null;
   constructor(private room: any, private onChange: () => void) {
     this.off = room.onPeers((c: any) => {
       const list: RoomGame[] = [];
+      const people: { id: string; name: string }[] = [];
       for (const p of c.peers) {
+        const pid = p.presence?.id;
+        if (typeof pid === 'string' && pid.length < 80 && !people.some((x) => x.id === pid)) people.push({ id: pid, name: clean(p.presence?.name) || 'Spieler' });
         const g = p.presence?.game;
         if (!g || p.sameTab || typeof g.code !== 'string' || !/^[a-z0-9]{4,8}$/.test(g.code)) continue;
         list.push({ code: g.code, name: clean(g.name), owner: clean(g.owner, 64), n: Math.max(1, Math.min(99, Number(g.n) || 1)) });
       }
       this.games = list;
+      this.people = people;
       this.online = c.peers.length;
       this.onChange();
     }, () => {});
