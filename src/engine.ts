@@ -1738,7 +1738,7 @@ export class Engine {
       const def = BUILDINGS[t.type];
       if (def.category === 'collector' && this.sim.handLocked) { this.toast(`Erst die Hände aufrüsten: ${this.sim.handUpgrades()}/${HAND_GATE} Upgrades in der Werkstatt (Schälbereich).`, 'bad'); return; }
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
-      if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) ? 'Verkaufsstände brauchen etwas Abstand zum Bananenberg.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
+      if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, t.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
       this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: t.dir });
       { const [pw, ph] = rotatedSize(def, t.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); }
     } else if (t.kind === 'move') {

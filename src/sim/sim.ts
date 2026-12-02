@@ -6,7 +6,7 @@
  *   Bananen im Haufen + Bananen in Fabrik & Handbereich + verkaufte Bananen = 1.000.000
  */
 import {
-  TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, DT, DX, DY, STAGES,
+  TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
@@ -744,8 +744,18 @@ export class Sim {
     }
     if (!this.footprint(type, x, y, dir).every(([cx, cy]) => this.cellFree(cx, cy, ignore))) return false;
     // Verkaufsstände dürfen nicht im Berg stehen: der Berg ist sichtbar breiter als seine Felder – 2 Felder Abstand
-    if (BUILDINGS[type].category === 'sell' && !BUILDINGS[type].fixed && this.pileNear(type, x, y, dir, 2)) return false;
+    if (BUILDINGS[type].category === 'sell' && !BUILDINGS[type].fixed && (this.pileNear(type, x, y, dir, 2) || this.inPileRing(type, x, y, dir))) return false;
     return true;
+  }
+
+  /** Steht ein Teil der Grundfläche innerhalb des gelben Rings um den Berg? */
+  inPileRing(type: string, x: number, y: number, dir: number): boolean {
+    const [w, h] = rotatedSize(BUILDINGS[type], dir);
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+      const dx = i + 0.5 - PILE_CX, dy = j + 0.5 - PILE_CY;
+      if (dx * dx + dy * dy <= PILE_RING * PILE_RING) return true;
+    }
+    return false;
   }
 
   /** Liegen Bananen im Umkreis (in Feldern) um die Grundfläche? */

@@ -15,6 +15,8 @@ export const PILE_CY = 70;
 // Frühere Hallengröße: alte Spielstände werden beim Laden in die Mitte der neuen Halle verschoben
 export const LEGACY_MAP = { w: 128, h: 112 };
 export const PILE_R = 31;
+// Gelber Warnring um den Bananenberg: Verkaufsstände dürfen nicht innerhalb davon stehen
+export const PILE_RING = PILE_R * 1.145;
 
 // Feste Simulationsrate
 export const SIM_HZ = 20;
