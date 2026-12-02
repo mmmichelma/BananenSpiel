@@ -2171,8 +2171,10 @@ function decorate(type: string, wrap: THREE.Group, T: number) {
       box(d, 1.34, 0.16, 0.04, m.yellow, 0, T + 0.08, 0.56); box(d, 1.34, 0.16, 0.04, m.yellow, 0, T + 0.08, -0.56);
       cyl(d, 0.1, 0.1, 0.2, m.steel, 0.7, T + 0.1, 0.5, 10);
       break;
-    case 'cutter':   // Sägedach
-      for (let i = 0; i < 3; i++) { const r = box(d, 0.5, 0.04, 1.2, m.glass, -0.55 + i * 0.55, T + 0.2, 0); r.rotation.z = 0.7; box(d, 0.04, 0.3, 1.2, m.steel, -0.35 + i * 0.55, T + 0.15, 0); }
+    case 'cutter':   // Absaugung: Kasten mit Lüftungsrohr statt Glaskeilen
+      box(d, 0.9, 0.22, 0.7, m.darker, -0.2, T + 0.11, 0.2);
+      cyl(d, 0.12, 0.12, 0.55, m.steel, 0.45, T + 0.28, -0.35, 14);
+      box(d, 0.5, 0.06, 0.5, m.yellow, 0.45, T + 0.58, -0.35);
       break;
     case 'oven': {   // Schornstein mit Warnband
       cyl(d, 0.17, 0.2, 1.0, m.steel, 0.5, T + 0.5, -0.45, 16);
@@ -2197,6 +2199,34 @@ function decorate(type: string, wrap: THREE.Group, T: number) {
   flatten(d);
 }
 
+// Mehr Leben für alle Produktionsmaschinen: Bananen laufen am Eingang hinein und am Ausgang hinaus
+function addMachineLife(type: string, wrap: THREE.Group, m: Model, T: number) {
+  const def = BUILDINGS[type];
+  const w = def.w, h = def.h, mat = mats();
+  const g = new THREE.Group();
+  // Bananen laufen am Eingang hinein und am Ausgang hinaus
+  const mainZ = Math.floor(h / 2) + 0.5 - h / 2;
+  const itemMat = new THREE.MeshStandardMaterial({ color: '#ffd21f', roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.3 });
+  const items: THREE.Mesh[] = [];
+  for (let k = 0; k < 4; k++) { const it = add(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), itemMat), 0, 0.27, mainZ); it.rotation.z = Math.PI / 2; it.castShadow = false; items.push(it); }
+  wrap.add(g);
+  const base = m.update;
+  let tt = Math.random() * 10;
+  m.update = (c) => {
+    base(c);
+    const on = c.status === 'working';
+    tt += c.dt * (on ? 1 : 0);
+    items.forEach((it, k) => {
+      const ph = (tt * 1.2 + k * 0.5) % 1, out = k % 2 === 1;
+      it.visible = on;
+      // Eingang: von außen bis in den Tunnel · Ausgang: aus der Haube heraus
+      const x0 = out ? w / 2 - 0.35 : -w / 2 - 0.45, x1 = out ? w / 2 + 0.45 : -w / 2 + 0.3;
+      it.position.x = x0 + (x1 - x0) * ph;
+      it.scale.setScalar(Math.sin(ph * Math.PI) * 0.9 + 0.1);
+    });
+  };
+}
+
 export function createModel(type: string): Model {
   const grow = GROW[type];
   if (!grow) return BUILDERS[type](type);
@@ -2216,6 +2246,7 @@ export function createModel(type: string): Model {
   decorate(type, wrap, m.height * sy - 0.15 * (sy - 1));
   m.lod.scale.y = sy;
   m.lod.position.y *= sy;
+  if (BUILDINGS[type].category === 'machine' && BUILDINGS[type].w <= 3) addMachineLife(type, wrap, m, m.height * sy - 0.15 * (sy - 1));
   return m;
 }
 
