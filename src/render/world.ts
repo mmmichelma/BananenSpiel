@@ -1034,9 +1034,9 @@ export class GameRenderer {
         for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
         const color = new THREE.Color().setHSL((h % 360) / 360, 0.85, 0.6);
         const g = new THREE.Group();
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }));
-        ring.position.y = 0.3;
-        ring.renderOrder = 15;
+        // Kleiner Bodenring unter der Figur (zeigt, wo der Mitspieler gerade baut) – nur dezent, die Figur steht immer sichtbar da
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 }));
+        ring.position.y = 0.06;
         const ch = new Character({ shirt: '#' + color.getHexString(), vest: '#ff8a1f', pants: '#2c3a5c', skin: '#eab894', helmet: '#' + color.getHexString() });
         const label = nameSprite(c.name, '#' + color.getHexString());
         g.add(ring, ch.root, label);
@@ -1050,16 +1050,22 @@ export class GameRenderer {
       r.g.position.x += (c.x - r.g.position.x) * 0.2;
       r.g.position.z += (c.z - r.g.position.z) * 0.2;
       r.g.position.y += ((c.walk ? c.y ?? 0 : 0) - r.g.position.y) * 0.2;
+      // Mitspieler sind immer als Person zu sehen – im Laufen-Modus laufend, in der Bau-Ansicht stehend an der Stelle, auf die sie zeigen
       r.ring.visible = !c.walk;
-      r.ch.root.visible = !!c.walk;
-      r.label.position.y = c.walk ? 1.45 : 1.6;
+      r.ch.root.visible = true;
+      r.label.position.y = 1.2;
       r.ring.rotation.y += 0.03;
-      if (c.walk) {
-        r.speed += (before.distanceTo(r.g.position) * 60 - r.speed) * 0.2;
-        if (c.yaw !== undefined) r.ch.root.rotation.y = c.yaw;
-        r.ch.setHolding(!!c.hold);
-        r.ch.update(1 / 60, r.speed, false);
-      }
+      r.speed += (before.distanceTo(r.g.position) * 60 - r.speed) * 0.2;
+      if (c.walk && c.yaw !== undefined) r.ch.root.rotation.y = c.yaw;
+      else if (!c.walk) r.ch.root.rotation.y = Math.atan2(-(PILE_CY - r.g.position.z), PILE_CX - r.g.position.x); // schaut zum Berg
+      r.ch.setHolding(!!c.hold && !!c.walk);
+      r.ch.update(1 / 60, c.walk ? r.speed : 0, false);
+      // Namensschild: bleibt aus jeder Entfernung gut lesbar, aber nie riesig
+      const d = this.camera.position.distanceTo(r.g.position);
+      const k = Math.max(0.28, Math.min(2.6, d * 0.04));
+      r.label.scale.set(1.6 * k, 0.4 * k, 1);
+      r.ring.scale.setScalar(Math.max(1, d * 0.03));
+      r.label.position.y = 1.15 + 0.25 * k;
     }
   }
 

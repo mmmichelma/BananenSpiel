@@ -529,3 +529,12 @@ html.compact .minimap { bottom: 64px; }
   .login-form { gap: 6px; }
   .login-form input { padding: 7px 10px; }
 }
+/* Alles unter der oberen Leiste richtet sich nach deren echter Höhe (--topbar-h), auch wenn sie am Handy zweizeilig wird */
+.players { top: calc(var(--topbar-h, 64px) + 8px); }
+.hint { top: calc(var(--topbar-h, 64px) + 8px); }
+.toasts { top: calc(var(--topbar-h, 64px) + 48px); }
+.tut { top: calc(var(--topbar-h, 64px) + 8px); }
+/* Touch: Chat-Knopf über den Aktionsknöpfen statt darauf */
+@media (pointer: coarse) {
+  .chat-btn, .chat, .app:has(.minimap) .chat-btn, .app:has(.minimap) .chat { bottom: 290px; right: 16px; }
+}

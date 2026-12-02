@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Engine } from '../engine';
 import { TOTAL, PHASES, marketMult, marketEvent, FRANCHISE_BONUS } from '../sim/defs';
 import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
@@ -9,8 +10,19 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
   const goalsDone = GOALS.filter((_, i) => ((sim.stats.goals ?? 0) & (1 << i)) !== 0).length;
   const r = sim.rates();
   const progress = sim.stats.sold / TOTAL;
+  // Höhe der Leiste merken: Hinweise, Mitspieler-Anzeige und Meldungen sitzen immer direkt darunter (auch bei zwei Zeilen am Handy)
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const set = () => document.documentElement.style.setProperty('--topbar-h', Math.ceil(el.getBoundingClientRect().bottom) + 'px');
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <header className="topbar">
+    <header className="topbar" ref={bar}>
       <div className="brand">
         <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
         <div>
