@@ -1,0 +1,14 @@
+Banana Mountain – Website-App
+
+So kommt sie ins Internet (eine Minute, kein Konto nötig):
+1. Im Browser netlify.com/drop öffnen.
+2. Diesen ganzen Ordner (entpackt) darauf ziehen.
+3. Du bekommst einen Link. Den schickst du an deine Freunde.
+
+Beim ersten Öffnen legt jeder ein Konto an (Name + Passwort). Danach seht ihr euch in der Freundesliste
+und könnt in einer gemeinsamen Fabrik spielen. Alles läuft über Supabase – Claude wird nicht gebraucht.
+
+Als App installieren:
+ · iPhone/iPad: in Safari auf Teilen → „Zum Home-Bildschirm“.
+ · Android/Chrome: Menü → „App installieren“ (oder „Zum Startbildschirm hinzufügen“).
+ · PC (Chrome/Edge): in der Adressleiste auf das Installieren-Symbol klicken.
