@@ -21,7 +21,7 @@ export interface LeaderRow { name: string; sold: number; revenue: number }
 
 function errText(e: unknown): string {
   const m = (e as { message?: string })?.message || String(e);
-  if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Keine Verbindung zum Server.';
+  if (/Failed to fetch|Load failed|NetworkError|network|TypeError/i.test(m)) return 'Keine Verbindung zum Server. Blockiert diese Seite das Internet (z. B. eine Vorschau in einer App)? Dann nutze die App, die Windows-Version oder die Datei auf einer eigenen Webseite – oder spiele offline.';
   return m.replace(/^.*?ERROR:\s*/, '');
 }
 
