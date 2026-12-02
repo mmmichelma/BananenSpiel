@@ -563,3 +563,12 @@ html.compact .minimap { bottom: 64px; }
 .peel .panel-head .x { margin-left: auto; flex: none; }
 .peel .panel-head .seg { order: 10; flex: 1 1 100%; display: flex; }
 .peel .panel-head .seg button { flex: 1; }
+
+.title-login { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+.title-login > b { font-size: 20px; }
+.title-login label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; opacity: .9; }
+.title-login input { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 17px; }
+.title-login small { opacity: .75; line-height: 1.4; }
+.title-user { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.title-user span { flex: 1 1 100%; font-size: 12px; opacity: .8; font-weight: 700; }
+.title-user b { flex: 1; font-size: 18px; color: #ffd21f; }
