@@ -930,6 +930,14 @@ export class Engine {
       this.lastEvent = key;
       if (ev && !this.syncing) this.showBanner(ev.kind === 'hype' ? '🔥 Bananen-Hype!' : '📉 Überangebot', ev.kind === 'hype' ? `Verkäufe der Fabrik ×${ev.mult} für 2 Minuten` : 'Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei');
     }
+    // Fusionsreaktor: Hinweis beim Zünden und beim Herunterfahren (Kern fehlt)
+    const fus = this.sim.buildingList().filter((b) => b.type === 'fusion' && b.enabled);
+    const burning = fus.some((b) => b.progress > 0);
+    if (fus.length && burning !== this.fusionWas && !this.syncing) {
+      if (burning) { this.showBanner('⚛ Fusionsreaktor zündet!', 'Gewaltige Energie · +50 % Erlös · +25 % Tempo'); this.r?.shake(0.4); sfx.fanfare(); }
+      else if (this.fusionWas) this.toast('⚛ Reaktor heruntergefahren – es fehlt ein Fusions-Bananen-Kern!', 'bad');
+    }
+    this.fusionWas = burning;
     // Franchise: gewonnene Partien zählen (nicht im Kreativmodus)
     if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone && this.mode !== 'guest') {
       this.sim.stats.fcDone = true;
@@ -937,6 +945,7 @@ export class Engine {
       this.showBanner('🏆 Geschafft!', 'Neues Spiel+ bringt dauerhaft mehr Erlös');
     }
   }
+  private fusionWas = false;
   /** Auswahl für das nächste neue Spiel (Karte und Szenario) */
   optMap = 'berg';
   optScn = '';

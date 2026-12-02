@@ -1,0 +1,200 @@
+import { describe, it, expect } from 'vitest';
+import { Sim, tileIndex, Item } from '../src/sim/sim';
+import { TOTAL, MAP_W, PILE_CY, SIM_HZ, STAGES, isIngredient } from '../src/sim/defs';
+import { AIRPORT, FUSION, RECIPES, INGREDIENTS, PRODUCTS, ING, S } from '../src/sim/recipes';
+import { validCmd, applyCmd } from '../src/sim/commands';
+
+function run(sim: Sim, seconds: number) {
+  for (let i = 0; i < seconds * SIM_HZ; i++) {
+    sim.step();
+    if (i % 10 === 0) expect(sim.audit().total).toBe(TOTAL);
+  }
+}
+function eastEdge(sim: Sim) {
+  let maxX = 0;
+  for (let x = 0; x < MAP_W; x++) if (sim.pile[tileIndex(x, PILE_CY)] || sim.pile[tileIndex(x, PILE_CY - 1)]) maxX = x;
+  return maxX + 1;
+}
+// Eine echte Banane aus dem Berg in die Fabrik holen (Bilanz bleibt exakt) und als Zustand s in ein Gebäude legen
+function inject(sim: Sim, target: { inBuf: Item[] }, s: number, n: number) {
+  for (let i = 0; i < n; i++) {
+    const tile = sim.nearestPileTile(eastEdge(sim) - 2, PILE_CY, 40);
+    expect((sim as unknown as { takeFromTile(t: number): boolean }).takeFromTile(tile)).toBe(true);
+    sim.inFactory++;
+    target.inBuf.push({ s, q: 1, p: 0, dp: 0 });
+  }
+}
+
+describe('Rezepte (Banane + 1 Zutat)', () => {
+  it('jedes Rezept hat genau eine Zutat, gültige Zustände und steigenden Wert', () => {
+    for (const r of RECIPES) {
+      expect(isIngredient(r.ing)).toBe(true);
+      expect(isIngredient(r.banana)).toBe(false);
+      expect(isIngredient(r.out)).toBe(false);
+      expect(STAGES[r.out].value).toBeGreaterThan(STAGES[r.banana].value);
+    }
+    expect(STAGES.length).toBe(20 + PRODUCTS.length);
+    expect(INGREDIENTS.length).toBe(8);
+  });
+
+  it('Kette: Berg → Schäler → Mischer (+ Mehl aus der Lieferstation) → Verkauf, Bilanz bleibt exakt', () => {
+    const sim = Sim.newGame();
+    sim.stats.reqPower = false;
+    sim.money = 1e7;
+    const x = eastEdge(sim), y = PILE_CY - 1;
+    expect(sim.place('grab1', x, y, 0)).toBeTruthy();
+    for (let i = 2; i <= 4; i++) sim.placeBelt(x + i, y + 1, 0, 0);
+    expect(sim.place('peeler', x + 5, y, 0)).toBeTruthy();
+    sim.placeBelt(x + 7, y + 1, 0, 0);                 // Peeler → Mischer, Port A (Hauptzeile)
+    const blender = sim.place('blender', x + 8, y, 0)!;
+    expect(blender).toBeTruthy();
+    const depot = sim.place('depot', x + 5, y - 3, 0)!; // Lieferstation → Seitentrichter
+    expect(depot).toBeTruthy();
+    sim.setFilter(depot.id, ING.flour);
+    sim.placeBelt(x + 7, y - 2, 1, 0); sim.placeBelt(x + 7, y - 1, 1, 0); sim.placeBelt(x + 7, y, 0, 0);
+    sim.placeBelt(x + 10, y + 1, 0, 0);
+    expect(sim.place('sell1', x + 11, y, 0)).toBeTruthy();
+    run(sim, 150);
+    expect(sim.stats.ingSpent ?? 0).toBeGreaterThan(0);
+    expect(blender.processed).toBeGreaterThan(0);
+    expect(sim.factoryByStage()[S.bread] + sim.stats.sold).toBeGreaterThan(0);
+    // Bananenbrot (26) bringt klar mehr als geschälte Banane (3)
+    expect(sim.stats.soldValue / Math.max(1, sim.stats.sold)).toBeGreaterThan(10);
+    // Zutaten werden nie als Banane gezählt oder verkauft
+    expect(sim.audit().total).toBe(TOTAL);
+  });
+
+  it('Port A nimmt keine Zutaten, Port B keine Bananen; falsche Zutat wird abgelehnt', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e7;
+    const x = eastEdge(sim) + 3, y = PILE_CY - 8;
+    const m = sim.place('blender', x, y, 0)!;
+    const acc = (it: Item, row: number) => (sim as unknown as { buildingAccept(b: unknown, it: Item, d: number, x: number, y: number): boolean }).buildingAccept(m, it, 0, x, y + row);
+    const mk = (s: number): Item => ({ s, q: 1, p: 0, dp: 0 });
+    expect(acc(mk(1), 1)).toBe(true);        // geschält → Hauptzeile
+    expect(acc(mk(ING.flour), 1)).toBe(false); // Zutat → Hauptzeile: nein
+    expect(acc(mk(ING.flour), 0)).toBe(true);  // Mehl → Trichter
+    expect(acc(mk(1), 0)).toBe(false);         // Banane → Trichter: nein
+    expect(acc(mk(ING.choc), 0)).toBe(false);  // Schokolade passt nicht zum Mischer
+    expect(acc(mk(0), 1)).toBe(false);         // rohe Banane hat kein Rezept im Mischer
+  });
+
+  it('Zutaten gesperrt, bis sie im Shop freigeschaltet sind; Freischalten kostet einmalig', () => {
+    const sim = Sim.newGame();
+    expect(sim.ingUnlocked(ING.flour)).toBe(true);
+    expect(sim.ingUnlocked(ING.choc)).toBe(false);
+    expect(sim.unlockIng(ING.choc)).toBe(false);   // zu wenig Geld
+    sim.money = 100000;
+    expect(sim.unlockIng(ING.choc)).toBe(true);
+    expect(sim.ingUnlocked(ING.choc)).toBe(true);
+    expect(sim.money).toBe(100000 - INGREDIENTS[3].unlock);
+    expect(sim.unlockIng(ING.choc)).toBe(false);   // nicht doppelt
+    expect(validCmd({ k: 'unlockIng', stage: ING.helium })).toBe(true);
+    expect(applyCmd(sim, 'me', { k: 'unlockIng', stage: ING.helium })).toBe(false);
+  });
+
+  it('Spielstand mit Zutaten, Flughafen und Reaktor lässt sich speichern und laden', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const x = eastEdge(sim) + 3;
+    const depot = sim.place('depot', x, PILE_CY - 8, 0)!;
+    sim.setFilter(depot.id, ING.oil);
+    sim.place('airport', x, PILE_CY + 8, 0);
+    sim.place('fusion', x + 30, PILE_CY - 8, 0);
+    depot.outBuf.push({ s: ING.oil, q: 1, p: 0, dp: 0 });
+    run(sim, 5);
+    const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+    expect(copy.audit().total).toBe(TOTAL);
+    expect(copy.buildingList().map((b) => b.type).sort()).toEqual(sim.buildingList().map((b) => b.type).sort());
+  });
+});
+
+describe('Flughafen', () => {
+  it('startet nach der Wartezeit, rechnet Luftfracht + Kombo-Bonus ab und fliegt wieder zurück', () => {
+    const sim = Sim.newGame();
+    sim.stats.reqPower = false;
+    sim.marketOn = false;
+    sim.money = 1e9;
+    const ap = sim.place('airport', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
+    expect(ap).toBeTruthy();
+    // 3 Sorten à 20 Stück
+    inject(sim, ap, S.crisps, 20); inject(sim, ap, S.bread, 20); inject(sim, ap, S.cake, 20);
+    const before = sim.money;
+    run(sim, AIRPORT.maxWait + 3);
+    expect(sim.stats.airFlights).toBe(1);
+    expect(ap.air!.phase).toBeGreaterThan(0);
+    expect(ap.air!.n).toBe(60);
+    expect(ap.air!.types).toBe(3);
+    const plain = 20 * (STAGES[S.crisps].value + STAGES[S.bread].value + STAGES[S.cake].value);
+    const expected = plain * AIRPORT.priceMult * (1 + 2 * AIRPORT.comboPerType);
+    expect(sim.stats.airRevenue!).toBeGreaterThan(expected * 0.99);
+    expect(sim.stats.airRevenue!).toBeLessThan(expected * 1.01 + 1);
+    expect(sim.money).toBeGreaterThan(before);
+    expect(sim.stats.sold).toBe(60);
+    // Maschine ist unterwegs und landet wieder
+    run(sim, AIRPORT.takeoff + AIRPORT.away + AIRPORT.landing + 1);
+    expect(ap.air!.phase).toBe(0);
+  });
+
+  it('nimmt keine billige Ware und keinen Brennstoff', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const ap = sim.place('airport', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
+    const mk = (s: number): Item => ({ s, q: 1, p: 0, dp: 0 });
+    const acc = (it: Item) => (sim as unknown as { buildingAccept(b: unknown, it: Item, d: number): boolean }).buildingAccept(ap, it, 0);
+    expect(acc(mk(0))).toBe(false);
+    expect(acc(mk(1))).toBe(false);
+    expect(acc(mk(ING.oil))).toBe(false);
+    expect(acc(mk(S.core))).toBe(false);
+    expect(acc(mk(S.bread))).toBe(true);
+    expect(acc(mk(9))).toBe(true);
+  });
+
+  it('voller Flug startet sofort', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const ap = sim.place('airport', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
+    inject(sim, ap, S.bar, AIRPORT.capacity);
+    run(sim, 2);
+    expect(sim.stats.airFlights).toBe(1);
+    expect(ap.air!.n).toBe(AIRPORT.capacity);
+  });
+});
+
+describe('Fusionsreaktor', () => {
+  it('Kerne liefern Strom, +Erlös und +Tempo; ohne Kern fährt er herunter', () => {
+    const sim = Sim.newGame();
+    sim.stats.reqPower = true;
+    sim.money = 1e9;
+    const f = sim.place('fusion', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
+    expect(f).toBeTruthy();
+    sim.recalcPower();
+    const base = sim.power.supply;
+    expect(sim.fusionOn).toBe(false);
+    inject(sim, f, S.core, 2);
+    run(sim, 3);
+    sim.recalcPower();
+    expect(sim.fusionOn).toBe(true);
+    expect(sim.power.supply).toBe(base + FUSION.kw);
+    expect(f.status).toBe('working');
+    run(sim, FUSION.coreSecs * 2 + 2);
+    expect(sim.stats.fuelBurned).toBe(2);
+    expect(f.status).toBe('blocked');
+    sim.recalcPower();
+    expect(sim.fusionOn).toBe(false);
+    expect(sim.power.supply).toBe(base);
+    // verbrannte Kerne zählen als verbrauchte Bananen
+    expect(sim.stats.sold).toBe(2);
+  });
+
+  it('nimmt nur Fusions-Kerne an', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const f = sim.place('fusion', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
+    const acc = (s: number) => (sim as unknown as { buildingAccept(b: unknown, it: Item, d: number): boolean }).buildingAccept(f, { s, q: 1, p: 0, dp: 0 }, 0);
+    expect(acc(S.core)).toBe(true);
+    expect(acc(S.plasma)).toBe(false);
+    expect(acc(9)).toBe(false);
+    expect(acc(ING.helium)).toBe(false);
+  });
+});

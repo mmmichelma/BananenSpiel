@@ -4,8 +4,14 @@ import type { Item, Building } from '../sim/sim';
 import { formatMoney, fmtInt, fmtNum, fmtPct } from './format';
 import { IconUp, IconRotate, IconMove, IconPower, IconTrash, IconCopy, IconClose } from './Icons';
 import { sfx } from './sound';
+import { INGREDIENTS, RECIPES, ING_BASE, AIRPORT, FUSION } from '../sim/recipes';
 
 const STATUS_TEXT = { working: 'Arbeitet', idle: 'Keine Bananen', blocked: 'Ausgang blockiert', off: 'Deaktiviert', nopower: 'Kein Strom – Solarmodul bauen!' };
+const STATUS_FOR: Record<string, Partial<typeof STATUS_TEXT>> = {
+  fusion: { blocked: 'Heruntergefahren – Kern fehlt', working: 'Brennt' },
+  airport: { idle: 'Wartet auf Fracht', blocked: 'Terminal voll' },
+  depot: { idle: 'Wartet', blocked: 'Band voll' },
+};
 
 function stageSummary(items: Item[]) {
   if (!items.length) return '0';
@@ -69,7 +75,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
         {engine.icons[b.type] && <img src={engine.icons[b.type]} alt="" className="head-icon" />}
         <div>
           <b>{def.name}</b>
-          <span className={'status ' + b.status}>{STATUS_TEXT[b.status]}</span>
+          <span className={'status ' + b.status}>{STATUS_FOR[b.type]?.[b.status as keyof typeof STATUS_TEXT] ?? STATUS_TEXT[b.status]}</span>
         </div>
         <button className="x" onClick={close}><IconClose /></button>
       </div>
@@ -80,18 +86,51 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Arbeitsradius</dt><dd>{collectorRadius(def, b.level)} Felder</dd>
           <dt>Bananen im Radius</dt><dd>{fmtInt(sim.bananasInRadius(b))}</dd>
         </>}
-        {cat === 'machine' && <>
+        {cat === 'machine' && def.recipes && <>
+          <dt>Rezepte</dt><dd>{RECIPES.filter((r) => r.machine === b.type).map((r) => `${STAGES[r.banana].short} + ${STAGES[r.ing].short} → ${STAGES[r.out].short}`).join(' · ')}</dd>
+          <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
+        </>}
+        {cat === 'machine' && !def.recipes && <>
           <dt>Verarbeitung</dt><dd>{def.outStage && !def.only && def.outStage - def.inStage! > 1 ? `${STAGES[def.inStage!].short} … ${STAGES[def.outStage - 1].short}` : STAGES[def.inStage!].short} → {STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
           <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
         </>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Strombedarf</dt><dd>{fmtNum(powerDemand(def, b.level), 0)} kW{sim.power.factor < 1 ? ` · Versorgung ${fmtPct(sim.power.factor, 0)}` : ''}</dd></>}
-        {def.kw && <><dt>Stromerzeugung</dt><dd>+{def.kw} kW</dd></>}
+        {!!def.kw && <><dt>Stromerzeugung</dt><dd>+{def.kw} kW</dd></>}
         {cat === 'sell' && <><dt>Kapazität</dt><dd>{def.rate} Bananen/s</dd><dt>Verkauft</dt><dd>{fmtInt(b.processed)}</dd></>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Auslastung</dt><dd>{fmtPct(Math.min(1, b.busy), 0)}</dd></>}
-        {cat === 'machine' && def.h > 1 && <><dt>Einlässe</dt><dd>Haupt: Bodentunnel (grün) · Neben: Trichter (blau)</dd></>}
+        {cat === 'machine' && def.recipes && <>
+          <dt>Port A (grün)</dt><dd>Banane / Produkt über das Hauptband</dd>
+          <dt>Port B (blau)</dt><dd>Zutat: {[...new Set(RECIPES.filter((r) => r.machine === b.type).map((r) => INGREDIENTS[r.ing - ING_BASE].name))].join(', ')}</dd>
+          {(() => { const n = sim.recipeNeeds(b); return n.banana || n.ing.length ? <><dt>Es fehlt</dt><dd className="bad">{n.banana ? 'Bananen-Ware (Port A)' : n.ing.map((s) => STAGES[s].name).join(' oder ') + ' (Port B)'}</dd></> : null; })()}
+        </>}
+        {cat === 'machine' && !def.recipes && def.h > 1 && <><dt>Einlässe</dt><dd>Haupt: Bodentunnel (grün) · Neben: Trichter (blau)</dd></>}
         {cat === 'machine' && <><dt>Eingang</dt><dd>{b.inBuf.length} / {bufferCap(speed)} {b.inBuf.length ? `(${stageSummary(b.inBuf)})` : ''}</dd></>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Ausgang</dt><dd>{b.outBuf.length} / {bufferCap(speed)} {b.outBuf.length ? `(${stageSummary(b.outBuf)})` : ''}</dd></>}
         {cat === 'storage' && <><dt>Bestand</dt><dd>{fmtInt(b.inBuf.length)} / {fmtInt(def.capacity!)}</dd><dt>Inhalt</dt><dd>{stageSummary(b.inBuf)}</dd><dt>Ausgabe</dt><dd>{def.rate}/s</dd></>}
+        {b.type === 'depot' && (() => {
+          const st = sim.depotIng(b), g = INGREDIENTS[st - ING_BASE], open = sim.ingUnlocked(st);
+          return <>
+            <dt>Zutat</dt><dd><b>{g.name}</b> · {formatMoney(g.price)} pro Stück</dd>
+            <dt>Status</dt><dd className={open && sim.money >= g.price ? '' : 'bad'}>{!open ? 'Noch nicht freigeschaltet (Shop 🛒)' : sim.money < g.price ? 'Kein Geld für die Bestellung' : b.status === 'blocked' ? 'Band voll – Zutat wird nicht nachbestellt' : 'Liefert'}</dd>
+            <dt>Geliefert</dt><dd>{fmtInt(b.processed)} Stück</dd>
+          </>;
+        })()}
+        {b.type === 'airport' && b.air && <>
+          <dt>Flugzeug</dt><dd>{['Wird beladen', 'Rollt zum Start', 'Unterwegs', 'Im Landeanflug'][b.air.phase]}{b.air.phase === 0 && b.inBuf.length >= AIRPORT.minLoad ? ` · Abflug in ${Math.max(0, Math.ceil(AIRPORT.maxWait - b.air.wait))} s` : ''}</dd>
+          <dt>Fracht im Terminal</dt><dd>{fmtInt(b.inBuf.length)} / {fmtInt(AIRPORT.terminalCap)} · Flug {fmtInt(Math.min(b.inBuf.length, AIRPORT.capacity))} / {AIRPORT.capacity}</dd>
+          <dt>Inhalt</dt><dd>{stageSummary(b.inBuf)}</dd>
+          <dt>Letzter Flug</dt><dd>{b.air.n ? `${fmtInt(b.air.n)} Stück · ${b.air.types} Sorte${b.air.types === 1 ? '' : 'n'} · ${formatMoney(b.air.value)} (davon Bonus ${formatMoney(b.air.bonus)})` : '–'}</dd>
+          <dt>Boni</dt><dd>+{Math.round((AIRPORT.priceMult - 1) * 100)} % Luftfracht · +{Math.round(AIRPORT.comboPerType * 100)} % je weitere Sorte (bis {AIRPORT.comboMaxTypes}) · +{Math.round(AIRPORT.fullLoad * 100)} % volle Ladung</dd>
+          <dt>Gesamt</dt><dd>{fmtInt(sim.stats.airFlights ?? 0)} Flüge · {formatMoney(sim.stats.airRevenue ?? 0)}</dd>
+          <dt>Nimmt an</dt><dd>Ware ab {AIRPORT.minValue} $ von allen Seiten – keine Zutaten, keine Fusions-Kerne</dd>
+        </>}
+        {b.type === 'fusion' && <>
+          <dt>Brennstoff</dt><dd>{b.inBuf.length} / {FUSION.hopper} Fusions-Bananen-Kerne</dd>
+          <dt>Aktueller Kern</dt><dd>{b.progress > 0 ? `noch ${Math.ceil(b.progress)} s` : '–'}</dd>
+          <dt>Leistung</dt><dd className={b.progress > 0 ? '' : 'bad'}>{b.progress > 0 ? `+${fmtInt(FUSION.kw)} kW · +${Math.round(FUSION.valueBonus * 100)} % Erlös · +${Math.round(FUSION.speedBonus * 100)} % Tempo` : 'Heruntergefahren – Fusions-Bananen-Kern fehlt!'}</dd>
+          <dt>Verbrannt</dt><dd>{fmtInt(sim.stats.fuelBurned ?? 0)} Kerne</dd>
+          <dt>Nimmt an</dt><dd>nur Fusions-Bananen-Kerne, von allen Seiten</dd>
+        </>}
         {b.type === 'tunnelOut' && <><dt>Puffer</dt><dd>{b.outBuf.length} / {LOGISTIC_CAP}</dd></>}
         {NODE_TYPES.has(b.type) && <>
           <dt>Stufe</dt><dd>{BELT_TIERS[b.level - 1].name}</dd>
@@ -102,6 +141,18 @@ export function InfoPanel({ engine }: { engine: Engine }) {
         {(cat === 'collector' || cat === 'machine') && <><dt>Gesamt</dt><dd>{fmtInt(b.processed)} Bananen</dd></>}
         {upPrice !== null && <><dt>Upgrade-Kosten</dt><dd>{formatMoney(upPrice)}</dd></>}
       </dl>
+      {b.type === 'depot' && (
+        <div className="filter-pick">
+          <small>Welche Zutat soll diese Station aus dem Shop liefern?</small>
+          <div className="stage-chips">
+            {INGREDIENTS.map((g, i) => (
+              <button key={g.id} className={sim.depotIng(b) === ING_BASE + i ? 'active' : ''} disabled={!sim.ingUnlocked(ING_BASE + i)} onClick={() => engine.setFilter(b.id, ING_BASE + i)} title={sim.ingUnlocked(ING_BASE + i) ? `${formatMoney(g.price)} pro Stück` : 'Im Shop freischalten'}>
+                <i style={{ background: g.color }} />{g.short}{sim.ingUnlocked(ING_BASE + i) ? '' : ' 🔒'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {(b.type === 'splitter' || b.type === 'filter') && (
         <div className="node-cfg">
           <small>Ausgänge</small>

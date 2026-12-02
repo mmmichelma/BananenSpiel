@@ -288,6 +288,32 @@ const PAIRS: [string, string][] = [
   ['Roboter-Staffel', 'Robot squadron'], ['Besitze 5 Helfer-Drohnen.', 'Own 5 helper drones.'],
   // 3D-Schilder
   ['BANANEN-BASE', 'BANANA BASE'], ['ANKAUF · VERKAUF', 'BUY · SELL'], ['VERKAUF', 'SALES'], ['BANANENWERK', 'BANANA WORKS'], ['SÜSSWARENWERK', 'CONFECTIONERY'], ['VEREDELUNGSWERK', 'REFINERY'], ['BANANEN-KRAFTWERK', 'BANANA POWER PLANT'],
+  // Wirtschaft: Banane + 1 Zutat, Shop, Flughafen, Fusionsreaktor
+  ['Wirtschaft', 'Economy'], ['Shop', 'Shop'], ['Zutaten-Shop', 'Ingredient shop'], ['🛒 Zutaten-Shop', '🛒 Ingredient shop'], ['🔗 Produktionskette', '🔗 Production chain'], ['✈ Flughafen & ⚛ Reaktor', '✈ Airport & ⚛ Reactor'],
+  ['Wirtschaft: Zutaten-Shop, Produktionskette, Flughafen & Reaktor', 'Economy: ingredient shop, production chain, airport & reactor'],
+  ['Zutaten', 'Ingredients'], ['Export', 'Export'], ['Zutaten-Mischer', 'Ingredient Mixer'], ['Veredler', 'Refiner'], ['Plasma-Presse', 'Plasma Press'], ['Kern-Synthese', 'Core Synthesis'],
+  ['Frachtflughafen', 'Cargo Airport'], ['Fusionsreaktor', 'Fusion Reactor'], ['Zutaten-Lieferstation', 'Ingredient Depot'],
+  ['Frittieröl', 'Frying oil'], ['Mehl', 'Flour'], ['Milch', 'Milk'], ['Flüssigschokolade', 'Liquid chocolate'], ['Karamell', 'Caramel'], ['Nuss-Extrakt', 'Nut extract'], ['Katalysator', 'Catalyst'], ['Flüssig-Helium', 'Liquid helium'],
+  ['Knusper-Chips', 'Crispy chips'], ['Bananenbrot', 'Banana bread'], ['Bananen-Nektar', 'Banana nectar'], ['Schoko-Bananenchips', 'Choco banana chips'], ['Karamell-Bananenkuchen', 'Caramel banana cake'], ['Bananen-Proteinriegel', 'Banana protein bar'], ['Plasma-Bananenzelle', 'Plasma banana cell'], ['Fusions-Bananen-Kern', 'Fusion banana core'],
+  ['Schoko-Chips', 'Choco chips'], ['Kuchen', 'Cake'], ['Riegel', 'Bar'], ['Plasma-Zelle', 'Plasma cell'], ['Fusions-Kern', 'Fusion core'], ['Brot', 'Bread'], ['Nektar', 'Nectar'], ['Knusper', 'Crispy'], ['Öl', 'Oil'], ['Schoko', 'Choc'], ['Nuss', 'Nut'], ['Helium', 'Helium'],
+  ['Stufe 1: Banane + Öl / Mehl / Milch → Chips, Brot, Nektar.', 'Tier 1: banana + oil / flour / milk → chips, bread, nectar.'],
+  ['Stufe 2: Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel.', 'Tier 2: product + chocolate / caramel / nut → choco chips, cake, bar.'],
+  ['Stufe 3: Veredeltes Produkt + Katalysator → Plasma-Bananenzelle.', 'Tier 3: refined product + catalyst → plasma banana cell.'],
+  ['Stufe 4: Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern.', 'Tier 4: plasma cell + liquid helium → fusion banana core.'],
+  ['Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.', 'High-value goods are exported in batches by cargo plane – with air-freight and combo bonuses.'],
+  ['Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.', 'Burns fusion banana cores: huge power, +50% revenue, +25% speed.'],
+  ['Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.', 'Orders the chosen ingredient from the shop and puts it on the belt (6/s). Paid per piece.'],
+  ['Jedes Bananen-Produkt braucht eine Banane + genau eine Zutat. Die Zutat bestellst du hier: Schalte sie frei, baue eine Zutaten-Lieferstation (Leiste „Zutaten“), stelle die Zutat ein und führe das Band in den Seitentrichter (blau) der Maschine. Die Banane kommt über das Hauptband (grüner Bodentunnel).', 'Every banana product needs one banana + exactly one ingredient. Order the ingredient here: unlock it, build an Ingredient Depot (“Ingredients” bar), pick the ingredient and lead the belt into the machine’s side hopper (blue). The banana arrives on the main belt (green floor tunnel).'],
+  ['Band voll – Zutat wird nicht nachbestellt', 'Belt full – no reorder'], ['Noch nicht freigeschaltet (Shop 🛒)', 'Not unlocked yet (shop 🛒)'], ['Kein Geld für die Bestellung', 'No money for the order'], ['Liefert', 'Delivering'], ['Stück', 'pcs'],
+  ['Stufe 1 · Basis-Verarbeitung', 'Tier 1 · Basic processing'], ['Stufe 2 · Veredelung', 'Tier 2 · Refining'], ['Stufe 3 · Fusions-Vorstufe', 'Tier 3 · Fusion precursor'], ['Stufe 4 · Finale: Fusions-Kern', 'Tier 4 · Finale: fusion core'],
+  ['Freigeschaltet', 'Unlocked'], ['Freischalten', 'Unlock'], ['pro Stück', 'per piece'], ['Der Weg einer Banane', 'The path of a banana'], ['Roh-Banane → Püree (geschält) → Produkt (+ Zutat) → … → Flughafen-Export oder Fusionsreaktor.', 'Raw banana → purée (peeled) → product (+ ingredient) → … → airport export or fusion reactor.'],
+  ['Frachtflughafen', 'Cargo airport'], ['Luftfracht-Aufschlag', 'Air-freight premium'], ['Kombo-Bonus', 'Combo bonus'], ['Volle Ladung', 'Full load'], ['Flughäfen', 'Airports'], ['Flüge', 'Flights'], ['Fracht-Erlös', 'Freight revenue'], ['Reaktoren', 'Reactors'], ['Brennen', 'Burning'], ['Kerne verbrannt', 'Cores burned'], ['Leistung', 'Output'],
+  ['Brennstoff', 'Fuel'], ['Aktueller Kern', 'Current core'], ['Verbrannt', 'Burned'], ['Nimmt an', 'Accepts'], ['Flugzeug', 'Airplane'], ['Fracht im Terminal', 'Cargo in terminal'], ['Letzter Flug', 'Last flight'], ['Boni', 'Bonuses'], ['Zutat', 'Ingredient'], ['Geliefert', 'Delivered'],
+  ['Wird beladen', 'Loading'], ['Rollt zum Start', 'Taking off'], ['Unterwegs', 'In transit'], ['Im Landeanflug', 'On approach'], ['Wartet auf Fracht', 'Waiting for cargo'], ['Terminal voll', 'Terminal full'], ['Heruntergefahren – Kern fehlt', 'Shut down – core missing'], ['Brennt', 'Burning'],
+  ['Heruntergefahren – Fusions-Bananen-Kern fehlt!', 'Shut down – fusion banana core missing!'], ['Banane / Produkt über das Hauptband', 'Banana / product via the main belt'], ['Port A (grün)', 'Port A (green)'], ['Port B (blau)', 'Port B (blue)'], ['Rezepte', 'Recipes'], ['Es fehlt', 'Missing'],
+  ['Welche Zutat soll diese Station aus dem Shop liefern?', 'Which ingredient should this depot order from the shop?'], ['Flugzeug-Fracht', 'Plane cargo'],
+  ['Reaktor heruntergefahren – es fehlt ein Fusions-Bananen-Kern!', 'Reactor shut down – a fusion banana core is missing!'], ['Fusionsreaktor läuft: +Strom, +Erlös, +Tempo', 'Fusion reactor online: +power, +revenue, +speed'],
+  ['Zutat freigeschaltet – stelle sie an einer Lieferstation ein!', 'Ingredient unlocked – set it on a depot!'], ['Nicht genug Geld für die Freischaltung.', 'Not enough money to unlock.'],
 ];
 const DICT = new Map<string, string>(PAIRS);
 
@@ -331,6 +357,8 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Online-Fabrik konnte nicht geladen werden: (.*)$/, (m) => `Online factory could not be loaded: ${m[1]}`], [/^([\d.,]+) Plätze$/, (m) => `${m[1]} slots`],
   [/^· (.+)$/, (m) => `· ${tr(m[1])}`], [/^(.+) ·$/, (m) => `${tr(m[1])} ·`], [/^(.+) \(\+?$/, (m) => `${tr(m[1])} (${m[0].endsWith('+') ? '+' : ''}`],
   [/^\((\d+)× (.+)\)$/, (m) => `(${m[1]}× ${tr(m[2])})`], [/^(.+)\/s$/, (m) => `${tr(m[1])}/s`],
+  [/^(\d+)× im Einsatz$/, (m) => `${m[1]}× in use`], [/^Maschine: (.+)$/, (m) => `Machine: ${tr(m[1])}`], [/^(\d+) Stück$/, (m) => `${m[1]} pcs`],
+  [/^Für Zutaten ausgegeben: (.+)$/, (m) => `Spent on ingredients: ${m[1]}`],
   [/^Phase (\d) – (.+) · Kreativ$/, (m) => `${tr(`Phase ${m[1]} – ${m[2]}`)} · Creative`],
 ];
 

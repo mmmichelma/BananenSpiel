@@ -5,7 +5,7 @@ import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
 import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy, IconHelp } from './Icons';
 import { GOALS, SCENARIOS } from '../sim/defs';
 
-export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch, onAnalysis }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void; onAnalysis: () => void }) {
+export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch, onAnalysis, onEconomy }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void; onAnalysis: () => void; onEconomy: () => void }) {
   const sim = engine.sim;
   const goalsDone = GOALS.filter((_, i) => ((sim.stats.goals ?? 0) & (1 << i)) !== 0).length;
   const r = sim.rates();
@@ -73,6 +73,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
           </button>
         )}
         <button className="icon-btn" onClick={onRobots} title="Roboter-Zentrale (Drohnen & Manager)"><span className="emoji-ico">🤖</span><span className="hide-sm">{engine.sim.drones.length || ''}</span></button>
+        <button className="icon-btn" onClick={onEconomy} title="Wirtschaft: Zutaten-Shop, Produktionskette, Flughafen & Reaktor"><span className="emoji-ico">🛒</span><span className="hide-sm">Shop</span></button>
         <button className="icon-btn" onClick={onAnalysis} title="Fabrik-Analyse: wo stockt es?"><span className="emoji-ico">📊</span></button>
         <button className="icon-btn" onClick={onResearch} title="Forschung"><span className="emoji-ico">🔬</span><span className="hide-sm">{Object.values(engine.sim.research).reduce((a, b) => a + b, 0) || ''}</span></button>
         <button className="icon-btn" onClick={onGoals} title="Aufgaben"><IconTrophy /><span className="hide-sm">{goalsDone}/{GOALS.length}</span></button>

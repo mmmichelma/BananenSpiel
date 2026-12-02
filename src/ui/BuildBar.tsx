@@ -4,6 +4,7 @@ import { BUILDING_LIST, BELT_TIERS, Category, beltThroughput } from '../sim/defs
 import { formatMoney, fmtNum } from './format';
 import { IconCursor, IconBox, IconTrash, IconRotate, IconUndo } from './Icons';
 import { sfx } from './sound';
+import { AIRPORT, FUSION } from '../sim/recipes';
 
 type Tab = Category | 'belt';
 const TABS: { id: Tab; name: string }[] = [
@@ -14,6 +15,8 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'storage', name: 'Lager' },
   { id: 'sell', name: 'Verkauf' },
   { id: 'power', name: 'Strom' },
+  { id: 'supply', name: 'Zutaten' },
+  { id: 'export', name: 'Export' },
 ];
 
 export function BuildBar({ engine }: { engine: Engine }) {
@@ -33,7 +36,9 @@ export function BuildBar({ engine }: { engine: Engine }) {
         key: d.id, name: d.name, price: d.price,
         sub: d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
           : d.category === 'machine' ? `${d.speed}/s · ${d.desc}`
-          : d.category === 'power' ? `+${d.kw} kW`
+          : d.category === 'power' ? (d.kw ? `+${d.kw} kW` : `+${FUSION.kw} kW · Kern-Brennstoff`)
+          : d.category === 'supply' ? `${d.rate}/s · wählt eine Zutat`
+          : d.category === 'export' ? `${AIRPORT.capacity} pro Flug`
             : d.category === 'sell' ? `${d.rate}/s` : d.capacity ? `${fmtNum(d.capacity, 0)} Plätze` : '',
         desc: d.desc,
         active: t.kind === 'build' && t.type === d.id,

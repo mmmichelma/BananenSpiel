@@ -3,6 +3,8 @@
  * Diese Datei kennt keine Grafik, nur Zahlen und Regeln.
  */
 
+import { INGREDIENTS, PRODUCTS, ING_BASE } from './recipes';
+
 export const TOTAL = 1_000_000;
 
 // Bauraster (1 Feld = 1 Einheit in der 3D-Welt)
@@ -27,6 +29,8 @@ export interface StageDef {
   short: string;
   value: number;
   color: string;
+  ing?: boolean;   // Zutat aus dem Shop (zählt nicht als Banane, wird nie verkauft)
+  fuel?: boolean;  // Reaktor-Brennstoff (nicht verkäuflich)
 }
 
 export const STAGES: StageDef[] = [
@@ -43,10 +47,14 @@ export const STAGES: StageDef[] = [
   // Nebenprodukte (Stufe 10 und 11): eigene Wege zum schnellen Geld, zählen nicht als „höchste Stufe“
   { name: 'Bananenchips', short: 'Chips', value: 18, color: '#ffe38a' },
   { name: 'Bananen-Smoothie', short: 'Smoothie', value: 9, color: '#f6a5c0' },
+  // Zutaten (Nummer 12 …) und neue Bananen-Produkte (Nummer 20 …): Daten stehen in recipes.ts
+  ...INGREDIENTS.map((g): StageDef => ({ name: g.name, short: g.short, value: 0, color: g.color, ing: true })),
+  ...PRODUCTS.map((p): StageDef => ({ name: p.name, short: p.short, value: p.value, color: p.color, fuel: p.fuel })),
 ];
+export const isIngredient = (s: number) => s >= ING_BASE && s < ING_BASE + INGREDIENTS.length;
 export const SIDE_STAGE = 10; // ab hier Nebenprodukte
 
-export type Category = 'collector' | 'machine' | 'sell' | 'storage' | 'logistic' | 'power';
+export type Category = 'collector' | 'machine' | 'sell' | 'storage' | 'logistic' | 'power' | 'supply' | 'export';
 
 export interface BuildingDef {
   id: string;
@@ -66,6 +74,7 @@ export interface BuildingDef {
   only?: boolean;      // Maschine nimmt nur genau den Eingangszustand an (Nebenprodukte)
   kw?: number;         // Kraftwerke: erzeugter Strom in kW
   upgradable?: boolean;
+  recipes?: boolean;    // Rezept-Maschine: Port A = Banane, Port B = eine Shop-Zutat (Rezepte: recipes.ts)
   hidden?: boolean;     // nicht in der Bauleiste (z. B. die Bananen-Base)
   fixed?: boolean;      // kann nicht abgerissen werden
 }
@@ -93,6 +102,10 @@ const B: BuildingDef[] = [
   { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 25000, w: 2, h: 2, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
   { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 75000, w: 2, h: 2, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
   { id: 'premium', name: 'Premium-Produktionsmaschine', category: 'machine', price: 250000, w: 3, h: 3, speed: 5, inStage: 8, upgradable: true, desc: 'Verpackt → Premium' },
+  { id: 'blender', name: 'Zutaten-Mischer', category: 'machine', price: 3000, w: 2, h: 2, speed: 3, recipes: true, upgradable: true, desc: 'Stufe 1: Banane + Öl / Mehl / Milch → Chips, Brot, Nektar.' },
+  { id: 'refiner', name: 'Veredler', category: 'machine', price: 30000, w: 2, h: 2, speed: 2, recipes: true, upgradable: true, desc: 'Stufe 2: Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel.' },
+  { id: 'plasma', name: 'Plasma-Presse', category: 'machine', price: 400000, w: 3, h: 3, speed: 1.5, recipes: true, upgradable: true, desc: 'Stufe 3: Veredeltes Produkt + Katalysator → Plasma-Bananenzelle.' },
+  { id: 'synth', name: 'Kern-Synthese', category: 'machine', price: 6000000, w: 3, h: 3, speed: 1, recipes: true, upgradable: true, big: true, desc: 'Stufe 4: Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern.' },
   { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 150000, w: 5, h: 5, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
   { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 2000000, w: 5, h: 5, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
   { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 20000000, w: 5, h: 5, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
@@ -109,6 +122,10 @@ const B: BuildingDef[] = [
   { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 6000, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
+  { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 3000000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
+  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 80000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
+  // ---------------------------------------------------------------- Zutaten
+  { id: 'depot', name: 'Zutaten-Lieferstation', category: 'supply', price: 1500, w: 2, h: 2, rate: 6, desc: 'Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.' },
   // ---------------------------------------------------------------- Lager
   { id: 'buffer', name: 'Puffer', category: 'storage', price: 100, w: 1, h: 1, capacity: 50, rate: 20, desc: 'Kleiner Zwischenspeicher (50).' },
   { id: 'storage', name: 'Lager', category: 'storage', price: 1500, w: 2, h: 2, capacity: 1000, rate: 60, desc: 'Großes Lager (1.000).' },

@@ -538,3 +538,19 @@ html.compact .minimap { bottom: 64px; }
 @media (pointer: coarse) {
   .chat-btn, .chat, .app:has(.minimap) .chat-btn, .app:has(.minimap) .chat { bottom: 290px; right: 16px; }
 }
+
+/* ---- Wirtschaft: Shop, Kette */
+.eco-tabs { margin-bottom: 12px; }
+.eco-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.shop-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.shop-row.locked { opacity: .8; }
+.shop-ico { width: 38px; height: 38px; display: grid; place-items: center; border: 2px solid; border-radius: 10px; font-size: 20px; flex: none; }
+.shop-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop-main small { opacity: .75; font-size: 12px; line-height: 1.3; }
+.shop-state.ok { color: #7be08a; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.chain-flow { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 13px; }
+.chain-flow span { padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.07); }
+.chain-flow em { font-style: normal; opacity: .65; font-size: 12px; }
+.bad-note { color: #ff8a7a; font-weight: 700; }
+.info dd.bad { color: #ff8a7a; }
+.stage-chips button:disabled { opacity: .45; }

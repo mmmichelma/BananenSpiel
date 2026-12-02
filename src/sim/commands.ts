@@ -31,7 +31,8 @@ export type Cmd =
   | { k: 'take'; tile: number }
   | { k: 'peel'; strip: number }
   | { k: 'sellHand'; station: number; peeledOnly?: boolean }
-  | { k: 'buyHand'; id: ManualUpgradeId };
+  | { k: 'buyHand'; id: ManualUpgradeId }
+  | { k: 'unlockIng'; stage: number };
 
 const int = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const ids = (v: unknown) => Array.isArray(v) && v.length <= 5000 && v.every((x) => int(x, 1, 1e9));
@@ -49,7 +50,7 @@ export function validCmd(c: unknown): c is Cmd {
     case 'move': return int(o.id, 1, 1e9) && int(o.x, -10, 500) && int(o.y, -10, 500) && int(o.dir, 0, 3);
     case 'filter': return int(o.id, 1, 1e9) && int(o.stage, 0, STAGES.length - 1);
     case 'nodeCfg': return int(o.id, 1, 1e9) && (o.outMask === undefined || int(o.outMask, 0, 7))
-      && (o.prio === undefined || typeof o.prio === 'boolean') && (o.mask === undefined || int(o.mask, 0, 1023));
+      && (o.prio === undefined || typeof o.prio === 'boolean') && (o.mask === undefined || int(o.mask, 0, 0x0fffffff));
     case 'paste': {
       const bp = o.bp as Blueprint | undefined;
       return !!bp && Array.isArray(bp.entries) && bp.entries.length <= 5000 && int(o.x, -10, 500) && int(o.y, -10, 500)
@@ -65,6 +66,7 @@ export function validCmd(c: unknown): c is Cmd {
     case 'take': return int(o.tile, -1, 1e6);
     case 'peel': return int(o.strip, 0, 2);
     case 'buyHand': return MANUAL_UPGRADES.some((u) => u.id === o.id);
+    case 'unlockIng': return int(o.stage, 0, STAGES.length - 1);
     default: return false;
   }
 }
@@ -116,6 +118,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'peel': return sim.manualPeel(c.strip, pid) > 0;
     case 'sellHand': return (c.peeledOnly ? sim.sellPeeledManual(pid, c.station) : sim.manualSellAll(pid, c.station)) > 0;
     case 'buyHand': return sim.buyManualUpgrade(c.id, pid);
+    case 'unlockIng': return sim.unlockIng(c.stage);
   }
 }
 

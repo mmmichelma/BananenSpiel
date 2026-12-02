@@ -217,6 +217,44 @@ export function stageVisuals(): StageVisual[] {
     return mergeGeometries(parts.map(nonIndexed))!;
   };
   const banana = (o: BananaOpts) => bananaGeometry({ ...small, ...o }).translate(0, 0.07, 0);
+  // ---- Nebenprodukte, Zutaten (Behälter) und neue Bananen-Produkte
+  const P = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map(nonIndexed))!;
+  const bx = (w: number, h: number, d: number, c: string, x = 0, y = 0, z = 0) => colorize(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), c);
+  const cy = (r: number, h: number, c: string, x = 0, y = 0, z = 0, rb = r) => colorize(new THREE.CylinderGeometry(r, rb, h, 14).translate(x, y + h / 2, z), c);
+  const sp = (r: number, c: string, x = 0, y = 0, z = 0) => colorize(new THREE.SphereGeometry(r, 12, 8).translate(x, y + r, z), c);
+  const discs = (c1: string, c2: string, n = 5) => P(Array.from({ length: n }, (_, i) => cy(0.075, 0.03, i % 2 ? c1 : c2, (i - (n - 1) / 2) * 0.07, 0.02 + (i % 2) * 0.02, (i % 3 - 1) * 0.04)));
+  const sack = (c: string, tie: string) => P([sp(0.13, c, 0, 0, 0), cy(0.06, 0.07, c, 0, 0.21), bx(0.14, 0.02, 0.14, tie, 0, 0.22)]);
+  const carton = (c: string, top: string) => P([bx(0.16, 0.22, 0.16, c), bx(0.16, 0.05, 0.08, top, 0, 0.22, 0), bx(0.165, 0.06, 0.165, top, 0, 0.04)]);
+  const barrel = (c: string, ring: string) => P([cy(0.11, 0.26, c), cy(0.115, 0.025, ring, 0, 0.06), cy(0.115, 0.025, ring, 0, 0.19), cy(0.06, 0.03, ring, 0, 0.26)]);
+  const jar = (c: string, lid: string) => P([cy(0.11, 0.2, c), cy(0.12, 0.05, lid, 0, 0.2)]);
+  const vial = (c: string, cap: string) => P([cy(0.06, 0.26, c), cy(0.065, 0.05, cap, 0, 0.26), cy(0.035, 0.04, cap, 0, 0.31)]);
+  const tank = (c: string, band: string) => P([cy(0.1, 0.24, c, 0, 0.04), sp(0.1, c, 0, 0.2), cy(0.102, 0.03, band, 0, 0.12), bx(0.2, 0.04, 0.2, '#555b66', 0, 0)]);
+  const loaf = (c: string, crust: string) => P([bx(0.34, 0.12, 0.17, crust), bx(0.3, 0.07, 0.15, c, 0, 0.12), sp(0.07, c, -0.08, 0.1), sp(0.07, c, 0.08, 0.1)]);
+  const bottle = (c: string, cap: string) => P([cy(0.075, 0.2, c), cy(0.03, 0.08, c, 0, 0.2, 0, 0.06), cy(0.035, 0.03, cap, 0, 0.28), cy(0.012, 0.18, '#ff5a8a', 0.03, 0.2)]);
+  const cake = (cA: string, cB: string, top: string) => P([cy(0.15, 0.07, cA), cy(0.15, 0.035, top, 0, 0.07), cy(0.15, 0.07, cB, 0, 0.105), cy(0.155, 0.03, top, 0, 0.175), sp(0.035, '#d3203a', 0, 0.2)]);
+  const bar = (c: string, wrap: string) => P([bx(0.34, 0.07, 0.14, wrap), bx(0.3, 0.075, 0.1, c), bx(0.06, 0.08, 0.145, '#ffd21f', 0, 0, 0)]);
+  const cell = () => P([cy(0.07, 0.3, '#2a3a44', 0, 0), sp(0.085, '#37e6c8', 0, 0.08), cy(0.08, 0.03, '#9aa7b0', 0, 0), cy(0.08, 0.03, '#9aa7b0', 0, 0.27)]);
+  const core = () => P([sp(0.1, '#b48cff', 0, 0.06), cy(0.14, 0.02, '#e0e4ea', 0, 0.02), cy(0.14, 0.02, '#e0e4ea', 0, 0.22), cy(0.012, 0.22, '#e0e4ea', 0.12, 0.02), cy(0.012, 0.22, '#e0e4ea', -0.12, 0.02), cy(0.012, 0.22, '#e0e4ea', 0, 0.02, 0.12), cy(0.012, 0.22, '#e0e4ea', 0, 0.02, -0.12)]);
+  const extra: StageVisual[] = [
+    { geo: discs('#ffe38a', '#f6c84a'), mat: m(0.6) },                                                  // 10 Chips
+    { geo: P([cy(0.075, 0.17, '#f6a5c0', 0, 0, 0, 0.055), cy(0.078, 0.02, '#ffffff', 0, 0.17), cy(0.01, 0.17, '#ffffff', 0.03, 0.15)]), mat: m(0.35) }, // 11 Smoothie
+    { geo: P([bx(0.2, 0.2, 0.13, '#e9c23a'), bx(0.07, 0.05, 0.14, '#3a3f48', -0.04, 0.2), bx(0.04, 0.04, 0.05, '#222', 0.06, 0.2)]), mat: m(0.45) }, // 12 Öl (Kanister)
+    { geo: sack('#f1ead7', '#c9b27a'), mat: m(0.9) },                                                   // 13 Mehl
+    { geo: carton('#f4f8ff', '#3a7bd5'), mat: m(0.6) },                                                 // 14 Milch
+    { geo: barrel('#5a321b', '#2a160a'), mat: m(0.45) },                                                // 15 Schokolade
+    { geo: jar('#d9822b', '#6e4518'), mat: m(0.3, 0, '#3a1800') },                                      // 16 Karamell
+    { geo: sack('#a8743a', '#6e4518'), mat: m(0.9) },                                                   // 17 Nuss
+    { geo: vial('#38e0b0', '#2a3a44'), mat: m(0.2, 0.1, '#12806a') },                                   // 18 Katalysator
+    { geo: tank('#cfe8ff', '#6fb8ff'), mat: m(0.3, 0.5, '#2a5a8a') },                                   // 19 Helium
+    { geo: discs('#f2c94c', '#e0a82a', 5), mat: m(0.6) },                                               // 20 Knusper-Chips
+    { geo: loaf('#d9a05a', '#8a5a2a'), mat: m(0.8) },                                                   // 21 Brot
+    { geo: bottle('#f7d8a0', '#8a5a2a'), mat: m(0.25) },                                                // 22 Nektar
+    { geo: discs('#6b3a22', '#4a2412', 5), mat: m(0.35) },                                              // 23 Schoko-Chips
+    { geo: cake('#d98a3a', '#c97a2a', '#f0b86a'), mat: m(0.5) },                                        // 24 Kuchen
+    { geo: bar('#8a5a2a', '#3a7b4a'), mat: m(0.5) },                                                    // 25 Riegel
+    { geo: cell(), mat: m(0.25, 0.4, '#0a6a5a') },                                                      // 26 Plasma-Zelle
+    { geo: core(), mat: m(0.2, 0.4, '#5a2ab0') },                                                       // 27 Fusions-Kern
+  ];
   return [
     { geo: banana({}), mat: m(0.55) },
     { geo: banana({ body: '#f6eecb', tip: '#d8cc9a', stem: '#e8dcb0', radius: 0.05 }), mat: m(0.6) },
@@ -228,7 +266,7 @@ export function stageVisuals(): StageVisual[] {
     { geo: banana({ body: '#ffcf40', tip: '#b88a10', stem: '#c99a20', radius: 0.064 }), mat: m(0.25, 0.85, '#6a4a00') },
     { geo: box('#c49a6c', '#8a5a2a', '#ffd21f'), mat: m(0.8) },
     { geo: box('#7b3fe4', '#ffcf40', '#ffffff'), mat: m(0.35, 0.3, '#2a1060') },
-  ].map((v) => { v.geo.scale(0.72, 0.72, 0.72); return v; }); // echte Größe im Verhältnis zum Arbeiter
+  ].concat(extra).map((v) => { v.geo.scale(0.72, 0.72, 0.72); return v; }); // echte Größe im Verhältnis zum Arbeiter
 }
 
 // ---------------------------------------------------------------- Zahnrad

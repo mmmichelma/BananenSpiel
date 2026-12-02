@@ -18,6 +18,7 @@ import { HelpModal } from './ui/Help';
 import { RobotsModal } from './ui/Robots';
 import { ResearchModal } from './ui/Research';
 import { AnalysisModal } from './ui/Analysis';
+import { EconomyModal } from './ui/Economy';
 import { TitleScreen } from './ui/Title';
 import { Minimap } from './ui/Minimap';
 
@@ -40,7 +41,7 @@ const engine = new Engine();
 export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room' | 'goals' | 'help' | 'robots' | 'research' | 'analysis'>('none');
+  const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room' | 'goals' | 'help' | 'robots' | 'research' | 'analysis' | 'economy'>('none');
   const [needLogin, setNeedLogin] = useState(false);
   const [endSeen, setEndSeen] = useState(false);
   const [hideHint, setHideHint] = useState<string | null>(null);
@@ -105,7 +106,7 @@ export default function App() {
       )}
       {ready && !engine.paused && (
         <>
-          <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} onGoals={() => setModal('goals')} onHelp={() => setModal('help')} onRobots={() => setModal('robots')} onResearch={() => setModal('research')} onAnalysis={() => setModal('analysis')} />
+          <TopBar engine={engine} onStats={() => setModal('stats')} onMenu={() => setModal('menu')} onFriends={() => setModal('friends')} onSettings={() => setModal('settings')} onRoom={() => setModal('room')} onGoals={() => setModal('goals')} onHelp={() => setModal('help')} onRobots={() => setModal('robots')} onResearch={() => setModal('research')} onAnalysis={() => setModal('analysis')} onEconomy={() => setModal('economy')} />
           {!dev.small && <GoalTracker engine={engine} onOpen={() => setModal('goals')} />}
           {dev.portrait && !rotateOk && (
             <div className="rotate-hint" onClick={() => setRotateOk(true)}>
@@ -154,6 +155,7 @@ export default function App() {
           {(modal === 'help' || engine.showHelp) && <HelpModal engine={engine} onClose={() => { setModal('none'); engine.showHelp = false; engine.emit(); }} />}
           {modal === 'robots' && <RobotsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'research' && <ResearchModal engine={engine} onClose={() => setModal('none')} />}
+          {modal === 'economy' && <EconomyModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'analysis' && <AnalysisModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'goals' && <GoalsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'room' && <RoomModal engine={engine} onClose={() => setModal('none')} />}

@@ -9,9 +9,15 @@ import {
   TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, DT, DX, DY, STAGES,
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
+  isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
   DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
+import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
+
+const RECIPES_BY: Record<string, Recipe[]> = {};
+for (const r of RECIPES) (RECIPES_BY[r.machine] ??= []).push(r);
+const DEPOT_BUF = 8;
 
 export interface Item {
   s: number;  // Verarbeitungszustand (0 = roh … 9 = Premium)
@@ -68,7 +74,11 @@ export interface Building {
   radIdx: number;
   target: number;    // Sammler: aktuelles Feld (für die Animation)
   lastWork: number;
+  air?: AirState;    // Flughafen: Flugzeug-Zustand
 }
+
+// Flughafen: 0 = Beladen am Terminal · 1 = Start · 2 = unterwegs · 3 = Landeanflug
+export interface AirState { phase: number; t: number; wait: number; n: number; value: number; bonus: number; types: number }
 
 export type Ent = Belt | Building;
 
@@ -83,7 +93,9 @@ export function newManual(): Manual {
 const EMPTY_MANUAL: Manual = Object.freeze(newManual()) as Manual;
 
 export interface SimEvent {
-  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp';
+  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp' | 'flight' | 'fusionOut';
+  n?: number;
+  bonus?: number;
   tile?: number;
   id?: number;
   value?: number;
@@ -117,6 +129,11 @@ export interface Stats {
   fcDone?: boolean;    // Franchise dieser Partie schon gezählt
   map?: string;        // Kartenform (Standard: Bananenberg)
   scn?: { id: string; state: number }; // Szenario: 0 läuft, 1 geschafft, 2 gescheitert
+  ingMask?: number;    // freigeschaltete Zutaten (Bitmaske, Bit 0 = erste Zutat)
+  ingSpent?: number;   // für Zutaten ausgegebenes Geld
+  airFlights?: number; // Anzahl Frachtflüge
+  airRevenue?: number; // Erlös aus Frachtflügen
+  fuelBurned?: number; // verbrannte Fusions-Kerne
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
@@ -171,8 +188,8 @@ export function inputCells(b: { x: number; y: number; dir: number; type: string 
   for (let ly = 0; ly < def.h; ly++) out.push(localToWorld(b.x, b.y, b.dir, def.w, def.h, -1, ly));
   return out;
 }
-export const hasInput = (type: string) => !['collector', 'sell', 'power'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
-export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && BUILDINGS[type].category !== 'power' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
+export const hasInput = (type: string) => !['collector', 'sell', 'power', 'supply', 'export'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
+export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && BUILDINGS[type].category !== 'power' && BUILDINGS[type].category !== 'export' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
 
 function makeItem(s: number, q: number): Item { return { s, q, p: 0, dp: 0 }; }
 
@@ -438,6 +455,7 @@ export class Sim {
   manager = { owned: false, on: false, acc: 0, done: 0 };
   research: Record<string, number> = {};
   power = { demand: 0, supply: GRID_KW, factor: 1 };
+  fusionOn = false; // brennt mindestens ein Fusionsreaktor? (+Erlös, +Tempo)
   marketOn = true; // Tests mit festen Preisen schalten den Markt ab
   scenarioValue(): number {
     const sc = this.stats.scn; if (!sc) return 0;
@@ -454,12 +472,15 @@ export class Sim {
     if (this.netDirty) this.rebuild();
     const hard = !!this.stats.reqPower;
     let demand = 0, supply = (hard ? 0 : GRID_KW) + (this.stats.freeKw ?? 0);
+    let fusion = false;
     for (const b of this.buildings) {
       const def = BUILDINGS[b.type];
       if (!b.enabled) continue;
-      if (def.kw) supply += def.kw * (def.category === 'power' ? 1 : 1);
+      if (b.type === 'fusion') { if (b.progress > 0) { supply += FUSION.kw; fusion = true; } }
+      else if (def.kw) supply += def.kw;
       else demand += powerDemand(def, b.level);
     }
+    this.fusionOn = fusion;
     this.power = { demand, supply, factor: demand <= supply || demand === 0 ? 1 : Math.max(hard ? 0 : MIN_POWER, supply / demand) };
   }
   /** Gratis-Strom, damit Sofort-Bauten nicht im Stromausfall enden */
@@ -473,7 +494,7 @@ export class Sim {
     const id = def.category === 'collector' ? 'collect' : def.category === 'machine' ? 'process' : '';
     const lv = id ? this.research[id] | 0 : 0;
     const b2 = lv ? base * researchMult(RESEARCH.find((r) => r.id === id)!, lv) : base;
-    return id ? b2 * this.power.factor : b2;
+    return id ? b2 * this.power.factor * (this.fusionOn ? 1 + FUSION.speedBonus : 1) : b2;
   }
   researchLevel(id: string): number { return this.research[id] | 0; }
   researchNextCost(id: string): number | null {
@@ -662,6 +683,7 @@ export class Sim {
     const mk = this.research.market | 0;
     if (mk) value *= researchMult(RESEARCH[2], mk);
     if (this.stats.franchise) value *= 1 + FRANCHISE_BONUS * this.stats.franchise;
+    if (this.fusionOn) value *= 1 + FUSION.valueBonus;
     this.money += value;
     this.stats.revenue += value;
     this.stats.sold++;
@@ -726,6 +748,8 @@ export class Sim {
       inBuf: [], outBuf: [], progress: 0, status: 'idle', busy: 0, processed: 0, filter: 2, rr: 0, rr2: 0, outMask: 7, prio: false,
       lanes: NODE_TYPES.has(type) ? [[], [], [], [], [], [], [], []] : [], link: 0,
       transit: [], bucket: 0, radTiles: null, radIdx: 0, target: -1, lastWork: -10,
+      ...(type === 'depot' ? { filter: 1 << ING_BASE } : {}),
+      ...(type === 'airport' ? { air: { phase: 0, t: 0, wait: 0, n: 0, value: 0, bonus: 0, types: 0 } } : {}),
     };
   }
 
@@ -766,7 +790,7 @@ export class Sim {
       for (const it of replaced.items) {
         const p = lane.length ? lane[lane.length - 1].p - spacing : 1;
         if (lane.length < BELT_TIERS[level - 1].cap && p >= 0 && this.nodeAccepts(b, replaced.dir)) { it.p = p; it.dp = 0; lane.push(it); }
-        else { it.p = 0; it.dp = 0; this.salvage.push(it); }
+        else this.toSalvage(it);
       }
     }
     this.ents.set(b.id, b);
@@ -814,12 +838,19 @@ export class Sim {
     return e.inBuf.concat(e.outBuf, e.transit.map((t) => t.it), ...e.lanes);
   }
 
+  // Bananen aus der Fabrik in die Bergungskiste. Zutaten sind keine Bananen: sie werden zum Einkaufspreis erstattet.
+  private toSalvage(it: Item) {
+    if (isIngredient(it.s)) { this.money += INGREDIENTS[it.s - ING_BASE].price; return; }
+    it.p = 0; it.dp = 0;
+    this.salvage.push(it);
+  }
+
   // Abreißen: 100 % Erstattung, Bananen wandern in die Bergungskiste
   demolish(id: number): boolean {
     const e = this.ents.get(id);
     if (!e) return false;
     if (e.kind === 'building' && BUILDINGS[e.type].fixed) return false; // die Base bleibt
-    for (const it of this.collectItems(e)) { it.p = 0; it.dp = 0; this.salvage.push(it); }
+    for (const it of this.collectItems(e)) this.toSalvage(it);
     this.occupy(e, false);
     this.ents.delete(id);
     this.money += e.invested;
@@ -886,6 +917,8 @@ export class Sim {
   setFilter(id: number, stage: number) {
     const e = this.ents.get(id);
     if (e && e.kind === 'building' && e.type === 'filter') { e.filter = 1 << stage; this.structVersion++; }
+    // Lieferstation: genau eine Zutat wählen
+    if (e && e.kind === 'building' && e.type === 'depot' && isIngredient(stage)) { e.filter = 1 << stage; const old = e.outBuf; e.outBuf = []; for (const it of old) { if (it.s === stage) e.outBuf.push(it); else this.toSalvage(it); } this.structVersion++; }
   }
 
   // Einstellungen von Teiler, Verbinder und Filter
@@ -894,7 +927,7 @@ export class Sim {
     if (!e || e.kind !== 'building' || !NODE_TYPES.has(e.type)) return false;
     if (cfg.outMask !== undefined) e.outMask = cfg.outMask & 7;
     if (cfg.prio !== undefined) e.prio = !!cfg.prio;
-    if (cfg.mask !== undefined && e.type === 'filter') e.filter = cfg.mask & 1023;
+    if (cfg.mask !== undefined && e.type === 'filter') e.filter = cfg.mask & 0x0fffffff;
     this.structVersion++;
     return true;
   }
@@ -1238,7 +1271,7 @@ export class Sim {
       }
     }
     // Reihenfolge: Verkauf, Lager, Logistik, Maschinen, Sammler
-    const rank: Record<string, number> = { sell: 0, storage: 1, logistic: 2, machine: 3, collector: 4, power: 5 };
+    const rank: Record<string, number> = { sell: 0, export: 0, storage: 1, logistic: 2, machine: 3, collector: 4, supply: 4, power: 5 };
     this.buildings.sort((a, b) => rank[BUILDINGS[a.type].category] - rank[BUILDINGS[b.type].category] || a.id - b.id);
   }
 
@@ -1250,7 +1283,7 @@ export class Sim {
     if (!id) return false;
     const e = this.ents.get(id)!;
     if (e.kind === 'belt') return this.beltAccept(e, it, moveDir, p0);
-    return this.buildingAccept(e, it, moveDir);
+    return this.buildingAccept(e, it, moveDir, tx, ty);
   }
 
   private pushToSideSeller(b: Belt, it: Item): boolean {
@@ -1299,10 +1332,83 @@ export class Sim {
     return true;
   }
 
-  private buildingAccept(b: Building, it: Item, moveDir: number): boolean {
+  // Rezept-Maschinen: Welche Zeile der Rückwand wird betreten? (Hauptzeile = Port A, die anderen = Trichter B)
+  private inputRow(b: Building, tx: number, ty: number): number {
+    const def = BUILDINGS[b.type];
+    for (let ly = 0; ly < def.h; ly++) {
+      const [cx, cy] = localToWorld(b.x, b.y, b.dir, def.w, def.h, 0, ly);
+      if (cx === tx && cy === ty) return ly;
+    }
+    return -1;
+  }
+
+  private recipeAccept(b: Building, def: BuildingDef, it: Item, moveDir: number, tx: number, ty: number): boolean {
+    if (moveDir !== b.dir) return false;
+    const row = this.inputRow(b, tx, ty);
+    if (row < 0) return false;
+    const rs = RECIPES_BY[b.type];
+    let n = 0;
+    if (row === Math.floor(def.h / 2)) {
+      // Port A (Hauptband): nur Bananenware, die in einem Rezept vorkommt
+      if (isIngredient(it.s) || !rs.some((r) => r.banana === it.s)) return false;
+      for (const x of b.inBuf) if (!isIngredient(x.s)) n++;
+      if (n >= bufferCap(this.speedOf(def, b.level))) return false;
+    } else {
+      // Port B (Seitentrichter): nur die Zutaten dieser Maschine, je Sorte höchstens ING_BUFFER
+      if (!rs.some((r) => r.ing === it.s)) return false;
+      for (const x of b.inBuf) if (x.s === it.s) n++;
+      if (n >= ING_BUFFER) return false;
+    }
+    b.inBuf.push(it);
+    return true;
+  }
+
+  // Erstes mögliches Paar aus Banane + Zutat im Eingangspuffer (in Ankunftsreihenfolge)
+  private recipePair(b: Building): { i: number; j: number; out: number } | null {
+    const rs = RECIPES_BY[b.type];
+    for (let i = 0; i < b.inBuf.length; i++) {
+      const it = b.inBuf[i];
+      if (isIngredient(it.s)) continue;
+      for (const r of rs) {
+        if (r.banana !== it.s) continue;
+        for (let j = 0; j < b.inBuf.length; j++) if (b.inBuf[j].s === r.ing) return { i, j, out: r.out };
+      }
+    }
+    return null;
+  }
+
+  /** Was fehlt einer Rezept-Maschine? (für die Anzeige) */
+  recipeNeeds(b: Building): { banana: boolean; ing: number[] } {
+    const rs = RECIPES_BY[b.type] ?? [];
+    const haveBanana = new Set<number>(), haveIng = new Set<number>();
+    for (const it of b.inBuf) (isIngredient(it.s) ? haveIng : haveBanana).add(it.s);
+    if (this.recipePair(b)) return { banana: false, ing: [] };
+    const want = new Set<number>();
+    for (const r of rs) if (haveBanana.has(r.banana)) want.add(r.ing);
+    return { banana: haveBanana.size === 0, ing: [...want] };
+  }
+
+  // Flughafen: nimmt nur hochwertige Bananenware (keine Zutaten, keinen Reaktor-Brennstoff)
+  airportTakes(it: Item): boolean {
+    return !isIngredient(it.s) && !STAGES[it.s].fuel && STAGES[it.s].value >= AIRPORT.minValue;
+  }
+
+  private buildingAccept(b: Building, it: Item, moveDir: number, tx = -1, ty = -1): boolean {
     const def = BUILDINGS[b.type];
     switch (def.category) {
+      case 'export': {
+        if (!b.enabled || !this.airportTakes(it) || b.inBuf.length >= AIRPORT.terminalCap) return false;
+        b.inBuf.push(it);
+        return true;
+      }
+      case 'power': {
+        // Fusionsreaktor: nimmt nur Fusions-Kerne an (von jeder Seite)
+        if (b.type !== 'fusion' || !STAGES[it.s].fuel || b.inBuf.length >= FUSION.hopper) return false;
+        b.inBuf.push(it);
+        return true;
+      }
       case 'sell': {
+        if (isIngredient(it.s) || STAGES[it.s].fuel) return false; // Zutaten und Reaktor-Brennstoff werden nicht verkauft
         if (b.bucket < 1 || !b.enabled) return false;
         b.bucket -= 1;
         this.sellFactoryItem(it);
@@ -1312,6 +1418,7 @@ export class Sim {
         return true;
       }
       case 'machine': {
+        if (def.recipes) return this.recipeAccept(b, def, it, moveDir, tx, ty);
         if (moveDir !== b.dir) return false;
         if (def.only ? it.s !== def.inStage : it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
         if (b.inBuf.length >= bufferCap(this.speedOf(def, b.level))) return false;
@@ -1483,6 +1590,34 @@ export class Sim {
         if (b.enabled && this.power.factor <= 0) { b.status = 'nopower'; break; }
         const speed = this.speedOf(def, b.level);
         const cap = bufferCap(speed);
+        if (def.recipes) {
+          // Banane (Port A) + genau eine Zutat (Port B) → neues Bananen-Produkt
+          let pair = this.recipePair(b);
+          active = b.enabled && !!pair && b.outBuf.length < cap;
+          if (active) {
+            b.progress += speed * DT;
+            const q = qualityMult(b.level);
+            while (b.progress >= 1 && b.outBuf.length < cap && (pair = this.recipePair(b))) {
+              const it = b.inBuf[pair.i];
+              const hi = Math.max(pair.i, pair.j), lo = Math.min(pair.i, pair.j);
+              b.inBuf.splice(hi, 1);
+              b.inBuf.splice(lo, 1);       // die Zutat ist verbraucht, die Banane wird zum neuen Produkt
+              it.s = pair.out;
+              it.q *= q;
+              b.outBuf.push(it);
+              b.progress -= 1;
+              b.processed++;
+              worked = true;
+            }
+          }
+          if (!this.recipePair(b)) b.progress = Math.min(b.progress, 0.999);
+          this.pushOut(b);
+          if (!b.enabled) b.status = 'off';
+          else if (b.outBuf.length >= cap) b.status = 'blocked';
+          else if (worked || active) b.status = 'working';
+          else b.status = 'idle';
+          break;
+        }
         active = b.enabled && b.inBuf.length > 0 && b.outBuf.length < cap;
         if (active) {
           b.progress += speed * DT;
@@ -1528,8 +1663,60 @@ export class Sim {
         break;
       }
       case 'power': {
+        if (b.type === 'fusion') {
+          // Ein Kern brennt FUSION.coreSecs lang (progress = Restzeit). Ist er verbraucht, kommt der nächste aus dem Trichter.
+          if (b.enabled) {
+            if (b.progress > 0) b.progress = Math.max(0, b.progress - DT);
+            if (b.progress <= 0 && b.inBuf.length) {
+              b.inBuf.shift();
+              this.inFactory--;
+              this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1;
+              this.registerSale(0); // der Kern zählt als verbrauchte Banane (Bananen-Bilanz bleibt exakt)
+              b.progress = FUSION.coreSecs;
+            }
+            if (b.progress <= 0 && b.status === 'working') this.events.push({ t: 'fusionOut', id: b.id });
+            b.status = b.progress > 0 ? 'working' : 'blocked'; // blocked = Kern fehlt, Reaktor ist heruntergefahren
+          } else b.status = 'off';
+          worked = b.progress > 0;
+          break;
+        }
         b.status = b.enabled ? 'working' : 'off';
         worked = b.enabled;
+        break;
+      }
+      case 'supply': {
+        // Zutaten-Lieferstation: bestellt die gewählte Zutat im Shop (Bezahlung pro Stück) und legt sie aufs Band
+        if (!b.enabled) { b.status = 'off'; break; }
+        const ing = this.depotIng(b);
+        const idef = INGREDIENTS[ing - ING_BASE];
+        if (!this.ingUnlocked(ing)) { b.status = 'idle'; break; }
+        b.bucket = Math.min(b.bucket + (def.rate || 0) * DT, (def.rate || 0) * DT + 1);
+        while (b.bucket >= 1 && b.outBuf.length < DEPOT_BUF && this.money >= idef.price) {
+          this.money -= idef.price;
+          this.stats.ingSpent = (this.stats.ingSpent ?? 0) + idef.price;
+          b.outBuf.push(makeItem(ing, 1));
+          b.bucket -= 1;
+          b.processed++;
+          worked = true;
+        }
+        this.pushOut(b);
+        b.status = b.outBuf.length >= DEPOT_BUF ? 'blocked' : worked || b.outBuf.length ? 'working' : 'idle';
+        break;
+      }
+      case 'export': {
+        // Flughafen: Fracht sammelt sich im Terminal; ist die Maschine voll (oder wartet sie lange genug), startet sie
+        const a = b.air!;
+        if (!b.enabled) { b.status = 'off'; break; }
+        if (a.phase === 0) {
+          a.wait = b.inBuf.length ? a.wait + DT : 0;
+          if (b.inBuf.length >= AIRPORT.capacity || (a.wait >= AIRPORT.maxWait && b.inBuf.length >= AIRPORT.minLoad)) { this.airDepart(b); a.phase = 1; a.t = 0; a.wait = 0; }
+        } else {
+          a.t += DT;
+          const dur = a.phase === 1 ? AIRPORT.takeoff : a.phase === 2 ? AIRPORT.away : AIRPORT.landing;
+          if (a.t >= dur) { a.t = 0; a.phase = a.phase === 3 ? 0 : a.phase + 1; }
+        }
+        worked = a.phase !== 0;
+        b.status = b.inBuf.length >= AIRPORT.terminalCap ? 'blocked' : a.phase !== 0 || b.inBuf.length ? 'working' : 'idle';
         break;
       }
       case 'logistic': {
@@ -1560,6 +1747,50 @@ export class Sim {
     }
     if (worked) b.lastWork = t;
     b.busy += ((active || worked ? 1 : 0) - b.busy) * 0.03;
+  }
+
+  // ---------------------------------------------------------------- Zutaten & Shop
+  depotIng(b: Building): number {
+    for (let s = ING_BASE; s < ING_BASE + INGREDIENTS.length; s++) if ((b.filter >> s) & 1) return s;
+    return ING_BASE;
+  }
+  ingUnlocked(stage: number): boolean {
+    const i = stage - ING_BASE;
+    return i >= 0 && i < INGREDIENTS.length && (INGREDIENTS[i].unlock === 0 || !!((this.stats.ingMask ?? 0) & (1 << i)));
+  }
+  unlockIng(stage: number): boolean {
+    const i = stage - ING_BASE;
+    if (i < 0 || i >= INGREDIENTS.length || this.ingUnlocked(stage) || this.money < INGREDIENTS[i].unlock) return false;
+    this.money -= INGREDIENTS[i].unlock;
+    this.stats.ingMask = (this.stats.ingMask ?? 0) | (1 << i);
+    this.structVersion++;
+    return true;
+  }
+
+  // Abflug: Fracht wird abgerechnet (Basispreis × Luftfracht-Aufschlag × Kombo- und Volllast-Bonus)
+  private airDepart(b: Building) {
+    const a = b.air!;
+    const cargo = b.inBuf.splice(0, Math.min(AIRPORT.capacity, b.inBuf.length));
+    const types = new Set<number>();
+    for (const it of cargo) types.add(it.s);
+    const extra = Math.min(AIRPORT.comboMaxTypes, types.size - 1);
+    const full = cargo.length >= AIRPORT.capacity ? AIRPORT.fullLoad : 0;
+    const mult = AIRPORT.priceMult * (1 + extra * AIRPORT.comboPerType + full);
+    const market = this.marketOn ? marketMult(this.tick) : 1;
+    const before = this.money;
+    for (const it of cargo) {
+      this.inFactory--;
+      this.stats.factorySold++;
+      this.stats.autoProcessedSold++;
+      this.registerSale(stageValue(it) * market * mult);
+    }
+    const value = this.money - before;
+    a.n = cargo.length; a.value = value; a.bonus = value * (1 - 1 / mult); a.types = types.size;
+    this.stats.airFlights = (this.stats.airFlights ?? 0) + 1;
+    this.stats.airRevenue = (this.stats.airRevenue ?? 0) + value;
+    b.processed += cargo.length;
+    b.lastWork = this.stats.time;
+    this.events.push({ t: 'flight', id: b.id, value, n: cargo.length, bonus: a.bonus });
   }
 
   // ---------------------------------------------------------------- Knoten (Teiler, Verbinder, Filter, Kreuzung)
@@ -1732,7 +1963,7 @@ export class Sim {
     let pile = 0;
     for (let i = 0; i < this.pile.length; i++) pile += this.pile[i];
     let factory = this.salvage.length;
-    for (const e of this.ents.values()) factory += this.collectItems(e).length;
+    for (const e of this.ents.values()) for (const it of this.collectItems(e)) if (!isIngredient(it.s)) factory++;
     let manual = 0;
     for (const m of Object.values(this.manuals)) manual += m.slots.length;
     for (const d of this.drones) manual += d.load;
@@ -1822,6 +2053,7 @@ export class Sim {
         inBuf: enc(e.inBuf), outBuf: enc(e.outBuf), pr: e.progress, f: e.filter, rr: e.rr, bu: e.bucket, n: e.processed,
         fm: 1, rr2: e.rr2, om: e.outMask, pi: e.prio ? 1 : 0, ln: e.lanes.length ? e.lanes.map(enc) : undefined,
         tr: e.transit.flatMap((t) => [t.it.s, t.it.q, t.t]),
+        air: e.air ? [e.air.phase, e.air.t, e.air.wait, e.air.n, e.air.value, e.air.bonus, e.air.types] : undefined,
       });
     }
     return {
@@ -1903,6 +2135,7 @@ export class Sim {
         b.prio = !!s.pi;
         if (s.ln && b.lanes.length) b.lanes = s.ln.map(dec);
         if (NODE_TYPES.has(b.type) && !s.ln && b.outBuf.length) { sim.salvage.push(...b.outBuf); b.outBuf = []; }
+        if (s.air && b.air) b.air = { phase: s.air[0] | 0, t: +s.air[1] || 0, wait: +s.air[2] || 0, n: s.air[3] | 0, value: +s.air[4] || 0, bonus: +s.air[5] || 0, types: s.air[6] | 0 };
         b.bucket = s.bu;
         b.processed = s.n || 0;
         for (let k = 0; k < s.tr.length; k += 3) b.transit.push({ it: { s: s.tr[k], q: s.tr[k + 1], p: 0, dp: 0 }, t: s.tr[k + 2] });
@@ -1947,7 +2180,7 @@ export function pileHeight(count: number): number {
 export type SavedEnt =
   | { k: 'belt'; id: number; x: number; y: number; dir: number; tier: number; inv: number; items: number[] }
   | {
-    k: 'b'; id: number; type: string; x: number; y: number; dir: number; level: number; inv: number; en: boolean;
+    k: 'b'; air?: number[]; id: number; type: string; x: number; y: number; dir: number; level: number; inv: number; en: boolean;
     inBuf: number[]; outBuf: number[]; pr: number; f: number; rr: number; bu: number; n: number; tr: number[];
     fm?: number; rr2?: number; om?: number; pi?: number; ln?: number[][];
   };

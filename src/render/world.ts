@@ -3,6 +3,7 @@
  */
 import * as THREE from 'three';
 import { MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, BUILDINGS, machineSpeed, collectorRadius, DX, DY } from '../sim/defs';
+import { AIRPORT, FUSION } from '../sim/recipes';
 import { Sim, Building, Ent, outputCell, inputCells, hasInput, hasOutput, rotatedSize, tileIndex, Blueprint } from '../sim/sim';
 import { PileView } from './pileView';
 import { BeltView } from './beltView';
@@ -902,8 +903,9 @@ export class GameRenderer {
       const cap = def.capacity || 1;
       v.model.update({
         t: this.time + e.id * 0.37, dt, status: e.status, speed: machineSpeed(def, e.level) || 1,
-        fill: def.category === 'storage' ? e.inBuf.length / cap : 0, target, filterStage: e.filter,
+        fill: def.category === 'storage' ? e.inBuf.length / cap : e.type === 'airport' ? e.inBuf.length / AIRPORT.terminalCap : e.type === 'fusion' ? e.inBuf.length / FUSION.hopper : 0, target, filterStage: e.filter,
         outMask: e.outMask, tier: e.level - 1, prio: e.prio,
+        air: e.air, burn: e.type === 'fusion' ? e.progress / FUSION.coreSecs : 0,
       });
       if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * V.particles.steamDensity * (e.type === 'reactor' ? 16 : e.type === 'burner' ? 8 : 5)) {
         // Kühltürme: große, langsam aufsteigende Dampfwolken
@@ -948,7 +950,7 @@ export class GameRenderer {
       } else if (ev.t === 'managerUp' && ev.id) {
         const v = this.views.get(ev.id);
         if (v && this.tuning.effects) for (let k = 0; k < 4; k++) this.fx.steam(v.center.clone().setY(1.4 + k * 0.2), '#7dff9a');
-      } else if (ev.t === 'sell' && ev.id) {
+      } else if ((ev.t === 'sell' || ev.t === 'flight') && ev.id) {
         this.moneyAcc.set(ev.id, (this.moneyAcc.get(ev.id) || 0) + (ev.value || 0));
       }
     }
