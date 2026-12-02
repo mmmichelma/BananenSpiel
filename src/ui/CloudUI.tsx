@@ -20,9 +20,10 @@ export function CloudModal({ engine, onClose }: { engine: Engine; onClose: () =>
     return (
       <Modal title="Konto & Freunde" onClose={onClose}>
         <div className="robots">
-          <p>Hier meldest du dich mit deinem <b>Claude-Konto</b> an – ohne Passwort. Dafür musst du bei claude.ai angemeldet sein und diese Seite in Claude geöffnet haben.</p>
-          <p className="note">Gerade ist kein Claude-Konto erreichbar (nicht angemeldet, oder die Seite läuft außerhalb von Claude, z. B. als APK). Deine Fabrik wird trotzdem in diesem Browser gespeichert.</p>
-          <p className="note">Mitspielen geht trotzdem über „Mehrspieler“.</p>
+          <p><b>Online-Konto ist für dich gerade nicht freigeschaltet.</b></p>
+          <p>Claude erlaubt das Online-Konto auf dieser Seite nur Leuten, die der Besitzer eingeladen hat. Wer nur über einen öffentlichen Link kommt, darf hier nichts speichern – das ist eine Regel von Claude, kein Fehler im Spiel.</p>
+          <p><b>So klappt es:</b> Der Besitzer öffnet oben rechts „Teilen“ und lädt dich mit deiner E-Mail-Adresse als <b>Bearbeiter</b> ein. Danach diese Seite neu laden – dann bist du automatisch angemeldet. Du musst bei claude.ai eingeloggt sein.</p>
+          <p className="note">Bis dahin kannst du ganz normal spielen: Deine Fabrik wird in diesem Browser gespeichert, und über „Mehrspieler“ kannst du trotzdem mit Freunden zusammen spielen.</p>
         </div>
       </Modal>
     );
@@ -54,7 +55,7 @@ export function CloudModal({ engine, onClose }: { engine: Engine; onClose: () =>
             <b>Angemeldet mit deinem Claude-Konto</b>
             <small>{c.writable
               ? `Deine Fabrik wird online gespeichert${engine.cloudSavedAt ? ` (zuletzt ${ago(engine.cloudSavedAt)})` : ''} – auf jedem Gerät, auf dem du diese Seite öffnest.`
-              : 'Du darfst auf dieser Seite nur zuschauen: Deine Fabrik wird nur in diesem Browser gespeichert. Für Online-Speichern muss dich der Besitzer im „Teilen“-Menü als Bearbeiter einladen.'}</small>
+              : 'Du darfst auf dieser Seite nichts online speichern: Deine Fabrik bleibt in diesem Browser. Der Besitzer muss dich im „Teilen“-Menü per E-Mail als Bearbeiter einladen.'}</small>
           </div></div>
           <label className="room-name">Spielername
             <span>
