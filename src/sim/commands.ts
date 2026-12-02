@@ -32,7 +32,8 @@ export type Cmd =
   | { k: 'peel'; strip: number }
   | { k: 'sellHand'; station: number; peeledOnly?: boolean }
   | { k: 'buyHand'; id: ManualUpgradeId }
-  | { k: 'unlockIng'; stage: number };
+  | { k: 'unlockIng'; stage: number }
+  | { k: 'creative' };
 
 const int = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const ids = (v: unknown) => Array.isArray(v) && v.length <= 5000 && v.every((x) => int(x, 1, 1e9));
@@ -57,7 +58,7 @@ export function validCmd(c: unknown): c is Cmd {
         && bp.entries.every((e) => e && int(e.dx, 0, 500) && int(e.dy, 0, 500) && int(e.dir, 0, 3)
           && (e.belt ? int(e.tier ?? 0, 0, BELT_TIERS.length - 1) : typeof e.type === 'string' && !!BUILDINGS[e.type] && int(e.level ?? 1, 1, 10)));
     }
-    case 'salvage': case 'demo': case 'undo': case 'mega': case 'drone': case 'endgame': return true;
+    case 'creative': case 'salvage': case 'demo': case 'undo': case 'mega': case 'drone': case 'endgame': return true;
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
     case 'research': return typeof o.id === 'string' && o.id.length < 20;
     case 'manager': return o.on === undefined || typeof o.on === 'boolean';
@@ -92,7 +93,9 @@ function countBelts(sim: Sim) { let n = 0; for (const e of sim.ents.values()) if
 
 function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
   // Abkürzungen (fertige Anlagen, Geld-Codes) machen den Spielstand zum Kreativ-Spielstand (keine Steam-Erfolge)
-  if (c.k === 'money' || c.k === 'demo' || c.k === 'mega' || c.k === 'endgame') sim.stats.creative = true;
+  // Sofort-Bauten gibt es nur im Kreativmodus (Freischalten per Code)
+  if ((c.k === 'demo' || c.k === 'mega' || c.k === 'endgame') && !sim.stats.creative) return false;
+  if (c.k === 'money' || c.k === 'creative') sim.stats.creative = true;
   switch (c.k) {
     case 'place': return !!sim.place(c.type, c.x, c.y, c.dir);
     case 'belts': return sim.placeBeltPath(c.cells.map(([x, y, dir]) => ({ x, y, dir })), c.tier) > 0;
@@ -119,6 +122,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'sellHand': return (c.peeledOnly ? sim.sellPeeledManual(pid, c.station) : sim.manualSellAll(pid, c.station)) > 0;
     case 'buyHand': return sim.buyManualUpgrade(c.id, pid);
     case 'unlockIng': return sim.unlockIng(c.stage);
+    case 'creative': return true;
   }
 }
 

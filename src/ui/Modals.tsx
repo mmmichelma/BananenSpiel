@@ -102,9 +102,9 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
         <div className="account"><span>Offline-Modus (ohne Konto)</span><button className="btn small" onClick={onLogout}>Anmelden für Online</button></div>
       )}
       <div className="menu-list">
-        {engine.mode !== 'guest' && <button className="btn" onClick={() => { engine.buildDemo(); onClose(); }}>Demo: Greifarm + Förderband bauen (F8)</button>}
-        {engine.mode !== 'guest' && <button className="btn mega-btn" onClick={() => { engine.buildMega(); onClose(); }}>🍌 Mega-Fabrik um den Berg bauen (F9)</button>}
-        {engine.mode !== 'guest' && <button className="btn reactor-btn" onClick={() => { engine.buildEndgame(); onClose(); }}>☢ Endausbau: Bananen-Kraftwerk bauen (F10)</button>}
+        {engine.mode !== 'guest' && engine.creative && <button className="btn" onClick={() => { engine.buildDemo(); onClose(); }}>Demo: Greifarm + Förderband bauen (F8)</button>}
+        {engine.mode !== 'guest' && engine.creative && <button className="btn mega-btn" onClick={() => { engine.buildMega(); onClose(); }}>🍌 Mega-Fabrik um den Berg bauen (F9)</button>}
+        {engine.mode !== 'guest' && engine.creative && <button className="btn reactor-btn" onClick={() => { engine.buildEndgame(); onClose(); }}>☢ Endausbau: Bananen-Kraftwerk bauen (F10)</button>}
         <button className="btn" onClick={() => { engine.save().then(() => engine.toast('Gespeichert.', 'good')); }}>Jetzt speichern</button>
         {import.meta.env.VITE_SOLO !== '1' && <button className="btn ghost" onClick={() => engine.exportSave()}>Spielstand exportieren</button>}
         {engine.mode !== 'guest' && <button className="btn ghost" onClick={() => file.current?.click()}>Spielstand importieren</button>}

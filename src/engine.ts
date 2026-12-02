@@ -897,7 +897,7 @@ export class Engine {
 
   get creative() { return !!this.sim.stats.creative; }
   private needCreative(): boolean {
-    if (!this.creative) this.toast('Abkürzung benutzt – dieser Spielstand zählt jetzt als Kreativ (ohne Steam-Erfolge).');
+    if (!this.creative) { this.toast('Sofort-Bauten gibt es nur im Kreativmodus. Schalte ihn im Menü mit dem Code frei.', 'bad'); return false; }
     return true;
   }
 
@@ -1291,6 +1291,14 @@ export class Engine {
     const egg = this.easter(code);
     if (egg) { this.toast(egg, 'good'); return { ok: true, text: egg }; }
     if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
+    if (code === 'KREATIVMODUS' || code === 'CREATIVE') {
+      if (this.creative) return { ok: true, text: 'Kreativmodus ist schon aktiv (F8, F9, F10).' };
+      this.run({ k: 'creative' });
+      sfx.fanfare();
+      const text = 'Kreativmodus freigeschaltet: F8, F9 und F10 bauen jetzt sofort – ohne Steam-Erfolge für diesen Spielstand.';
+      this.toast(text, 'good');
+      return { ok: true, text };
+    }
     let amount = 0;
     const m = code.match(/^(GELD|MONEY|\$)\s*([0-9.,]+)\s*(K|TSD|MIO|M|MRD)?$/);
     if (m) {
