@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sim, tileIndex, Item } from '../src/sim/sim';
-import { TOTAL, MAP_W, PILE_CY, SIM_HZ, STAGES, isIngredient } from '../src/sim/defs';
+import { TOTAL, MAP_W, PILE_CX, PILE_CY, SIM_HZ, STAGES, isIngredient } from '../src/sim/defs';
 import { AIRPORT, FUSION, RECIPES, INGREDIENTS, PRODUCTS, ING, S } from '../src/sim/recipes';
 import { validCmd, applyCmd } from '../src/sim/commands';
 
@@ -213,5 +213,25 @@ describe('Handarbeit zuerst', () => {
     expect(sim.buyManualUpgrade('hands')).toBe(true);
     expect(sim.handLocked).toBe(false);
     expect(sim.place('grab1', x, y, 0)).toBeTruthy();
+  });
+});
+
+describe('Verkaufsstände und der gelbe Ring', () => {
+  it('nicht im Kreis um den Berg – weder bauen, verschieben noch einfügen', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const inside = { x: PILE_CX + 33, y: PILE_CY - 1 };                // im Ring (Radius ≈ 35,5), aber hinter dem Bergrand
+    const outside = { x: PILE_CX + 40, y: PILE_CY - 1 };
+    for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'port']) {
+      expect(sim.canPlace(t, inside.x, inside.y, 0)).toBe(false);
+      expect(sim.place(t, inside.x, inside.y, 0)).toBeNull();
+    }
+    const ok = sim.place('sell1', outside.x, outside.y, 0);
+    expect(ok).toBeTruthy();
+    expect(sim.move(ok!.id, inside.x, inside.y, 0)).toBe(false);
+    // Einfügen: Bauplan mit Verkaufsstand im Ring wird abgelehnt
+    const bp = { w: 2, h: 2, entries: [{ belt: false, type: 'sell1', dx: 0, dy: 0, dir: 0 }] };
+    expect(sim.blueprintValid(bp, inside.x, inside.y)).toBe(false);
+    expect(sim.paste(bp, inside.x, inside.y)).toBe(false);
   });
 });

@@ -1512,6 +1512,7 @@ export class Engine {
     const t = this.tool;
     const h = this.hover;
     r.preview = { kind: 'none' };
+    r.setSellZone((t.kind === 'build' && BUILDINGS[t.type].category === 'sell' && !BUILDINGS[t.type].fixed) || (t.kind === 'move' && (() => { const e = this.sim.get(t.id); return !!e && e.kind === 'building' && BUILDINGS[e.type].category === 'sell' && !BUILDINGS[e.type].fixed; })()));
     this.tooltip = null;
     const at = this.lastPointer;
     if (t.kind === 'build' && h) {

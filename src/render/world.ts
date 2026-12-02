@@ -112,6 +112,9 @@ export class GameRenderer {
   private selection: number[] = [];
   private selKey = '';
   preview: Preview = { kind: 'none' };
+  sellZone!: THREE.Mesh;
+  /** Rote Sperrzone im gelben Ring zeigen (beim Platzieren eines Verkaufsstands) */
+  setSellZone(on: boolean) { if (this.sellZone) this.sellZone.visible = on; }
   private cursorViews = new Map<string, THREE.Group>();
   myPid = 'me';
   viewRect = { x0: 0, y0: 0, x1: MAP_W, y1: MAP_H };
@@ -240,6 +243,11 @@ export class GameRenderer {
     ring.position.set(PILE_CX, 0.012, PILE_CY);
     ring.receiveShadow = true;
     this.scene.add(ring);
+    // Sperrzone für Verkaufsstände: rote Fläche im gelben Ring (nur sichtbar, wenn man einen Verkaufsstand platziert)
+    this.sellZone = new THREE.Mesh(new THREE.CircleGeometry(PILE_R * 1.145, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.2, depthWrite: false }));
+    this.sellZone.position.set(PILE_CX, 0.03, PILE_CY);
+    this.sellZone.visible = false;
+    this.scene.add(this.sellZone);
 
     // Fabrikgelände unter freiem Himmel: Mauer, Dschungel, Flutlicht, Hütten, Arbeiter
     this.yard = new Yard();

@@ -759,8 +759,14 @@ export class Sim {
     }
     if (!this.footprint(type, x, y, dir).every(([cx, cy]) => this.cellFree(cx, cy, ignore))) return false;
     // Verkaufsstände dürfen nicht im Berg stehen: der Berg ist sichtbar breiter als seine Felder – 2 Felder Abstand
-    if (BUILDINGS[type].category === 'sell' && !BUILDINGS[type].fixed && (this.pileNear(type, x, y, dir, 2) || this.inPileRing(type, x, y, dir))) return false;
+    if (this.sellForbidden(type, x, y, dir)) return false;
     return true;
+  }
+
+  /** Verkaufsstände (außer der Base) dürfen nicht im gelben Ring um den Berg oder zu nah an den Bananen stehen */
+  sellForbidden(type: string, x: number, y: number, dir: number): boolean {
+    const d = BUILDINGS[type];
+    return d.category === 'sell' && !d.fixed && (this.pileNear(type, x, y, dir, 2) || this.inPileRing(type, x, y, dir));
   }
 
   /** Steht ein Teil der Grundfläche innerhalb des gelben Rings um den Berg? */
@@ -1228,6 +1234,7 @@ export class Sim {
   blueprintValid(bp: Blueprint, ox: number, oy: number): boolean {
     const used = new Set<number>();
     for (const e of bp.entries) {
+      if (!e.belt && this.sellForbidden(e.type!, ox + e.dx, oy + e.dy, e.dir)) return false;
       const cells: [number, number][] = e.belt ? [[ox + e.dx, oy + e.dy]] : this.footprint(e.type!, ox + e.dx, oy + e.dy, e.dir);
       for (const [x, y] of cells) {
         if (!this.cellFree(x, y)) return false;
