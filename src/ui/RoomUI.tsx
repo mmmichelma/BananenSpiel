@@ -1,7 +1,7 @@
 /*
  * Mehrspieler im Browser: Partie eröffnen, offenen Partien beitreten, verlassen.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Engine } from '../engine';
 import { Modal } from './Modals';
 import { fmtInt, formatMoney } from './format';
@@ -42,13 +42,24 @@ export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => 
     try { await fn(); onClose(); } catch (e) { engine.toast('Mehrspieler: ' + (e as Error).message, 'bad'); }
     setBusy(false);
   };
+  // Solange das Fenster offen ist, im Hintergrund alle paar Sekunden neu verbinden – sobald Claude den Zugang freigibt, geht es von selbst weiter
+  useEffect(() => {
+    if (engine.roomAvailable !== false) return;
+    const id = window.setInterval(() => { if (!engine.roomAvailable) engine.retryRoom(); }, 5000);
+    return () => window.clearInterval(id);
+  }, [engine.roomAvailable]);
   if (engine.roomAvailable === null) return <Modal title="Mehrspieler" onClose={onClose}><p className="note">Verbinde …</p></Modal>;
   if (!engine.roomAvailable) {
     return (
       <Modal title="Mehrspieler" onClose={onClose}>
-        <p><b>Keine Verbindung zum Mehrspieler.</b> Er geht nur auf der <b>claude.ai-Seite</b> des Spiels, und nur wenn du bei Claude <b>angemeldet</b> bist und der Besitzer dich eingeladen hat (bloß den öffentlichen Link zu öffnen reicht nicht).</p>
-        <div className="robot-actions"><button className="btn" onClick={() => { engine.retryRoom(); }}>Erneut verbinden</button></div>
-        <p className="note">Tipp: Bei claude.ai anmelden, den Link neu öffnen, dann hier „Erneut verbinden“. In der APK oder in der heruntergeladenen Datei spielst du allein.</p>
+        <p><b>Fast geschafft – du musst nur noch bei Claude angemeldet sein.</b></p>
+        <ol className="help-steps">
+          <li>In der Claude-App oder auf claude.ai oben <b>anmelden</b>.</li>
+          <li>Den Spiel-Link <b>nochmal öffnen</b> – am besten direkt aus der Claude-App.</li>
+          <li>Funktioniert es immer noch? Der Besitzer muss dich im „Teilen“-Menü mit deiner <b>E-Mail-Adresse einladen</b>.</li>
+        </ol>
+        <p className="note">Dieses Fenster verbindet sich alle paar Sekunden von selbst neu – sobald es klappt, siehst du hier die offenen Fabriken. Bis dahin kannst du ganz normal allein spielen.</p>
+        <div className="robot-actions"><button className="btn" onClick={() => { engine.retryRoom(); }}>Jetzt neu verbinden</button></div>
       </Modal>
     );
   }

@@ -384,7 +384,7 @@ export class Engine {
     const room = await getRoom();
     this.roomAvailable = !!room;
     // Klappt es nicht gleich, noch ein paar Mal leise nachfragen (Mitspielen darf nicht an einem Aussetzer hängen)
-    if (!room && this.roomTries++ < 3) setTimeout(() => { if (!this.roomAvailable && !this.roomMode) this.retryRoom(); }, 4000 * this.roomTries);
+    if (!room && this.roomTries++ < 40) setTimeout(() => { if (!this.roomAvailable && !this.roomMode) this.retryRoom(); }, this.roomTries < 4 ? 4000 * this.roomTries : 15000);
     if (room) {
       this.roomMe = await whoAmI();
       this.lobby = new Lobby(room, () => this.emit());
