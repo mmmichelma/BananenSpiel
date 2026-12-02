@@ -61,6 +61,8 @@ export function HelpModal({ engine, onClose }: { engine: Engine; onClose: () => 
             <li>Mit dem Geld einen <b>Greifarm</b> an den Bergrand bauen.</li>
             <li><b>Förderband</b> vom orangen Ausgang zur Base oder zu einem Verkaufsstand ziehen.</li>
             <li><b>Maschinen</b> dazwischen bauen: jeder Schritt macht die Banane wertvoller.</li>
+            <li>Veredeln: Rezept-Maschinen (Leiste „Produktion“) brauchen <b>eine Banane + eine Zutat</b>. Zutaten bestellst du im <b>Shop 🛒</b> und lieferst sie mit der <b>Zutaten-Lieferstation</b> in den blauen Seitentrichter.</li>
+            <li>Hochwertige Ware per <b>Frachtflughafen</b> ausfliegen (Bonus!) – die letzte Stufe, der <b>Fusions-Kern</b>, füttert den <b>Fusionsreaktor</b>.</li>
             <li>Ziel: alle <b>1.000.000 Bananen</b> verkaufen.</li>
           </ol>
         </section>

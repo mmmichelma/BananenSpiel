@@ -2008,6 +2008,9 @@ export class Sim {
       case 'mined': return TOTAL - this.pileRemaining;
       case 'upgrades': return st.upgrades ?? 0;
       case 'drones': return this.drones.length;
+      case 'ingSpent': return st.ingSpent ?? 0;
+      case 'flights': return st.airFlights ?? 0;
+      case 'fuel': return st.fuelBurned ?? 0;
       default: {
         let n = 0;
         for (const e of this.ents.values()) {

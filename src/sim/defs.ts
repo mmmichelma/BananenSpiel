@@ -269,7 +269,7 @@ export const MANAGER_COST = 5000;   // Manager-Roboter: rüstet die Fabrik autom
 
 // ---------------------------------------------------------------- Aufgaben & Erfolge
 // Werden automatisch in der Simulation geprüft (jede Sekunde) und belohnt – auf allen Geräten gleich.
-export type GoalMetric = 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades' | 'drones';
+export type GoalMetric = 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades' | 'drones' | 'ingSpent' | 'flights' | 'fuel';
 export interface GoalDef { name: string; desc: string; metric: GoalMetric; target: number; reward: number }
 export const GOALS: GoalDef[] = [
   { name: 'Erster Verkauf', desc: 'Verkaufe deine erste Banane.', metric: 'sold', target: 1, reward: 5 },
@@ -295,4 +295,7 @@ export const GOALS: GoalDef[] = [
   { name: 'Fast geschafft', desc: 'Verkaufe 900.000 Bananen.', metric: 'sold', target: 900000, reward: 2000000 },
   // neue Aufgaben nur hinten anhängen (Spielstände merken sich die Nummern)
   { name: 'Roboter-Staffel', desc: 'Besitze 5 Helfer-Drohnen.', metric: 'drones', target: 5, reward: 2500 },
+  { name: 'Zutat bestellt', desc: 'Bestelle die erste Zutat im Shop (Zutaten-Lieferstation).', metric: 'ingSpent', target: 1, reward: 4000 },
+  { name: 'Luftfracht', desc: 'Schicke einen Frachtflug vom Flughafen los.', metric: 'flights', target: 1, reward: 150000 },
+  { name: 'Fusion!', desc: 'Zünde den Fusionsreaktor mit einem Fusions-Bananen-Kern.', metric: 'fuel', target: 1, reward: 2000000 },
 ];

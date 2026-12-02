@@ -288,6 +288,9 @@ const PAIRS: [string, string][] = [
   ['Roboter-Staffel', 'Robot squadron'], ['Besitze 5 Helfer-Drohnen.', 'Own 5 helper drones.'],
   // 3D-Schilder
   ['BANANEN-BASE', 'BANANA BASE'], ['ANKAUF · VERKAUF', 'BUY · SELL'], ['VERKAUF', 'SALES'], ['BANANENWERK', 'BANANA WORKS'], ['SÜSSWARENWERK', 'CONFECTIONERY'], ['VEREDELUNGSWERK', 'REFINERY'], ['BANANEN-KRAFTWERK', 'BANANA POWER PLANT'],
+  ['Zutat bestellt', 'Ingredient ordered'], ['Bestelle die erste Zutat im Shop (Zutaten-Lieferstation).', 'Order your first ingredient from the shop (ingredient depot).'], ['Luftfracht', 'Air freight'], ['Schicke einen Frachtflug vom Flughafen los.', 'Send off a cargo flight from the airport.'], ['Fusion!', 'Fusion!'], ['Zünde den Fusionsreaktor mit einem Fusions-Bananen-Kern.', 'Ignite the fusion reactor with a fusion banana core.'],
+  ['Veredeln: Rezept-Maschinen (Leiste „Produktion“) brauchen eine Banane + eine Zutat. Zutaten bestellst du im Shop 🛒 und lieferst sie mit der Zutaten-Lieferstation in den blauen Seitentrichter.', 'Refine: recipe machines (“Production” bar) need one banana + one ingredient. Order ingredients in the shop 🛒 and deliver them with the Ingredient Depot into the blue side hopper.'],
+  ['Hochwertige Ware per Frachtflughafen ausfliegen (Bonus!) – die letzte Stufe, der Fusions-Kern, füttert den Fusionsreaktor.', 'Fly out high-value goods via the cargo airport (bonus!) – the final tier, the fusion core, feeds the fusion reactor.'],
   // Wirtschaft: Banane + 1 Zutat, Shop, Flughafen, Fusionsreaktor
   ['Wirtschaft', 'Economy'], ['Shop', 'Shop'], ['Zutaten-Shop', 'Ingredient shop'], ['🛒 Zutaten-Shop', '🛒 Ingredient shop'], ['🔗 Produktionskette', '🔗 Production chain'], ['✈ Flughafen & ⚛ Reaktor', '✈ Airport & ⚛ Reactor'],
   ['Wirtschaft: Zutaten-Shop, Produktionskette, Flughafen & Reaktor', 'Economy: ingredient shop, production chain, airport & reactor'],
