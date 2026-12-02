@@ -127,7 +127,11 @@ export class Yard {
     // Hütten, Lager und Container am Rand
     const hutGeo = new THREE.BoxGeometry(1, 1, 1);
     const huts = new THREE.InstancedMesh(hutGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), 40);
-    const roofs = new THREE.InstancedMesh(hutGeo, new THREE.MeshStandardMaterial({ color: '#6a6e74', roughness: 0.6, metalness: 0.4 }), 40);
+    // Satteldach: dreieckiges Prisma (First entlang der Breite)
+    const roofGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(Math.PI / 2 + Math.PI / 6);
+    roofGeo.scale(1, 1.15, 1);
+    const roofs = new THREE.InstancedMesh(roofGeo, new THREE.MeshStandardMaterial({ color: '#8a3b2c', roughness: 0.75, metalness: 0.05 }), 40);
+    const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 1.55, 0.08), new THREE.MeshStandardMaterial({ color: '#3a2b20', roughness: 0.8 }), 40);
     huts.castShadow = roofs.castShadow = true;
     let n = 0;
     // Beleuchtete Fenster an den Hütten (leuchten bei Dämmerung)
@@ -139,13 +143,20 @@ export class Yard {
       if (z > MAP_H / 2 && Math.abs(x - GATE_X) < GATE_HALF + 4 + w / 2) return; // Torzufahrt frei lassen
       this.q.setFromAxisAngle(this.up, ry);
       this.m4.compose(this.v.set(x, h / 2, z), this.q, this.s.set(w, h, d)); huts.setMatrixAt(n, this.m4);
-      this.m4.compose(this.v.set(x, h + 0.12, z), this.q, this.s.set(w + 0.5, 0.25, d + 0.5)); roofs.setMatrixAt(n, this.m4);
+      // Satteldach etwas überstehend, Tür zur Hallenmitte hin
+      const lat = x < 10 || x > MAP_W - 10;
+      this.q.setFromAxisAngle(this.up, ry + (lat ? Math.PI / 2 : 0));
+      this.m4.compose(this.v.set(x, h + 0.45, z), this.q, this.s.set((lat ? d : w) + 0.5, 1.0, (lat ? w : d) + 0.6)); roofs.setMatrixAt(n, this.m4);
+      this.q.setFromAxisAngle(this.up, lat ? Math.PI / 2 : 0);
+      const dfx = lat ? (x < MAP_W / 2 ? 1 : -1) : 0, dfz = lat ? 0 : (z < MAP_H / 2 ? 1 : -1);
+      this.m4.compose(this.v.set(x + dfx * (w / 2 + 0.03), 0.78, z + dfz * (d / 2 + 0.03)), this.q, this.s.set(1, 1, 1)); doors.setMatrixAt(n, this.m4);
+      this.q.setFromAxisAngle(this.up, ry);
       huts.setColorAt(n, col.set(hutCols[Math.floor(r() * hutCols.length)]));
       // Fenster zur Anlagenmitte hin
       const lateral = x < 10 || x > MAP_W - 10;
       const fx = lateral ? (x < MAP_W / 2 ? 1 : -1) : 0, fz = lateral ? 0 : (z < MAP_H / 2 ? 1 : -1);
       const half = lateral ? w / 2 : d / 2, wry = lateral ? (fx > 0 ? Math.PI / 2 : -Math.PI / 2) : (fz > 0 ? 0 : Math.PI);
-      for (const off of [-0.7, 0.7]) {
+      for (const off of [-1.2, 1.2]) {
         if (wn >= 160) break;
         this.q.setFromAxisAngle(this.up, wry);
         this.m4.compose(this.v.set(x + fx * (half + 0.02) + (lateral ? 0 : off), h * 0.55, z + fz * (half + 0.02) + (lateral ? off : 0)), this.q, this.s.set(1, 1, 1));
@@ -153,11 +164,12 @@ export class Yard {
       }
       n++;
     };
-    for (let x = 14; x < MAP_W - 10; x += 14 + r() * 12) { place(x, 4.2 + r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); place(x + r() * 4, MAP_H - 4.2 - r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); }
-    for (let z = 20; z < MAP_H - 16; z += 18 + r() * 14) { place(4.2 + r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); place(MAP_W - 4.2 - r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); }
-    huts.count = roofs.count = n;
+    for (let x = 22; x < MAP_W - 16; x += 40 + r() * 22) { place(x, 4.2 + r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); place(x + r() * 4, MAP_H - 4.2 - r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); }
+    for (let z = 34; z < MAP_H - 24; z += 44 + r() * 20) { place(4.2 + r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); place(MAP_W - 4.2 - r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); }
+    huts.count = roofs.count = doors.count = n;
+    doors.castShadow = false;
     wins.count = wn;
-    this.group.add(huts, roofs, wins);
+    this.group.add(huts, roofs, doors, wins);
 
     // Flutlichtmasten
     const poleGeo = new THREE.CylinderGeometry(0.12, 0.18, 12, 8);

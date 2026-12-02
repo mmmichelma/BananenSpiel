@@ -47,9 +47,9 @@ export const VISUAL = {
     trees: 300,              // Palmen hinter der Mauer
     hills: 26,               // ferne Hügel und Berge am Horizont
     birds: 9,
-    workers: 46,
-    forklifts: 7,
-    trucks: 5,
+    workers: 24,
+    forklifts: 3,
+    trucks: 3,
     lightCones: true,        // sichtbare Lichtkegel der Flutlichter (bei Dämmerung/Nacht)
   },
 };
