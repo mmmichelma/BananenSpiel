@@ -1,4 +1,4 @@
-# Banana Mountain als iPad-App
+# Banana Mountain als iPad-App (nur iPad, Querformat)
 
 Eine fertige iPad-Datei (.ipa) kann man nur auf einem **Mac mit Xcode** bauen –
 Apple erlaubt das nicht unter Windows oder Linux. Dieses Projekt ist dafür vorbereitet.
