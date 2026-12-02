@@ -872,7 +872,11 @@ export class GameRenderer {
     this.yard.blocked = (x, z) => {
       const tx = Math.floor(x), tz = Math.floor(z);
       if (tx < 0 || tz < 0 || tx >= MAP_W || tz >= MAP_H) return false;
-      if (this.sim.pile[tileIndex(tx, tz)] > 0) return true;
+      // Bananenberg mit 2 Feldern Sicherheitsabstand (der Berg ist sichtbar etwas breiter als seine Felder)
+      for (let oz = -2; oz <= 2; oz++) for (let ox = -2; ox <= 2; ox++) {
+        const x2 = tx + ox, z2 = tz + oz;
+        if (x2 >= 0 && z2 >= 0 && x2 < MAP_W && z2 < MAP_H && this.sim.pile[tileIndex(x2, z2)] > 0) return true;
+      }
       const e = this.sim.entAt(tx, tz);
       return !!e && e.kind === 'building';
     };

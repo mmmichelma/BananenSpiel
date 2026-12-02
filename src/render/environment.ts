@@ -139,6 +139,8 @@ export class Environment {
       const a = (i / V.props.hills) * Math.PI * 2 + r() * 0.2;
       const dist = 190 + r() * 110, h = 14 + r() * 30, w = 40 + r() * 50;
       v.set(cx + Math.cos(a) * dist, -4, cz + Math.sin(a) * dist);
+      // Die Zufahrtsstraße (Richtung Süden) bleibt frei: kein Berg auf der Straße
+      if (v.z > MAP_H && Math.abs(v.x - MAP_W / 2) < w + 12) v.x += (v.x < MAP_W / 2 ? -1 : 1) * (w + 24);
       q.setFromAxisAngle(up, r() * 6);
       hills.setMatrixAt(i, m4.compose(v, q, s.set(w, h, w * (0.7 + r() * 0.5))));
       hills.setColorAt(i, col.setHSL(0.27 + r() * 0.05, 0.38, 0.2 + r() * 0.1 + (dist - 190) / 900));

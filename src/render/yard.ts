@@ -280,11 +280,12 @@ export class Yard {
     return [MAP_W - band, 8 + r() * (MAP_H - 16)];
   }
   private pickTarget(a: Agent) {
-    // Ziel in der Nähe, auf derselben Seite
-    const r = this.rand, nearX = Math.min(a.x, MAP_W - a.x) < Math.min(a.z, MAP_H - a.z);
+    // Immer parallel zur nächsten Hallenwand fahren – so bleiben alle auf der Fahrbahn am Rand
+    const r = this.rand;
     const len = a.kind === 2 ? 50 + r() * 60 : a.kind ? 30 + r() * 50 : 6 + r() * 16;
-    if (nearX) { a.tx = a.x; a.tz = Math.max(6, Math.min(MAP_H - 6, a.z + (r() < 0.5 ? -len : len))); }
-    else { a.tz = a.z; a.tx = Math.max(6, Math.min(MAP_W - 6, a.x + (r() < 0.5 ? -len : len))); }
+    const dx = Math.min(a.x, MAP_W - a.x), dz = Math.min(a.z, MAP_H - a.z);
+    if (dz <= dx) { a.tz = a.z; a.tx = Math.max(8, Math.min(MAP_W - 8, a.x + (r() < 0.5 ? -len : len))); }
+    else { a.tx = a.x; a.tz = Math.max(8, Math.min(MAP_H - 8, a.z + (r() < 0.5 ? -len : len))); }
   }
 
   /** Tag/Nacht: Flutlichter gehen nachts an */
@@ -302,7 +303,7 @@ export class Yard {
     for (const a of this.agents) {
       const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
       if (a.x < 0) { if (this.rand() < dt) { this.pickStart(a); this.pickTarget(a); } continue; }
-      if (d < 0.4) { this.pickTarget(a); if (this.rand() < 0.3) this.pickStart(a); }
+      if (d < 0.4) { if (this.rand() < 0.3) this.pickStart(a); this.pickTarget(a); }
       else {
         const step = a.speed * dt, nx = a.x + dx / d * step, nz = a.z + dz / d * step;
         // Vorausschauen: steht vorne Bananenhaufen oder ein Gebäude, wird umgedreht
@@ -310,7 +311,7 @@ export class Yard {
         if (this.blocked(nx + dx / d * look, nz + dz / d * look) || this.blocked(nx, nz)) {
           a.tx = a.x - (a.tx - a.x); a.tz = a.z - (a.tz - a.z);
           a.tx = Math.max(6, Math.min(MAP_W - 6, a.tx)); a.tz = Math.max(6, Math.min(MAP_H - 6, a.tz));
-          if (this.blocked(a.x, a.z)) this.pickStart(a);
+          if (this.blocked(a.x, a.z)) { this.pickStart(a); this.pickTarget(a); }
         } else { a.x = nx; a.z = nz; a.dir = Math.atan2(dx, dz); }
       }
       this.q.setFromAxisAngle(this.up, a.dir);
