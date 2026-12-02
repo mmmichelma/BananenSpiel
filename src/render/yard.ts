@@ -127,9 +127,9 @@ export class Yard {
     // Hütten, Lager und Container am Rand
     const hutGeo = new THREE.BoxGeometry(1, 1, 1);
     const huts = new THREE.InstancedMesh(hutGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), 40);
-    // Satteldach: dreieckiges Prisma (First entlang der Breite)
-    const roofGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(Math.PI / 2 + Math.PI / 6);
-    roofGeo.scale(1, 1.15, 1);
+    // Satteldach: dreieckiges Prisma, First entlang x, Unterkante bei y = 0
+    const tri = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]);
+    const roofGeo = new THREE.ExtrudeGeometry(tri, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateY(Math.PI / 2);
     const roofs = new THREE.InstancedMesh(roofGeo, new THREE.MeshStandardMaterial({ color: '#8a3b2c', roughness: 0.75, metalness: 0.05 }), 40);
     const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 1.55, 0.08), new THREE.MeshStandardMaterial({ color: '#3a2b20', roughness: 0.8 }), 40);
     huts.castShadow = roofs.castShadow = true;
@@ -143,10 +143,11 @@ export class Yard {
       if (z > MAP_H / 2 && Math.abs(x - GATE_X) < GATE_HALF + 4 + w / 2) return; // Torzufahrt frei lassen
       this.q.setFromAxisAngle(this.up, ry);
       this.m4.compose(this.v.set(x, h / 2, z), this.q, this.s.set(w, h, d)); huts.setMatrixAt(n, this.m4);
-      // Satteldach etwas überstehend, Tür zur Hallenmitte hin
+      // Satteldach etwas überstehend (First entlang der langen Seite), Tür zur Hallenmitte hin
       const lat = x < 10 || x > MAP_W - 10;
-      this.q.setFromAxisAngle(this.up, ry + (lat ? Math.PI / 2 : 0));
-      this.m4.compose(this.v.set(x, h + 0.45, z), this.q, this.s.set((lat ? d : w) + 0.5, 1.0, (lat ? w : d) + 0.6)); roofs.setMatrixAt(n, this.m4);
+      const longX = w >= d;
+      this.q.setFromAxisAngle(this.up, longX ? 0 : Math.PI / 2);
+      this.m4.compose(this.v.set(x, h, z), this.q, this.s.set((longX ? w : d) + 0.4, Math.min(w, d) * 0.45, (longX ? d : w) + 0.5)); roofs.setMatrixAt(n, this.m4);
       this.q.setFromAxisAngle(this.up, lat ? Math.PI / 2 : 0);
       const dfx = lat ? (x < MAP_W / 2 ? 1 : -1) : 0, dfz = lat ? 0 : (z < MAP_H / 2 ? 1 : -1);
       this.m4.compose(this.v.set(x + dfx * (w / 2 + 0.03), 0.78, z + dfz * (d / 2 + 0.03)), this.q, this.s.set(1, 1, 1)); doors.setMatrixAt(n, this.m4);
