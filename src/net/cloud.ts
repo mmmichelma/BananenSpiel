@@ -7,14 +7,9 @@
  * Alles aus der Datenbank ist nicht vertrauenswürdig: Namen nur als Text, Spielstände werden geprüft.
  */
 import type { SaveData } from '../sim/sim';
-import { clean } from './room';
+import { clean, use } from './room';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function use(name: string): Promise<any | null> {
-  const c = (window as any).claude;
-  if (!c || typeof c.use !== 'function') return Promise.resolve(null);
-  return Promise.resolve(c.use(name)).catch(() => null);
-}
 
 export interface CloudPlayer { id: string; name: string; sold: number; revenue: number; seen: number }
 

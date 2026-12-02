@@ -28,12 +28,23 @@ export const clean = (v: unknown, n = 16) => Array.from(String(v ?? '')).filter(
 // ---------------------------------------------------------------- Verbindung zur Seite
 let roomP: Promise<any | null> | null = null;
 let userP: Promise<any | null> | null = null;
-function use(name: string): Promise<any | null> {
-  const c = (window as any).claude;
-  if (!c || typeof c.use !== 'function') return Promise.resolve(null);
+// Die Seite stellt „claude“ erst nach dem Laden bereit (auf langsamen Geräten später): bis zu 10 s darauf warten
+export async function waitClaude(): Promise<any | null> {
+  for (let i = 0; i < 100; i++) {
+    const c = (window as any).claude;
+    if (c && typeof c.use === 'function') return c;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return null;
+}
+export async function use(name: string): Promise<any | null> {
+  const c = await waitClaude();
+  if (!c) return null;
   return Promise.resolve(c.use(name)).catch(() => null);
 }
 export const getRoom = () => (roomP ||= use('room'));
+/** Neu versuchen, wenn die Verbindung beim ersten Mal nicht klappte */
+export function resetRoom() { roomP = null; userP = null; }
 const getUser = () => (userP ||= use('user'));
 
 export async function whoAmI(): Promise<RoomMe> {

@@ -8,7 +8,7 @@ import { tutorialStep, tutorialView, tutorialTarget, alreadyExperienced, TutView
 import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells } from './sim/sim';
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
-import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
+import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, resetRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
 import { Cloud } from './net/cloud';
 import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
@@ -377,9 +377,14 @@ export class Engine {
   }
   cloudSavedAt = 0;
 
+  private roomTries = 0;
+  /** Verbindung zum Mehrspieler neu versuchen (z. B. wenn die Seite langsam war) */
+  async retryRoom() { this.roomAvailable = null; this.emit(); resetRoom(); this.lobby?.close(); this.lobby = null; await this.initRoom(); }
   async initRoom() {
     const room = await getRoom();
     this.roomAvailable = !!room;
+    // Klappt es nicht gleich, noch ein paar Mal leise nachfragen (Mitspielen darf nicht an einem Aussetzer hängen)
+    if (!room && this.roomTries++ < 3) setTimeout(() => { if (!this.roomAvailable && !this.roomMode) this.retryRoom(); }, 4000 * this.roomTries);
     if (room) {
       this.roomMe = await whoAmI();
       this.lobby = new Lobby(room, () => this.emit());

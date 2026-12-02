@@ -60,7 +60,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         <button className={'icon-btn view-btn' + (engine.view === 'walk' ? ' walk' : '')} onClick={() => engine.toggleView()} title="Ansicht wechseln (V)">
           {engine.view === 'walk' ? <><IconMap /><span className="hide-sm">Bau-Ansicht</span></> : <><IconWalk /><span className="hide-sm">Laufen</span></>}
         </button>
-        {((import.meta.env.VITE_SOLO === '1' && engine.roomAvailable !== false) || engine.roomMode) && (
+        {(import.meta.env.VITE_SOLO === '1' || engine.roomMode) && (
           <button className={'icon-btn' + (engine.roomMode ? ' live' : '')} onClick={onRoom} title="Mehrspieler">
             <IconUsers /><span className="hide-sm">Mehrspieler</span>
             {!engine.roomMode && engine.roomGames.length > 0 && <em className="badge">{engine.roomGames.length}</em>}

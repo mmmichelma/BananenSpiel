@@ -46,8 +46,9 @@ export function RoomModal({ engine, onClose }: { engine: Engine; onClose: () => 
   if (!engine.roomAvailable) {
     return (
       <Modal title="Mehrspieler" onClose={onClose}>
-        <p>Mehrspieler im Browser geht nur auf der <b>claude.ai-Seite</b> des Spiels, wenn du dort angemeldet bist.</p>
-        <p className="note">In der APK oder in der heruntergeladenen Datei spielst du allein.</p>
+        <p><b>Keine Verbindung zum Mehrspieler.</b> Er geht nur auf der <b>claude.ai-Seite</b> des Spiels, und nur wenn du bei Claude <b>angemeldet</b> bist und der Besitzer dich eingeladen hat (bloß den öffentlichen Link zu öffnen reicht nicht).</p>
+        <div className="robot-actions"><button className="btn" onClick={() => { engine.retryRoom(); }}>Erneut verbinden</button></div>
+        <p className="note">Tipp: Bei claude.ai anmelden, den Link neu öffnen, dann hier „Erneut verbinden“. In der APK oder in der heruntergeladenen Datei spielst du allein.</p>
       </Modal>
     );
   }
