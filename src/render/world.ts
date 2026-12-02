@@ -918,6 +918,15 @@ export class GameRenderer {
         outMask: e.outMask, tier: e.level - 1, prio: e.prio,
         air: e.air, burn: e.type === 'fusion' ? e.progress / FUSION.coreSecs : 0,
       });
+      // Mehr Leben: arbeitende Maschinen „stampfen“ leicht im Takt und sprühen ab und zu Funken
+      if (def.category === 'machine' || def.category === 'collector') {
+        const on = e.status === 'working';
+        const k = on ? 1 + Math.abs(Math.sin((this.time + e.id * 0.7) * (def.category === 'machine' ? 7 : 3.5))) * 0.012 : 1;
+        v.model.group.scale.y += (k - v.model.group.scale.y) * Math.min(1, dt * 14);
+        if (on && this.tuning.effects && def.category === 'machine' && e.w <= 3 && Math.random() < dt * 1.1) {
+          this.fx.steam(v.center.clone().setY(v.height * 0.9 + 0.2).add(new THREE.Vector3((Math.random() - 0.5) * e.w * 0.5, 0, (Math.random() - 0.5) * e.h * 0.5)), '#ffe08a', 0.35);
+        }
+      }
       if (this.tuning.effects && e.status === 'working' && v.model.emitters.length && Math.random() < dt * V.particles.steamDensity * (e.type === 'reactor' ? 16 : e.type === 'burner' ? 8 : 5)) {
         // Kühltürme: große, langsam aufsteigende Dampfwolken
         const big = e.type === 'reactor' ? 9 + Math.random() * 5 : e.type === 'burner' ? 3 + Math.random() * 2 : e.type.startsWith('works') ? 1.6 : 1;
@@ -949,6 +958,8 @@ export class GameRenderer {
         if (this.tuning.effects && Math.random() < 0.6) this.rollFrom(ev.tile);
         // Im Laufen-Modus fliegt die Banane in die Hand der Figur
         this.fx.fly(this.pile.tileTop(ev.tile), this.player.root.position.clone().add(new THREE.Vector3(0, 0.7, 0)), 0.4, 0.8);
+        // Schaufel: Staubwolke und Schwung beim Schöpfen
+        if (this.player.hasTool) { this.player.grab(); if (this.tuning.effects) for (let k = 0; k < 2; k++) this.fx.dust(this.pile.tileTop(ev.tile).clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.1, (Math.random() - 0.5) * 0.5))); }
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined) {
         // Fliegt zur Kamera (in den Schälbereich unten rechts)
         const to = new THREE.Vector3(0.72, -0.75, 0.5).unproject(this.camera);

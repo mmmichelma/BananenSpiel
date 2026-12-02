@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  HAND_GATE, DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
 
@@ -88,7 +88,7 @@ export const LOCAL = 'me';
 // Helfer-Drohne: 0 = fliegt zum Berg, 1 = greift/schält, 2 = fliegt zur Base
 export interface Drone { x: number; z: number; px: number; pz: number; st: number; t: number; load: number; tile: number }
 export function newManual(): Manual {
-  return { slots: [], up: { finger: 0, strips: 0, hands: 0, tongs: 0, autosell: 0, autograb: 0, apprentice: 0 }, grabAcc: 0, peelAcc: 0 };
+  return { slots: [], up: { tool: 0, finger: 0, strips: 0, hands: 0, tongs: 0, autosell: 0, autograb: 0, apprentice: 0 }, grabAcc: 0, peelAcc: 0 };
 }
 const EMPTY_MANUAL: Manual = Object.freeze(newManual()) as Manual;
 
@@ -215,7 +215,7 @@ export function generatePile(map = 'berg'): Uint32Array {
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
       let dx = x + 0.5 - PILE_CX, dy = y + 0.5 - PILE_CY;
-      let rad = PILE_R, hole = 0;
+      let rad = PILE_R, hole = 0, craterBoost = 1;
       if (map === 'kamm') { dx *= 0.58; dy *= 1.7; rad = PILE_R * 0.98; }
       let d2: number;
       if (map === 'doppel') {
@@ -228,10 +228,10 @@ export function generatePile(map = 'berg'): Uint32Array {
         const R = rad * (1 + 0.08 * Math.sin(ang * 3 + 0.4) + 0.05 * Math.sin(ang * 5 + 1.3));
         d2 = (dx * dx + dy * dy) / (R * R);
         if (d2 >= 1) continue;
-        if (map === 'krater') { const r = Math.sqrt(dx * dx + dy * dy); hole = Math.max(0, 1 - r / 11); if (hole > 0.95) continue; }
+        if (map === 'krater') { const r = Math.sqrt(dx * dx + dy * dy); if (r < 13) continue; hole = 0; craterBoost = r < 22 ? 1 + (1 - (r - 13) / 9) * 2.2 : 1; }
       }
       // Kegelform mit Hügeln
-      const w = Math.pow(1 - d2, 1.6) * (0.7 + 0.45 * pileNoise(x * 0.16, y * 0.16) + 0.25 * pileNoise(x * 0.4 + 7, y * 0.4 + 3)) * (1 - hole * 0.9);
+      const w = Math.pow(1 - d2, 1.6) * (0.7 + 0.45 * pileNoise(x * 0.16, y * 0.16) + 0.25 * pileNoise(x * 0.4 + 7, y * 0.4 + 3)) * (1 - hole * 0.9) * craterBoost;
       weights[tileIndex(x, y)] = w;
       sum += w;
     }
@@ -294,7 +294,9 @@ export class Sim {
     if (scenario) sim.stats.scn = { id: scenario, state: 0 };
     // Kostenlose Verkaufsstation unterhalb des Berges
     // Die Bananen-Base: hier wird verkauft
-    sim.place('base', PILE_CX - 2, PILE_CY + PILE_R + 6, 0, { free: true });
+    // Vulkankrater: die Base steht mitten im Krater, rundherum ragen die Bananenwände auf
+    if (map === 'krater') sim.place('base', PILE_CX - 2, PILE_CY - 1, 0, { free: true });
+    else sim.place('base', PILE_CX - 2, PILE_CY + PILE_R + 6, 0, { free: true });
     sim.stats.built = 0;
     return sim;
   }
@@ -373,7 +375,7 @@ export class Sim {
     const m = this.manualOf(pid);
     const free = this.handsOf(pid) - m.slots.length;
     if (free <= 0 || this.finished) return 0;
-    const want = m.up.tongs ? free : 1;
+    const want = m.up.tongs ? free : Math.min(free, 1 + (m.up.tool | 0));
     let got = 0;
     for (let k = 0; k < want; k++) {
       let t = tile >= 0 && this.pile[tile] ? tile : -1;
@@ -700,7 +702,7 @@ export class Sim {
     this.stats.factorySold++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
     if (it.s < SIDE_STAGE && it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
-    this.registerSale(stageValue(it) * (this.marketOn ? marketMult(this.tick) : 1)); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
+    this.registerSale(stageValue(it) * FACTORY_SALE * (this.marketOn ? marketMult(this.tick) : 1)); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
   }
 
   // Bergungskiste (Bananen aus abgerissenen Gebäuden) verkaufen

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sim, generatePile, tileIndex } from '../src/sim/sim';
-import { TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
+import { FACTORY_SALE, UPGRADE_GROWTH, TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
 
 function run(sim: Sim, seconds: number, check = true) {
   for (let i = 0; i < seconds * SIM_HZ; i++) {
@@ -152,7 +152,7 @@ describe('Fabrik', () => {
     run(sim, 40);
     expect(sim.stats.factorySold).toBeGreaterThan(15);
     expect(sim.stats.autoProcessedSold).toBe(sim.stats.factorySold); // alles geschält
-    expect(sim.money - m0).toBeCloseTo(sim.stats.factorySold * 3, 5);
+    expect(sim.money - m0).toBeCloseTo(sim.stats.factorySold * 3 * FACTORY_SALE, 5);
     expect(sim.pileRemaining).toBe(TOTAL - sim.stats.grabbed);
   });
 
@@ -173,7 +173,7 @@ describe('Fabrik', () => {
 
   it('Stau: volles Band stoppt den Sammler, nichts geht verloren', () => {
     const sim = Sim.newGame();
-    sim.money = 1000 + 2 * 3;
+    sim.money = BUILDINGS.grab2.price + 3 * 2;
     const x = eastEdge(sim), y = PILE_CY - 1;
     const col = sim.place('grab2', x, y, 0)!;
     for (let i = 2; i < 5; i++) sim.placeBelt(x + i, y + 1, 0, 0); // Sackgasse
@@ -204,7 +204,7 @@ describe('Fabrik', () => {
     expect(machineSpeed(def, 1)).toBe(3);
     expect(machineSpeed(def, 3)).toBeCloseTo(6.75);
     expect(qualityMult(3)).toBeCloseTo(1.3);
-    expect(upgradeCost(def, 1)).toBeCloseTo(def.price * 1.8);
+    expect(upgradeCost(def, 1)).toBeCloseTo(def.price * UPGRADE_GROWTH);
     const sim = Sim.newGame();
     sim.marketOn = false;
     sim.money = 1e6;
@@ -212,13 +212,13 @@ describe('Fabrik', () => {
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(line.peeler.level).toBe(3);
-    expect(line.peeler.invested).toBeCloseTo(def.price * (1 + 1.8 + 1.8 * 1.8));
+    expect(line.peeler.invested).toBeCloseTo(def.price * (1 + UPGRADE_GROWTH + UPGRADE_GROWTH * UPGRADE_GROWTH));
     sim.stats.goals = (1 << GOALS.length) - 1; // Aufgaben-Belohnungen hier ausblenden
     const m0 = sim.money;
     run(sim, 30);
     expect(sim.stats.factorySold).toBeGreaterThan(5);
     // Jede Banane: 3 $ × 1,3
-    expect(sim.money - m0).toBeCloseTo(sim.stats.factorySold * 3 * 1.3, 4);
+    expect(sim.money - m0).toBeCloseTo(sim.stats.factorySold * 3 * 1.3 * FACTORY_SALE, 4);
   });
 
   it('Abriss erstattet 100 % und verliert keine Bananen', () => {

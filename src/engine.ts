@@ -1177,6 +1177,7 @@ export class Engine {
     c.tx += (p.x - c.tx) * (1 - Math.exp(-14 * dt));
     c.tz += (p.z - c.tz) * (1 - Math.exp(-14 * dt)); }
     c.ty += (p.y - c.ty) * (1 - Math.exp(-8 * dt));
+    r.player.setTool(this.myManual().up.tool | 0);
     r.updatePlayer(dt, p.x, p.y, p.z, p.yaw, p.speed, p.air, this.myManual().slots.length > 0, !fp);
     if (fp && this.canvas && this.tool.kind !== 'select') {
       // Bau-Vorschau folgt dem Fadenkreuz

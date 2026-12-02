@@ -81,7 +81,7 @@ export interface BuildingDef {
 
 const B: BuildingDef[] = [
   // ---------------------------------------------------------------- Sammelmaschinen
-  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 200, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
+  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 150, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
   { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1000, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
   { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 5000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
   { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 30000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
@@ -91,7 +91,7 @@ const B: BuildingDef[] = [
   { id: 'crane', name: 'Portalkran', category: 'collector', price: 400000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
   { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 5000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
-  { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 300, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
+  { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 200, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
   { id: 'mixer', name: 'Smoothie-Mixer', category: 'machine', price: 800, w: 2, h: 2, speed: 3, inStage: 1, outStage: 11, only: true, upgradable: true, desc: 'Geschält → Smoothie (schnelles Geld)' },
   { id: 'fryer', name: 'Chips-Fritteuse', category: 'machine', price: 1500, w: 2, h: 2, speed: 3, inStage: 2, outStage: 10, only: true, upgradable: true, desc: 'Geschnitten → Chips (schnelles Geld)' },
@@ -140,6 +140,10 @@ const B: BuildingDef[] = [
 ];
 
 export const BUILDINGS: Record<string, BuildingDef> = Object.fromEntries(B.map((b) => [b.id, b]));
+// Automatisierung ist teuer: Sammler, Maschinen und Verkaufsstationen kosten das Doppelte
+// (Strom, Lager und Logistik bleiben günstig, damit man früh nicht ausgebremst wird)
+export const AUTOMATION_PRICE = 2;
+for (const b of B) if (!b.hidden && (b.category === 'collector' || b.category === 'machine' || b.category === 'sell')) b.price *= AUTOMATION_PRICE;
 export const BUILDING_LIST = B;
 
 export interface BeltTier {
@@ -175,7 +179,8 @@ export function ipow(base: number, exp: number): number {
 }
 export const machineSpeed = (def: BuildingDef, level: number) => (def.speed || 0) * ipow(1.5, level - 1);
 export const qualityMult = (level: number) => 1 + 0.15 * (level - 1);
-export const upgradeCost = (def: BuildingDef, level: number) => def.price * ipow(1.8, level);
+export const UPGRADE_GROWTH = 2.1;
+export const upgradeCost = (def: BuildingDef, level: number) => def.price * ipow(UPGRADE_GROWTH, level);
 export const collectorRadius = (def: BuildingDef, level: number) => (def.radius || 0) + (level - 1);
 // Zwischenspeicher: höchstens 120 – sonst „horten“ sehr schnelle Maschinen tausende Bananen
 export const bufferCap = (speed: number) => Math.min(120, Math.max(4, Math.ceil(speed * 0.6)));
@@ -187,9 +192,10 @@ export interface ManualUpgradeDef {
   desc: string;
   costs: number[];
 }
-export type ManualUpgradeId = 'finger' | 'strips' | 'hands' | 'tongs' | 'autosell' | 'autograb' | 'apprentice';
+export type ManualUpgradeId = 'tool' | 'finger' | 'strips' | 'hands' | 'tongs' | 'autosell' | 'autograb' | 'apprentice';
 
 export const MANUAL_UPGRADES: ManualUpgradeDef[] = [
+  { id: 'tool', name: 'Schaufel', desc: 'Werkzeug in der Hand: Schaufel → Grabegabel → Profi-Schaufel. Ein Klick schaufelt 2 / 3 / 4 Bananen auf einmal.', costs: [40, 300, 1800] },
   { id: 'finger', name: 'Geschickte Finger', desc: 'Du musst weniger weit ziehen, um einen Streifen abzuschälen.', costs: [8, 60] },
   { id: 'strips', name: 'Profi-Schältechnik', desc: 'Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.', costs: [35, 220] },
   { id: 'hands', name: 'Mehr Hände', desc: 'Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.', costs: [20, 90, 400, 1800, 7500] },
@@ -214,7 +220,7 @@ export const PHASES = [
 // ---------------------------------------------------------------- Roboter
 // Helfer-Drohnen fliegen zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane)
 export const DRONE_MAX = 20;
-export const droneCost = (n: number) => Math.round(150 * ipow(1.55, n));          // Preis der (n+1)-ten Drohne
+export const droneCost = (n: number) => Math.round(400 * ipow(1.7, n));          // Preis der (n+1)-ten Drohne
 export const DRONE_SPEED = [3.5, 5, 7, 10, 14];                                      // Felder pro Sekunde
 export const DRONE_CAP = [2, 4, 7, 12, 20];                                          // Bananen pro Flug
 export const DRONE_UP_COST = { speed: [400, 2500, 15000, 90000], cap: [600, 4000, 25000, 150000] };
@@ -265,9 +271,11 @@ export const SCENARIOS: ScenarioDef[] = [
   { id: 'reich', name: 'Schnell reich', desc: 'Verdiene 5 Mio. $ in 40 Minuten.', limit: 40 * 60, metric: 'revenue', target: 5e6 },
   { id: 'strom', name: 'Stromnetz', desc: 'Baue in 25 Minuten ein Stromnetz mit 300 kW – ohne Mangel.', limit: 25 * 60, metric: 'kw', target: 300 },
 ];
-export const MANAGER_COST = 5000;
+export const MANAGER_COST = 25000;
 // Anfang mit Handarbeit: Sammler und Drohnen erst nach so vielen Werkstatt-Upgrades (neue Spiele)
-export const HAND_GATE = 3;   // Manager-Roboter: rüstet die Fabrik automatisch auf
+export const HAND_GATE = 3;
+// Fabrik-Verkäufe bringen nur diesen Anteil des Wertes (Handverkauf bleibt voll) – Automatisierung zahlt sich langsamer aus
+export const FACTORY_SALE = 0.5;   // Manager-Roboter: rüstet die Fabrik automatisch auf
 
 // ---------------------------------------------------------------- Aufgaben & Erfolge
 // Werden automatisch in der Simulation geprüft (jede Sekunde) und belohnt – auf allen Geräten gleich.
