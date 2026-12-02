@@ -360,9 +360,20 @@ export class Sim {
 
   // ================================================================ Handarbeit (jeder Spieler hat eigene Hände)
   // Nur lesen – legt nichts an (wichtig: die Oberfläche darf den Zustand nicht verändern)
-  getManual(pid = LOCAL): Manual { return this.manuals[pid] || EMPTY_MANUAL; }
+  // Werkstatt-Upgrades gehören der ganzen Fabrik: Wer mitspielt, hat sofort dieselben Upgrades
+  sharedUp(): Manual['up'] {
+    const up = newManual().up;
+    for (const m of Object.values(this.manuals)) for (const k of Object.keys(up) as ManualUpgradeId[]) up[k] = Math.max(up[k], m.up[k] | 0);
+    return up;
+  }
+  getManual(pid = LOCAL): Manual {
+    const m = this.manuals[pid];
+    if (m) return m;
+    // Noch nichts in der Hand gehabt: leerer Handbereich, aber mit den geteilten Upgrades
+    return Object.keys(this.manuals).length ? { ...newManual(), up: this.sharedUp() } : EMPTY_MANUAL;
+  }
   private manualOf(pid: string): Manual {
-    if (!this.manuals[pid]) this.manuals[pid] = newManual();
+    if (!this.manuals[pid]) { const m = newManual(); m.up = this.sharedUp(); this.manuals[pid] = m; }
     return this.manuals[pid];
   }
   // Kompatibilität für Einzelspieler
@@ -648,10 +659,14 @@ export class Sim {
     if (cost === null || this.money < cost) return false;
     this.money -= cost;
     this.manualOf(pid).up[id]++;
+    const lvl = this.manuals[pid].up[id];
+    for (const m of Object.values(this.manuals)) m.up[id] = lvl; // gilt für alle Mitspieler
     return true;
   }
 
   private tickManual() {
+    // Upgrades der Werkstatt gleichen sich zwischen allen Mitspielern an (einmal pro Sekunde)
+    if (this.tick % 20 === 0 && Object.keys(this.manuals).length > 1) { const u = this.sharedUp(); for (const m of Object.values(this.manuals)) m.up = { ...u }; }
     // Feste Reihenfolge der Spieler -> auf allen Geräten gleich
     for (const pid of Object.keys(this.manuals).sort()) {
       const m = this.manuals[pid];

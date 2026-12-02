@@ -576,9 +576,14 @@ html.compact .minimap { bottom: 64px; }
 /* größerer Joystick auch auf kleinen Bildschirmen, aber nie größer als ein Drittel der Höhe */
 @media (max-height: 520px) { .joystick { width: 150px; height: 150px; } .joystick i { width: 66px; height: 66px; } }
 
-.held-hud { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); z-index: 9; display: flex; gap: 6px; align-items: flex-end; padding: 8px 14px 6px; border-radius: 16px; background: rgba(20, 24, 32, 0.55); border: 1px solid rgba(255,255,255,.14); pointer-events: none; flex-wrap: wrap; justify-content: center; max-width: 80vw; }
-.held-hud small { flex: 1 1 100%; text-align: center; font-size: 11.5px; font-weight: 700; opacity: .85; margin-top: -2px; }
-.held-banana { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); animation: heldBob 1.8s ease-in-out infinite; }
-.held-banana:nth-child(2n) { animation-delay: .3s; }
-.held-banana.peeled { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 6px rgba(255,245,200,.6)); }
-@keyframes heldBob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+/* Hand-Item rechts unten wie in Minecraft */
+.hand-slots { position: fixed; right: 16px; bottom: 16px; z-index: 9; display: flex; gap: 8px; align-items: flex-end; pointer-events: none; }
+.hand-slot { position: relative; width: 92px; height: 92px; border-radius: 10px; background: rgba(20, 24, 32, 0.62); border: 3px solid rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.4); display: grid; place-items: center; }
+.hand-slot svg { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); animation: heldBob 2.2s ease-in-out infinite; }
+.hand-slot.small { width: 58px; height: 58px; opacity: 0.85; border-width: 2px; }
+.hand-slot.small svg { width: 40px; height: 40px; animation: none; }
+.hand-slot.peeled { border-color: #fff2b0; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 16px rgba(255, 242, 176, 0.5); }
+.hand-slot small { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 8px; background: rgba(20, 24, 32, 0.7); }
+.hand-count { position: absolute; right: 6px; bottom: 4px; font-size: 18px; font-weight: 900; text-shadow: 0 2px 3px #000; }
+@keyframes heldBob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
+@media (pointer: coarse) { .touch-btns { bottom: 128px; } }
