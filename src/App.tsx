@@ -19,6 +19,7 @@ import { RobotsModal } from './ui/Robots';
 import { ResearchModal } from './ui/Research';
 import { AnalysisModal } from './ui/Analysis';
 import { EconomyModal } from './ui/Economy';
+import { HeldBananas } from './ui/HeldBananas';
 import { CloudModal } from './ui/CloudUI';
 import { TitleScreen } from './ui/Title';
 import { Minimap } from './ui/Minimap';
@@ -143,6 +144,7 @@ export default function App() {
             </div>
           )}
           {(!engine.pcWalk || engine.quickMenu) && <BuildBar engine={engine} />}
+          {modal === 'none' && <HeldBananas engine={engine} />}
           {engine.fpActive && !engine.quickMenu && modal === 'none' && (engine.fpLocked || engine.fpTouch ? <div className="crosshair" /> : <div className="fp-hint">Klicke ins Spiel, um die Maus zu steuern<small>Esc gibt die Maus frei · Tab Bau-Menü · F3 Dritte Person</small></div>)}
           {engine.tooltip && (
             <div className={'tooltip' + (engine.tooltip.ok ? '' : ' bad')} style={{ left: engine.tooltip.x + 16, top: engine.tooltip.y + 18 }}>{engine.tooltip.text}</div>

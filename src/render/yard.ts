@@ -7,6 +7,58 @@ import * as THREE from 'three';
 import { MAP_W, MAP_H } from '../sim/defs';
 import { canvasTexture } from './assets';
 import { VISUAL as V } from './visualConfig';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// ---- Fahrzeuge aus Einzelteilen (Karosserie, Kabine, Räder …) zu einer Form mit Vertex-Farben verschmolzen.
+// Vorwärts ist +z, Boden bei y = 0, 1 Einheit = 1 Feld.
+function part(g: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  const out = g.index ? g.toNonIndexed() : g;
+  out.setAttribute('color', new THREE.BufferAttribute(new Float32Array(out.attributes.position.count * 3).map((_, i) => arr[i % 3]), 3));
+  return out;
+}
+const bx = (w: number, h: number, d: number, x: number, y: number, z: number, c: string) => part(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
+const wheel = (r: number, w: number, x: number, y: number, z: number) => [
+  part(new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(x, y, z), '#1c1d20'),
+  part(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w + 0.02, 12).rotateZ(Math.PI / 2).translate(x, y, z), '#aab2bb'),
+];
+function forkliftGeometry(): THREE.BufferGeometry {
+  const P: THREE.BufferGeometry[] = [];
+  P.push(bx(0.95, 0.38, 1.35, 0, 0.5, -0.05, '#f2701c'));            // Chassis
+  P.push(bx(0.95, 0.5, 0.45, 0, 0.62, -0.62, '#2f3338'));            // Gegengewicht hinten
+  P.push(bx(0.8, 0.12, 0.9, 0, 0.74, 0.1, '#f2701c'));               // Motorhaube
+  P.push(bx(0.5, 0.08, 0.5, 0, 0.82, -0.2, '#1d1f22'));              // Sitz
+  P.push(bx(0.5, 0.45, 0.08, 0, 1.0, -0.42, '#1d1f22'));             // Sitzlehne
+  for (const sx of [-0.4, 0.4]) { P.push(bx(0.06, 0.95, 0.06, sx, 1.2, 0.3, '#2f3338')); P.push(bx(0.06, 0.95, 0.06, sx, 1.2, -0.5, '#2f3338')); }
+  P.push(bx(0.95, 0.07, 0.9, 0, 1.7, -0.1, '#2f3338'));              // Schutzdach
+  P.push(part(new THREE.SphereGeometry(0.07, 8, 6).translate(0, 1.8, -0.4), '#ffb020')); // Warnlicht
+  P.push(bx(0.55, 0.06, 0.06, 0, 0.98, 0.42, '#1d1f22'));            // Lenkrad
+  for (const sx of [-0.28, 0.28]) P.push(bx(0.1, 2.0, 0.1, sx, 1.0, 0.82, '#3c4148')); // Hubmast
+  P.push(bx(0.8, 0.08, 0.1, 0, 1.95, 0.82, '#3c4148'));
+  P.push(bx(0.8, 0.3, 0.08, 0, 0.55, 0.9, '#f2c230'));              // Gabelträger
+  for (const sx of [-0.25, 0.25]) P.push(bx(0.1, 0.06, 1.0, sx, 0.2, 1.35, '#c2c8cf')); // Gabelzinken
+  for (const sx of [-0.25, 0.25]) P.push(bx(0.1, 0.55, 0.07, sx, 0.46, 0.88, '#c2c8cf'));
+  for (const sx of [-0.52, 0.52]) { P.push(...wheel(0.26, 0.2, sx, 0.26, 0.5)); P.push(...wheel(0.2, 0.18, sx, 0.2, -0.5)); }
+  return mergeGeometries(P)!;
+}
+function truckGeometry(): THREE.BufferGeometry {
+  const P: THREE.BufferGeometry[] = [];
+  P.push(bx(1.3, 0.25, 5.2, 0, 0.55, -0.2, '#2a2d31'));              // Rahmen
+  P.push(bx(1.6, 1.45, 1.5, 0, 1.45, 2.05, '#d93a2b'));              // Fahrerhaus
+  P.push(bx(1.62, 0.4, 1.3, 0, 2.05, 1.95, '#c0301f'));              // Dachhaube
+  P.push(bx(1.4, 0.7, 0.06, 0, 1.75, 2.82, '#9fcfe8'));              // Frontscheibe
+  for (const sx of [-0.81, 0.81]) P.push(bx(0.04, 0.6, 0.8, sx, 1.75, 2.2, '#9fcfe8')); // Seitenfenster
+  P.push(bx(1.2, 0.5, 0.08, 0, 1.0, 2.82, '#26282c'));               // Kühlergrill
+  P.push(bx(1.7, 0.2, 0.15, 0, 0.62, 2.85, '#c2c8cf'));              // Stoßstange
+  for (const sx of [-0.55, 0.55]) P.push(bx(0.28, 0.16, 0.06, sx, 1.1, 2.84, '#fff2b0')); // Scheinwerfer
+  P.push(bx(1.8, 2.1, 4.1, 0, 1.85, -0.9, '#eef0f2'));               // Ladekoffer
+  P.push(bx(1.84, 0.28, 4.1, 0, 2.2, -0.9, '#f2c230'));              // gelber Streifen
+  P.push(bx(1.84, 0.1, 4.1, 0, 2.95, -0.9, '#c8cdd2'));              // Dach
+  P.push(bx(1.6, 1.9, 0.06, 0, 1.85, -2.97, '#b9bfc6'));             // Hecktür
+  for (const z of [2.1, -1.4, -2.3]) for (const sx of [-0.78, 0.78]) P.push(...wheel(0.42, 0.3, sx, 0.42, z));
+  return mergeGeometries(P)!;
+}
 
 export const WALL_H = 3.2;
 
@@ -258,11 +310,12 @@ export class Yard {
     const headGeo2 = new THREE.SphereGeometry(0.115, 8, 6).translate(0, 0.9, 0);
     this.workerBody = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: '#ff8a1f', roughness: 0.7 }), this.NW);
     this.workerHead = new THREE.InstancedMesh(headGeo2, new THREE.MeshStandardMaterial({ color: '#ffd21f', roughness: 0.5 }), this.NW);
-    this.forkBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.5, 1.5).translate(0, 0.45, 0), new THREE.MeshStandardMaterial({ color: '#f26a1b', roughness: 0.6 }), this.NF);
+    const vcMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 });
+    this.forkBody = new THREE.InstancedMesh(forkliftGeometry(), vcMat(), this.NF);
     this.forkMast = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.7, 0.14).translate(0, 0.9, 0.85), new THREE.MeshStandardMaterial({ color: '#2d3036', roughness: 0.5, metalness: 0.5 }), this.NF);
     this.forkCab = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.9, 0.12).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#2d3036', roughness: 0.6 }), this.NF);
     // Lastwagen mit Ladefläche, fahren die Fahrbahn rund um die Anlage ab
-    this.truckCab = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.4).translate(0, 1.0, 2.6), new THREE.MeshStandardMaterial({ color: '#d93a2b', roughness: 0.5 }), this.NT);
+    this.truckCab = new THREE.InstancedMesh(truckGeometry(), vcMat(), this.NT);
     this.truckBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 1.9, 4.2).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.6 }), this.NT);
     // Vögel kreisen über dem Berg
     this.birds = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.04, 0.22), new THREE.MeshStandardMaterial({ color: '#3a3330', roughness: 0.9 }), this.NB);
@@ -385,11 +438,13 @@ export class Yard {
     }
     this.birds.instanceMatrix.needsUpdate = true;
     for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox]) m.instanceMatrix.needsUpdate = true;
-    this.truckCab.count = this.truckBox.count = this.tk;
+    this.truckCab.count = this.tk;
+    this.truckBox.count = 0;
     this.tk = 0;
     void tk;
     this.workerBody.count = this.workerHead.count = w;
-    this.forkBody.count = this.forkMast.count = this.forkCab.count = f;
+    this.forkBody.count = f;
+    this.forkMast.count = this.forkCab.count = 0;
   }
 }
 void lowPoly;

@@ -1102,13 +1102,13 @@ export class GameRenderer {
   }
 
   // Spielfigur setzen (Position, Blickrichtung, Animation)
-  updatePlayer(dt: number, x: number, y: number, z: number, yaw: number, speed: number, air: boolean, holding: boolean, visible: boolean) {
+  updatePlayer(dt: number, x: number, y: number, z: number, yaw: number, speed: number, air: boolean, holding: boolean, visible: boolean, peeled = false) {
     const p = this.player;
     p.root.visible = visible;
     if (!visible) return;
     p.root.position.set(x, y, z);
     p.root.rotation.y = yaw;
-    p.setHolding(holding);
+    p.setHolding(holding, peeled);
     p.update(dt, speed, air);
   }
 

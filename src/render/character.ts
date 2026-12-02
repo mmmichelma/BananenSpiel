@@ -180,7 +180,21 @@ export class Character {
     this.tool.rotation.set(0, 0, 0);
   }
 
-  setHolding(v: boolean) { this.held.visible = v; }
+  private heldPeeled = false;
+  private heldPeeledMesh: THREE.Mesh | null = null;
+  /** Banane in der Hand; peeled = ganz geschält (hell, ohne Schale) */
+  setHolding(v: boolean, peeled = false) {
+    this.held.visible = v && !peeled;
+    if (!this.heldPeeledMesh) {
+      const g = bananaGeometry({ len: 0.5, radius: 0.06, bend: 0.12, seg: 12, body: '#f6eecb', tip: '#d8cc9a', stem: '#e8dcb0' });
+      this.heldPeeledMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+      this.heldPeeledMesh.position.copy(this.held.position); this.heldPeeledMesh.rotation.copy(this.held.rotation);
+      this.heldPeeledMesh.castShadow = true;
+      this.J.wrR.add(this.heldPeeledMesh);
+    }
+    this.heldPeeledMesh.visible = v && peeled;
+    this.heldPeeled = peeled;
+  }
   grab() { this.grabTimer = 0.45; }
   get hasTool() { return this.toolLevel > 0; }
 
@@ -209,7 +223,7 @@ export class Character {
     // Greifen: rechter Arm nach vorne
     T.shR = T.shR * (1 - w.grab) + 1.4 * w.grab;
     T.elR = T.elR * (1 - w.grab) - 0.2 * w.grab;
-    if (this.held.visible) { T.shR = Math.max(T.shR, 0.5); T.elR = -1.1; }
+    if (this.held.visible || this.heldPeeled && this.heldPeeledMesh?.visible) { T.shR = Math.max(T.shR, 0.5); T.elR = -1.1; }
     // Werkzeug: beim Greifen schwingt die Schaufel in einem Bogen nach vorne und hebt die Bananen an
     if (this.tool.visible) {
       const ph = this.grabTimer > 0 ? 1 - this.grabTimer / 0.45 : 0;

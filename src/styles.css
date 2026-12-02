@@ -575,3 +575,10 @@ html.compact .minimap { bottom: 64px; }
 
 /* größerer Joystick auch auf kleinen Bildschirmen, aber nie größer als ein Drittel der Höhe */
 @media (max-height: 520px) { .joystick { width: 150px; height: 150px; } .joystick i { width: 66px; height: 66px; } }
+
+.held-hud { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); z-index: 9; display: flex; gap: 6px; align-items: flex-end; padding: 8px 14px 6px; border-radius: 16px; background: rgba(20, 24, 32, 0.55); border: 1px solid rgba(255,255,255,.14); pointer-events: none; flex-wrap: wrap; justify-content: center; max-width: 80vw; }
+.held-hud small { flex: 1 1 100%; text-align: center; font-size: 11.5px; font-weight: 700; opacity: .85; margin-top: -2px; }
+.held-banana { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); animation: heldBob 1.8s ease-in-out infinite; }
+.held-banana:nth-child(2n) { animation-delay: .3s; }
+.held-banana.peeled { filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)) drop-shadow(0 0 6px rgba(255,245,200,.6)); }
+@keyframes heldBob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(4deg); } }

@@ -33,11 +33,6 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
       <div className="chips">
         <div className="chip money" title="Kontostand"><IconCoin /><span>{formatMoney(sim.money)}</span></div>
         <div className="chip" title="Verbleibende Bananen im Haufen"><IconBanana /><span>{fmtInt(sim.pileRemaining)}</span></div>
-        <div className="chip progress" title="Gesamtfortschritt (verkaufte Bananen)">
-          <IconGauge />
-          <span>{fmtPct(progress)}</span>
-          <i style={{ width: `${progress * 100}%` }} />
-        </div>
         <div className="chip" title="Einnahmen pro Sekunde"><IconChart /><span>{formatMoney(r.income)}/s</span></div>
         {(sim.power.demand > 0 || sim.power.supply > (sim.stats.reqPower ? 0 : 30)) && (
           <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title="Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer">
@@ -53,7 +48,6 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         <div className="chip" title="Marktpreis: schwankt, alle Verkäufe zählen mit diesem Faktor">
           <span className="emoji-ico">{marketEvent(sim.tick) ? (marketEvent(sim.tick)!.kind === 'hype' ? '🔥' : '📉') : marketMult(sim.tick) >= 1 ? '📈' : '📉'}</span><span>{`Markt ${marketMult(sim.tick) >= 1 ? '+' : ''}${Math.round((marketMult(sim.tick) - 1) * 100)} %`}</span>
         </div>
-        <div className="chip" title="Entnommene Bananen pro Sekunde"><IconBolt /><span>{fmtNum(r.grab)} B/s</span></div>
       </div>
       <div className="top-actions">
         {engine.settings.showFps && <span className="fps">{engine.fps} FPS · {engine.r?.drawCalls ?? 0} DC</span>}
