@@ -337,8 +337,8 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 }
 
 /* ------------------------------------------------------------ Touch-Steuerung */
-.joystick { position: absolute; left: 22px; bottom: 150px; width: 120px; height: 120px; border-radius: 50%; z-index: 11; background: rgba(20, 24, 32, 0.45); border: 2px solid rgba(255, 255, 255, 0.25); touch-action: none; display: grid; place-items: center; }
-.joystick i { width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 210, 31, 0.85); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); pointer-events: none; }
+.joystick { position: absolute; left: 26px; bottom: 150px; width: 190px; height: 190px; border-radius: 50%; z-index: 11; background: rgba(20, 24, 32, 0.45); border: 2px solid rgba(255, 255, 255, 0.25); touch-action: none; display: grid; place-items: center; }
+.joystick i { width: 84px; height: 84px; border-radius: 50%; background: rgba(255, 210, 31, 0.85); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); pointer-events: none; }
 .touch-btns { position: absolute; right: 16px; bottom: 150px; z-index: 11; display: flex; flex-direction: column; gap: 10px; }
 .touch-btns button { width: 84px; height: 54px; border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(20, 24, 32, 0.6); font-weight: 800; font-size: 13px; touch-action: none; }
 .touch-btns button:active { background: var(--yellow); color: #2a2000; }
@@ -572,3 +572,6 @@ html.compact .minimap { bottom: 64px; }
 .title-user { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
 .title-user span { flex: 1 1 100%; font-size: 12px; opacity: .8; font-weight: 700; }
 .title-user b { flex: 1; font-size: 18px; color: #ffd21f; }
+
+/* größerer Joystick auch auf kleinen Bildschirmen, aber nie größer als ein Drittel der Höhe */
+@media (max-height: 520px) { .joystick { width: 150px; height: 150px; } .joystick i { width: 66px; height: 66px; } }

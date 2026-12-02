@@ -154,7 +154,7 @@ export class Engine {
       ls.set('bm-settings-v', '2');
     } catch { /* egal */ }
     // Auf Handys standardmäßig etwas sparsamer
-    if (!ls.get(SETTINGS_KEY) && /Mobi|Android/i.test(navigator.userAgent)) this.settings.quality = 1;
+    if (!ls.get(SETTINGS_KEY) && (/Mobi|Android|iPad|iPhone/i.test(navigator.userAgent) || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches))) this.settings.quality = 1;
   }
 
   // ---------------------------------------------------------------- Abo für React
@@ -370,7 +370,8 @@ export class Engine {
     if (!this.cloudReady || !this.cloud.writable || !this.loaded) return;
     if (this.mode === 'guest') return;
     const now = Date.now();
-    if (!force && now - this.cloudTimer < 60_000) return;
+    if (!force && now - this.cloudTimer < 240_000) return; // das Speichern ist groß – selten und nicht mitten im Spiel
+    if (!force && (document.hidden || this.fps < 45)) return; // läuft es gerade ruckelig, später speichern
     this.cloudTimer = now;
     if (await this.cloud.saveWorld(this.sim.serialize(), this.cloudName)) this.cloudSavedAt = now;
     this.emit();
@@ -1048,11 +1049,11 @@ export class Engine {
     const lim = s.fpsLimit || 60;
     // Nur für diese Sitzung und nie unter „Mittel“ – die gespeicherten Einstellungen bleiben, wie der Spieler sie gewählt hat
     if (!s.autoQuality || document.hidden || this.paused || performance.now() - this.startedAt < 15000) return;
-    if (this.fps < Math.min(28, lim * 0.5)) this.slowSeconds++; else this.slowSeconds = 0;
-    if (this.slowSeconds < 6) return;
+    if (this.fps < Math.min(40, lim * 0.7)) this.slowSeconds++; else this.slowSeconds = 0;
+    if (this.slowSeconds < 4) return;
     this.slowSeconds = 0;
     if (s.ao === 'on') { this.setSettings({ ao: 'off' }, false); this.toast('Ruckelt es? Plastische Schatten (AO) wurden ausgeschaltet.'); return; }
-    if (s.quality > 1) {
+    if (s.quality > 0) {
       this.setSettings({ quality: s.quality - 1 }, false);
       this.toast(`Grafik automatisch auf „${QUALITIES[s.quality].name}“ gesenkt, damit es flüssig läuft.`);
     }

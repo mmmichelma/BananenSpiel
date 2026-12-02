@@ -2208,10 +2208,8 @@ function addMachineLife(type: string, wrap: THREE.Group, m: Model, T: number) {
   const mainZ = Math.floor(h / 2) + 0.5 - h / 2;
   const itemMat = new THREE.MeshStandardMaterial({ color: '#ffd21f', roughness: 0.5, emissive: '#5a4200', emissiveIntensity: 0.3 });
   const items: THREE.Mesh[] = [];
-  for (let k = 0; k < 4; k++) { const it = add(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), itemMat), 0, 0.27, mainZ); it.rotation.z = Math.PI / 2; it.castShadow = false; items.push(it); }
+  for (let k = 0; k < 2; k++) { const it = add(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), itemMat), 0, 0.27, mainZ); it.rotation.z = Math.PI / 2; it.castShadow = false; items.push(it); }
   // Warnleuchte auf dem Dach: blinkt amber, solange gearbeitet wird
-  const post = cyl(g, 0.03, 0.03, 0.22, mat.steel, w / 2 - 0.3, T + 0.11, h / 2 - 0.3, 8);
-  void post;
   const lensMat = new THREE.MeshStandardMaterial({ color: '#6a4a10', emissive: '#ffb020', emissiveIntensity: 0, roughness: 0.3 });
   const lens = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), lensMat), w / 2 - 0.3, T + 0.26, h / 2 - 0.3);
   lens.castShadow = false;
@@ -2219,7 +2217,7 @@ function addMachineLife(type: string, wrap: THREE.Group, m: Model, T: number) {
   const sweets: Record<string, string> = { caramel: '#e08a28', choco: '#5a321b', glaze: '#f27aa8', refine: '#5a321b', mixer: '#f6a5c0' };
   const dropMat = sweets[type] ? new THREE.MeshStandardMaterial({ color: sweets[type], roughness: 0.15, emissive: sweets[type], emissiveIntensity: 0.15 }) : null;
   const drops: THREE.Mesh[] = [];
-  if (dropMat) for (let k = 0; k < 3; k++) { const d = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), dropMat), -0.1 + k * 0.1, T + 0.4, 0.35 - k * 0.1); d.scale.set(0.8, 1.3, 0.8); d.castShadow = false; drops.push(d); }
+  if (dropMat) for (let k = 0; k < 1; k++) { const d = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), dropMat), -0.1 + k * 0.1, T + 0.4, 0.35 - k * 0.1); d.scale.set(0.8, 1.3, 0.8); d.castShadow = false; drops.push(d); }
   wrap.add(g);
   const base = m.update;
   let tt = Math.random() * 10;

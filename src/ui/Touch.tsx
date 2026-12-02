@@ -34,7 +34,7 @@ export function TouchControls({ engine }: { engine: Engine }) {
         onPointerDown={(e) => { active.current = e.pointerId; (e.target as HTMLElement).setPointerCapture(e.pointerId); move(e); }}
         onPointerMove={move} onPointerUp={end} onPointerCancel={end}
       >
-        <i style={{ transform: `translate(${knob.x * 38}px, ${knob.y * 38}px)` }} />
+        <i style={{ transform: `translate(${knob.x * (base.current ? base.current.clientWidth * 0.33 : 62)}px, ${knob.y * (base.current ? base.current.clientWidth * 0.33 : 62)}px)` }} />
       </div>
       <div className="touch-btns">
         {engine.stationNear && engine.myManual().slots.length

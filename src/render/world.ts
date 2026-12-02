@@ -931,7 +931,7 @@ export class GameRenderer {
         const on = e.status === 'working';
         const k = on ? 1 + Math.abs(Math.sin((this.time + e.id * 0.7) * (def.category === 'machine' ? 7 : 3.5))) * 0.012 : 1;
         v.model.group.scale.y += (k - v.model.group.scale.y) * Math.min(1, dt * 14);
-        if (on && this.tuning.effects && def.category === 'machine' && e.w <= 3 && Math.random() < dt * 1.1) {
+        if (on && this.tuning.effects && def.category === 'machine' && e.w <= 3 && Math.random() < dt * 0.3 && v.center.distanceTo(camPos) < 45) {
           this.fx.steam(v.center.clone().setY(v.height * 0.9 + 0.2).add(new THREE.Vector3((Math.random() - 0.5) * e.w * 0.5, 0, (Math.random() - 0.5) * e.h * 0.5)), '#ffe08a', 0.35);
         }
       }
