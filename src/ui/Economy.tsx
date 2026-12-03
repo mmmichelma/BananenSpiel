@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import type { Engine } from '../engine';
 import { STAGES } from '../sim/defs';
-import { INGREDIENTS, PRODUCTS, RECIPES, ING_BASE, AIRPORT, FUSION } from '../sim/recipes';
+import { INGREDIENTS, PRODUCTS, RECIPES, ING_BASE, ING, AIRPORT, FUSION, ING_BUFFER } from '../sim/recipes';
 import { BUILDINGS } from '../sim/defs';
 import { Modal } from './Modals';
 import { fmtInt, fmtNum, formatMoney } from './format';
@@ -18,7 +18,7 @@ function Dot({ color }: { color: string }) { return <i className="eco-dot" style
 
 export function EconomyModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const sim = engine.sim;
-  const [tab, setTab] = useState<'shop' | 'chain' | 'export'>('shop');
+  const [tab, setTab] = useState<'shop' | 'chain' | 'export' | 'guide'>('shop');
   const by = sim.factoryByStage();
   const depots = sim.buildingList().filter((b) => b.type === 'depot');
   const unlock = (stage: number, cost: number) => {
@@ -38,6 +38,7 @@ export function EconomyModal({ engine, onClose }: { engine: Engine; onClose: () 
         <button className={tab === 'shop' ? 'active' : ''} onClick={() => setTab('shop')}>🛒 Zutaten-Shop</button>
         <button className={tab === 'chain' ? 'active' : ''} onClick={() => setTab('chain')}>🔗 Produktionskette</button>
         <button className={tab === 'export' ? 'active' : ''} onClick={() => setTab('export')}>✈ Flughafen &amp; ⚛ Reaktor</button>
+        <button className={tab === 'guide' ? 'active' : ''} onClick={() => setTab('guide')}>📖 Veredler-Anleitung</button>
       </div>
 
       {tab === 'shop' && (
@@ -136,6 +137,67 @@ export function EconomyModal({ engine, onClose }: { engine: Engine; onClose: () 
             </div>
             {fus.length === 0 && <p className="note">Noch kein Reaktor gebaut: Leiste „Strom“ → Fusionsreaktor ({formatMoney(BUILDINGS.fusion.price)}). Führe die Fusions-Bananen-Kerne per Band hinein.</p>}
             {fus.some((b) => b.status === 'blocked') && <p className="note bad-note">⚠ Ein Reaktor ist heruntergefahren: Es fehlt ein Fusions-Bananen-Kern.</p>}
+          </section>
+        </div>
+      )}
+
+      {tab === 'guide' && (
+        <div className="robots">
+          <section className="robot-card">
+            <div className="robot-head"><span className="robot-ico">🍫</span><div><b>So benutzt du den Veredler</b><small>Der Veredler macht aus einem Stufe-1-Produkt (oder Püree) plus <b>einer</b> Zutat ein viel wertvolleres Produkt. Er kostet {formatMoney(BUILDINGS.refiner.price)} und ist 2×2 Felder groß.</small></div></div>
+            <table className="an-table"><tbody>
+              {RECIPES.filter((r) => r.machine === 'refiner').map((r, k) => {
+                const g = INGREDIENTS[r.ing - ING_BASE];
+                return (
+                  <tr key={k}>
+                    <td><Dot color={STAGES[r.banana].color} />{STAGES[r.banana].name}</td>
+                    <td>+ <Dot color={g.color} />{g.name} ({formatMoney(g.price)}/Stk.)</td>
+                    <td>→ <Dot color={STAGES[r.out].color} /><b>{STAGES[r.out].name}</b></td>
+                    <td>{formatMoney(sellValue(r.out))}</td>
+                  </tr>
+                );
+              })}
+            </tbody></table>
+          </section>
+          <section className="robot-card">
+            <div className="robot-head"><span className="robot-ico">1️⃣</span><div><b>Vorbereiten</b></div></div>
+            <ol className="guide-list">
+              <li><b>Zutat freischalten:</b> Tab „🛒 Zutaten-Shop“, Stufe 2. Schokolade und Karamell kosten je {formatMoney(INGREDIENTS[ING.choc - ING_BASE].unlock)}, Nuss {formatMoney(INGREDIENTS[ING.nut - ING_BASE].unlock)}. Nur einmal nötig.</li>
+              <li><b>Stufe 1 bauen:</b> Der Veredler braucht fertige Chips, Brot oder Püree. Die machst du vorher mit Schäler → (Schneider) → Zutaten-Mischer. Siehe Tab „🔗 Produktionskette“.</li>
+              <li><b>Strom:</b> Maschinen brauchen Strom. Wird er knapp, läuft alles langsamer. Prüfe das ⚡-Feld oben.</li>
+            </ol>
+          </section>
+          <section className="robot-card">
+            <div className="robot-head"><span className="robot-ico">2️⃣</span><div><b>Aufstellen und anschließen</b></div></div>
+            <ol className="guide-list">
+              <li><b>Veredler platzieren</b> (Leiste „Produktion“) und mit <b>R</b> so drehen, dass die <b>Rückseite</b> zum Zulauf zeigt. Der Ausgang ist vorne.</li>
+              <li><b>Hauptband (Port A):</b> Das Band mit dem Stufe-1-Produkt führt in die <b>Hauptzeile</b> der Rückseite (der grüne Bodentunnel). Es muss <b>gerade in die Maschine</b> zeigen, von der Seite nimmt sie nichts an.</li>
+              <li><b>Zutat (Port B):</b> Stelle eine <b>Zutaten-Lieferstation</b> auf (Leiste „Zutaten“), wähle in ihr die Zutat (zum Beispiel Karamell) und führe ein Band in die <b>andere Zeile</b> der Rückseite (der blaue Seitentrichter). Auch dieses Band muss gerade hineinzeigen.</li>
+              <li><b>Ausgang:</b> Vorne führt ein Band weiter zum Verkauf, zum Flughafen, oder zur Plasma-Presse.</li>
+            </ol>
+            <pre className="guide-diagram">{`   Zutaten-Lieferstation (Karamell)
+              │
+              ▼  (blauer Trichter = Port B)
+ Mischer ──► [ VEREDLER ] ──► Verkauf / Flughafen
+   Port A (grüner Tunnel)    Ausgang vorne`}</pre>
+          </section>
+          <section className="robot-card">
+            <div className="robot-head"><span className="robot-ico">3️⃣</span><div><b>Läuft er? So prüfst du es</b></div></div>
+            <ul className="guide-list">
+              <li><b>Lampe grün:</b> arbeitet. <b>Gelb:</b> wartet, es fehlt Banane oder Zutat. <b>Rot:</b> der Ausgang ist voll, das Band dahinter staut. <b>Orange:</b> kein Strom.</li>
+              <li>Fehlt eine Seite, steht er still. Banane ohne Zutat bringt nichts, und umgekehrt. Er nimmt nur Produkte an, die in einem Rezept vorkommen.</li>
+              <li>Jede Zutat wird im Trichter nur begrenzt gelagert ({ING_BUFFER} Stück). Ist der voll, wartet die Lieferstation.</li>
+              <li>Klicke ihn an: Das Infofenster zeigt Status und Auslastung. Die Fabrik-Analyse (📊 oben) zeigt, wo es stockt.</li>
+            </ul>
+          </section>
+          <section className="robot-card">
+            <div className="robot-head"><span className="robot-ico">💡</span><div><b>Tipps</b></div></div>
+            <ul className="guide-list">
+              <li><b>Aufrüsten (U):</b> mehr Tempo und bessere Qualität. Prüfe aber, ob der Mischer davor genug liefert.</li>
+              <li><b>Rechne nach:</b> Gewinn je Stück = Verkaufswert − Wert des Vorprodukts − Zutatenpreis. Den findest du im Tab „🔗 Produktionskette“.</li>
+              <li><b>Mehrere Veredler</b> an einer Linie sind sinnvoll, wenn der Mischer davor schneller ist.</li>
+              <li><b>Weiter ausbauen:</b> Schoko-Chips, Kuchen und Riegel gehen in die Plasma-Presse (mit Katalysator) und später in den Fusionsreaktor.</li>
+            </ul>
           </section>
         </div>
       )}

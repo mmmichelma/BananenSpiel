@@ -594,3 +594,6 @@ html.compact .minimap { bottom: 64px; }
 .join-requests { position: fixed; top: calc(var(--topbar-h, 70px) + 12px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; }
 .join-req { display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--panel-solid); border: 2px solid var(--yellow); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 15px; }
 .join-req div { display: flex; gap: 8px; }
+
+.guide-list { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.45; }
+.guide-diagram { margin: 8px 0 2px; padding: 10px 12px; background: rgba(0,0,0,.35); border-radius: 10px; font: 12.5px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #ffe9a0; overflow-x: auto; white-space: pre; }
