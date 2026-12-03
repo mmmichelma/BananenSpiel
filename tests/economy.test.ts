@@ -410,3 +410,13 @@ it('Level & Skilltree: Gebäude gesperrt bis zum Freischalten', async () => {
   expect(copy.isUnlocked('grab2')).toBe(true);
   expect(copy.isUnlocked('vacuum')).toBe(false);
 });
+
+it('Die Base lässt sich nicht in den gelben Ring verschieben', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { PILE_CX, PILE_CY, PILE_R } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  const base = sim.buildingList().find((b) => b.type === 'base')!;
+  expect(sim.move(base.id, PILE_CX - 2, PILE_CY + PILE_R + 2, 0)).toBe(false);
+  expect(sim.move(base.id, PILE_CX + 20, PILE_CY + PILE_R + 14, 0)).toBe(true);
+  expect(Sim.newGame('krater').buildingList().some((b) => b.type === 'base')).toBe(true);
+});

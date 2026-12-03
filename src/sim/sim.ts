@@ -900,7 +900,10 @@ export class Sim {
   /** Verkaufsstände (außer der Base) dürfen nicht im gelben Ring um den Berg oder zu nah an den Bananen stehen */
   sellForbidden(type: string, x: number, y: number, dir: number): boolean {
     const d = BUILDINGS[type];
-    return d.category === 'sell' && !d.fixed && (this.pileNear(type, x, y, dir, 2) || this.inPileRing(type, x, y, dir));
+    if (d.category !== 'sell') return false;
+    // Auch die Base darf (z. B. beim Verschieben) nicht in den Ring; sie steht von Anfang an außerhalb
+    if (d.fixed) return this.stats.map !== 'krater' && (this.inPileRing(type, x, y, dir, 0) || this.pileNear(type, x, y, dir, 2));
+    return this.pileNear(type, x, y, dir, 2) || this.inPileRing(type, x, y, dir);
   }
 
   /** Steht ein Teil der Grundfläche innerhalb des gelben Rings um den Berg? */
@@ -2239,6 +2242,7 @@ export class Sim {
     // Alte Spielstände: Verkaufsstände im gelben Ring werden abgerissen (Geld zurück), die Base zieht aus dem Ring
     for (const e of [...sim.ents.values()]) {
       if (e.kind !== 'building' || BUILDINGS[e.type].category !== 'sell') continue;
+      if (BUILDINGS[e.type].fixed && sim.stats.map === 'krater') continue;
       if (!sim.inPileRing(e.type, e.x, e.y, e.dir, BUILDINGS[e.type].fixed ? 0 : 3)) continue;
       if (!BUILDINGS[e.type].fixed) { sim.demolish(e.id); continue; }
       sim.occupy(e, false);
