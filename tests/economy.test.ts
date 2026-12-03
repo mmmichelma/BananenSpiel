@@ -467,3 +467,30 @@ it('Bau-Manager baut Sammler samt Bändern zur Base und es kommen Bananen an', a
   expect(sim.stats.grabbed).toBeGreaterThan(50);
   expect(sim.stats.sold).toBeGreaterThan(20);
 });
+
+it('Bau-Manager: leergeräumter Sammler rückt samt Band an den Berg heran', async () => {
+  const { Sim, tileIndex } = await import('../src/sim/sim');
+  const { applyCmd } = await import('../src/sim/commands');
+  const { SIM_HZ, TOTAL, PILE_CX, PILE_CY } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.money = 500000;
+  applyCmd(sim, 'me', { k: 'builder' });
+  for (let i = 0; i < SIM_HZ * 40; i++) { sim.step(); sim.money = Math.max(sim.money, 100000); }
+  expect(sim.stats.bm!.n).toBeGreaterThan(2);
+  const id = sim.stats.bmCols![0];
+  const col = sim.get(id) as any;
+  const beltsBefore = [...sim.ents.values()].filter((e) => e.kind === 'belt').length;
+  // Bananen im Umkreis des Sammlers wegschieben (Summe bleibt gleich): in die Bergmitte
+  const mid = tileIndex(PILE_CX, PILE_CY);
+  for (let y = col.y - 9; y <= col.y + 10; y++) for (let x = col.x - 9; x <= col.x + 10; x++) {
+    const i = tileIndex(x, y);
+    if (sim.pile[i] && Math.hypot(x - col.x, y - col.y) < 9) { sim.pile[mid] += sim.pile[i]; sim.pile[i] = 0; }
+  }
+  sim.recountPile();
+  for (const b of sim.buildingList()) b.radTiles = null;
+  for (let i = 0; i < SIM_HZ * 12; i++) sim.step();
+  expect(sim.stats.bm!.moved ?? 0).toBeGreaterThan(0);
+  expect(sim.get(id)).toBeUndefined();   // alter Sammler ist weg
+  expect(sim.audit().total).toBe(TOTAL);
+  console.log('BELTS', beltsBefore, [...sim.ents.values()].filter((e) => e.kind === 'belt').length);
+});
