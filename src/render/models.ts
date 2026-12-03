@@ -1921,19 +1921,42 @@ function buildRefiner(type: string): Model {
   const d = new THREE.Group();
   machineBody(d, 2, 2, 0.7, m.panelBlue);
   ingredientTags(d, type, 2, 2);
-  // Glasiertrommel (dreht sich) und Tropfdüse
-  const drum = cyl(d, 0.34, 0.34, 1.0, m.copper, 0.15, 1.05, 0.05, 20); drum.rotation.z = Math.PI / 2;
-  const fins: THREE.Object3D[] = [];
-  const dg = group(d, 0.15, 1.05, 0.05);
-  for (let k = 0; k < 3; k++) { const f = box(dg, 0.9, 0.05, 0.12, m.dark, 0, 0, 0); f.rotation.x = k * Math.PI / 3; fins.push(f); }
-  box(d, 0.15, 0.3, 0.15, m.steel, -0.25, 1.6, 0.05);
-  const drip = sphere(d, 0.05, m.chocolate, -0.25, 1.4, 0.05);
+  // Gläserne Glasiertrommel: innen rühren Paddel in flüssiger Glasur, außen laufen Rippen mit – man sieht sie drehen
+  const glaze = std('#6b3a22', 0.15, 0.05, { emissive: '#2a1000', emissiveIntensity: 0.4 });
+  const dg = group(d, 0.15, 1.12, 0.05);
+  const shell = cyl(dg, 0.38, 0.38, 1.05, m.glass, 0, 0, 0, 24); shell.rotation.z = Math.PI / 2;
+  const fill = cyl(dg, 0.3, 0.3, 0.9, glaze, 0, -0.04, 0, 20); fill.rotation.z = Math.PI / 2;
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2;
+    const rib = box(dg, 1.0, 0.07, 0.1, m.copper, 0, Math.cos(a) * 0.4, Math.sin(a) * 0.4); rib.rotation.x = -a;
+    const pad = box(dg, 0.85, 0.05, 0.22, m.yellow, 0, Math.cos(a) * 0.17, Math.sin(a) * 0.17); pad.rotation.x = -a + 0.5;
+  }
+  for (const sx of [-0.55, 0.55]) { const ring = add(d, new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 8, 28).rotateY(Math.PI / 2), m.steel), 0.15 + sx, 1.12, 0.05); void ring; }
+  cyl(d, 0.06, 0.06, 0.45, m.steel, 0.15, 0.82, 0.05, 8);                                  // Stütze unter der Trommel
+  // Düse mit tropfender Glasur über dem Ausgangsband
+  box(d, 0.2, 0.28, 0.2, m.steel, -0.5, 1.72, 0.05);
+  const drips: THREE.Mesh[] = [];
+  for (let k = 0; k < 3; k++) drips.push(sphere(d, 0.055, glaze, -0.5, 1.5, 0.05));
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16).rotateX(-Math.PI / 2), glaze); puddle.position.set(-0.5, 0.95, 0.05); d.add(puddle);
+  // Kolbenpumpe, die Glasur nachdrückt, und ein Schwungrad
+  const pump = group(d, 0.62, 0.9, -0.42);
+  cyl(pump, 0.1, 0.1, 0.5, m.steel, 0, 0.25, 0, 10);
+  const piston = cyl(pump, 0.05, 0.05, 0.5, m.gold, 0, 0.62, 0, 8);
+  box(pump, 0.3, 0.06, 0.3, m.dark, 0, 0.92, 0);
+  const wheel = gear(d, 0.3, m.gold, -0.62, 1.05, -0.5); wheel.rotation.y = Math.PI / 2;
   const lamp = lampAt(d, -0.75, 1.5, 0.75);
-  return finish(type, d, lamp, 1.3, (c) => {
+  return finish(type, d, lamp, 1.5, (c) => {
     const w = c.status === 'working';
-    dg.rotation.x += c.dt * (w ? 3 : 0);
-    drip.visible = w && Math.floor(c.t * 4) % 2 === 0;
-    drip.position.y = 1.4 - (c.t * 4 % 1) * 0.25;
+    dg.rotation.x += c.dt * (w ? 3.2 : 0.05);
+    wheel.rotation.x += c.dt * (w ? 5 : 0);
+    piston.position.y = 0.62 + (w ? Math.sin(c.t * 7) * 0.14 : 0);
+    drips.forEach((dr, k) => {
+      const ph = (c.t * 1.6 + k / 3) % 1;
+      dr.visible = w;
+      dr.position.y = 1.55 - ph * 0.6;
+      dr.scale.setScalar(0.6 + 0.7 * (1 - ph));
+    });
+    puddle.visible = w;
   });
 }
 
