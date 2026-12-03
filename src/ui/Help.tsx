@@ -27,9 +27,6 @@ const KEYS: [string, string][] = [
   ['Maus (Laufen)', 'Die Figur schaut und läuft zum Mauszeiger – W vor, S zurück, A/D seitwärts'],
   ['Tab', 'Bau-Menü öffnen/schließen (im Laufen-Modus am PC)'],
   ['F2', 'Fotomodus: alle Anzeigen ausblenden'],
-  ['F8', 'Kreativmodus (Code KREATIVMODUS): Greifarm + Band zur Base'],
-  ['F9', 'Kreativmodus: Mega-Fabrik rund um den Berg'],
-  ['F10', 'Kreativmodus: Bananen-Kraftwerk mit Reaktoren'],
   ['🤖 oben', 'Roboter-Zentrale: Helfer-Drohnen und Manager-Roboter'],
   ['H oder ?', 'Diese Hilfe'],
 ];

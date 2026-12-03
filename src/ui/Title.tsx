@@ -89,11 +89,10 @@ export function TitleScreen({ engine, onSettings, onHelp }: { engine: Engine; on
         <div className="title-buttons">
           <button className="btn big" autoFocus onClick={() => engine.startFromTitle()}>{hasSave ? 'Weiterspielen' : 'Spiel starten'}</button>
           {!opts && <button className="btn ghost" onClick={() => setOpts(true)}>Neues Spiel: Karte & Szenario</button>}
-          {opts && <><NewGameOptions engine={engine} /><div className="confirm"><button className="btn" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Start</button><button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativ</button><button className="btn ghost" onClick={() => setOpts(false)}>Abbrechen</button></div></>}
-          {!hasSave && <button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativmodus (Sofort-Bauten)</button>}
+          {opts && <><NewGameOptions engine={engine} /><div className="confirm"><button className="btn" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Start</button><button className="btn ghost" onClick={() => setOpts(false)}>Abbrechen</button></div></>}
           {hasSave && (!confirm
             ? <button className="btn ghost" onClick={() => setConfirm(true)}>Neues Spiel</button>
-            : <div className="confirm"><span>Den alten Spielstand löschen?</span><button className="btn danger" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Ja, normal</button><button className="btn ghost" onClick={() => { engine.newGame(true).then(() => { engine.skipTutorial(); engine.startFromTitle(); }); }}>Kreativmodus</button><button className="btn ghost" onClick={() => setConfirm(false)}>Nein</button></div>)}
+            : <div className="confirm"><span>Den alten Spielstand löschen?</span><button className="btn danger" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Ja, neues Spiel</button><button className="btn ghost" onClick={() => setConfirm(false)}>Nein</button></div>)}
           <button className="btn ghost" onClick={onSettings}>Einstellungen</button>
           <button className="btn ghost" onClick={onHelp}>Steuerung</button>
           {d && <button className="btn ghost" onClick={() => { engine.save().finally(() => d.quit()); }}>Beenden</button>}

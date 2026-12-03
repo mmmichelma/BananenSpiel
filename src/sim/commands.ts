@@ -19,20 +19,17 @@ export type Cmd =
   | { k: 'nodeCfg'; id: number; outMask?: number; prio?: boolean; mask?: number }
   | { k: 'paste'; bp: Blueprint; x: number; y: number }
   | { k: 'salvage' }
-  | { k: 'demo' }
   | { k: 'drone' }
   | { k: 'droneUp'; up: 'speed' | 'cap' }
   | { k: 'manager'; on?: boolean }
   | { k: 'research'; id: string }
-  | { k: 'mega' }
-  | { k: 'endgame' }
   | { k: 'undo' }
   | { k: 'take'; tile: number }
   | { k: 'peel'; strip: number }
   | { k: 'sellHand'; station: number; peeledOnly?: boolean }
   | { k: 'buyHand'; id: ManualUpgradeId }
   | { k: 'unlockIng'; stage: number }
-  | { k: 'creative' };
+  ;
 
 const int = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const ids = (v: unknown) => Array.isArray(v) && v.length <= 5000 && v.every((x) => int(x, 1, 1e9));
@@ -57,7 +54,7 @@ export function validCmd(c: unknown): c is Cmd {
         && bp.entries.every((e) => e && int(e.dx, 0, 500) && int(e.dy, 0, 500) && int(e.dir, 0, 3)
           && (e.belt ? int(e.tier ?? 0, 0, BELT_TIERS.length - 1) : typeof e.type === 'string' && !!BUILDINGS[e.type] && int(e.level ?? 1, 1, 10)));
     }
-    case 'creative': case 'salvage': case 'demo': case 'undo': case 'mega': case 'drone': case 'endgame': return true;
+    case 'salvage': case 'undo': case 'drone': return true;
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
     case 'research': return typeof o.id === 'string' && o.id.length < 20;
     case 'manager': return o.on === undefined || typeof o.on === 'boolean';
@@ -74,7 +71,7 @@ export function validCmd(c: unknown): c is Cmd {
 export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
   // Für die Rangliste mitzählen, wie viele Teile jemand gebaut hat
   const before = sim.stats.built;
-  const countsBelts = c.k === 'belts' || c.k === 'paste' || c.k === 'demo' || c.k === 'mega' || c.k === 'endgame';
+  const countsBelts = c.k === 'belts' || c.k === 'paste';
   const belts = countsBelts ? countBelts(sim) : 0;
   const firstId = sim.nextId;
   const ok = applyCmdInner(sim, pid, c);
@@ -90,10 +87,6 @@ export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
 function countBelts(sim: Sim) { let n = 0; for (const e of sim.ents.values()) if (e.kind === 'belt') n++; return n; }
 
 function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
-  // Abkürzungen (fertige Anlagen) machen den Spielstand zum Kreativ-Spielstand (keine Steam-Erfolge)
-  // Sofort-Bauten gibt es nur im Kreativmodus (Freischalten per Code)
-  if ((c.k === 'demo' || c.k === 'mega' || c.k === 'endgame') && !sim.stats.creative) return false;
-  if (c.k === 'creative') sim.stats.creative = true;
   switch (c.k) {
     case 'place': return !!sim.place(c.type, c.x, c.y, c.dir);
     case 'belts': return sim.placeBeltPath(c.cells.map(([x, y, dir]) => ({ x, y, dir })), c.tier) > 0;
@@ -106,20 +99,16 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'nodeCfg': return sim.configNode(c.id, c);
     case 'paste': return sim.paste(c.bp, c.x, c.y);
     case 'salvage': return sim.sellSalvage() > 0;
-    case 'demo': return !!sim.buildDemoLine();
     case 'drone': return sim.buyDrone();
     case 'droneUp': return sim.upgradeDrones(c.up);
     case 'research': return sim.buyResearch(c.id);
     case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);
-    case 'mega': return 'cost' in sim.buildMegaFactory();
-    case 'endgame': return 'cost' in sim.buildEndgame();
     case 'undo': return sim.undo(pid);
     case 'take': return sim.manualTake(c.tile, pid) > 0;
     case 'peel': return sim.manualPeel(c.strip, pid) > 0;
     case 'sellHand': return (c.peeledOnly ? sim.sellPeeledManual(pid, c.station) : sim.manualSellAll(pid, c.station)) > 0;
     case 'buyHand': return sim.buyManualUpgrade(c.id, pid);
     case 'unlockIng': return sim.unlockIng(c.stage);
-    case 'creative': return true;
   }
 }
 

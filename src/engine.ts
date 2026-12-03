@@ -934,10 +934,6 @@ export class Engine {
   }
 
   get creative() { return !!this.sim.stats.creative; }
-  private needCreative(): boolean {
-    if (!this.creative) { this.toast('Sofort-Bauten gibt es nur im Kreativmodus. Schalte ihn im Menü mit dem Code frei.', 'bad'); return false; }
-    return true;
-  }
 
   /** Franchise-Stufe: so oft hast du schon gewonnen */
   franchiseLevel() { return Math.min(FRANCHISE_MAX, Number(ls.get('bm-franchise') || 0) | 0); }
@@ -998,15 +994,14 @@ export class Engine {
     }
   }
 
-  async newGame(creative = false) {
+  async newGame() {
     if (this.mode === 'guest') { this.toast('Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     if (this.mode === 'offline') await deleteGame();
-    const sim = startSim(this.optMap, this.optScn, creative ? 0 : this.franchiseLevel());
+    const sim = startSim(this.optMap, this.optScn, this.franchiseLevel());
     this.scnSeen = 0;
-    sim.stats.creative = creative;
     this.replaceWorld(sim);
     await this.save();
-    this.toast(creative ? 'Kreativmodus: F8, F9 und F10 sind freigeschaltet.' : 'Neues Spiel: 1.000.000 Bananen warten auf dich!', 'good');
+    this.toast('Neues Spiel: 1.000.000 Bananen warten auf dich!', 'good');
   }
 
   // Ganze Fabrik austauschen (als Gastgeber: Gäste laden neu)
@@ -1294,27 +1289,6 @@ export class Engine {
     if (e) this.setTool({ kind: 'move', id: e.id, dir: e.dir });
   }
 
-  // Demo: schenkt genau das Geld für Greifarm + Förderband und baut die Linie zur Base
-  buildDemo() {
-    if (!this.needCreative()) return;
-    const before = new Set([...this.sim.ents.values()].filter((e) => e.kind === 'building' && e.type === 'grab1').map((e) => e.id));
-    this.run({ k: 'demo' });
-    const focus = () => {
-      const g = [...this.sim.ents.values()].find((e) => e.kind === 'building' && e.type === 'grab1' && !before.has(e.id));
-      if (!g) { this.toast('Kein freier Platz für die Demo-Linie gefunden.', 'bad'); return; }
-      const base = this.sim.buildingList().find((b) => b.type === 'base');
-      this.setView('build');
-      const c = this.r?.cam;
-      if (c) {
-        c.tx = base ? (g.x + base.x + 2) / 2 : g.x; c.tz = base ? (g.y + base.y + 1.5) / 2 : g.y;
-        c.dist = 24; c.pitch = 0.9;
-      }
-      this.toast('Demo gebaut: Greifarm greift Bananen, das Förderband bringt sie zur Base und verkauft sie!', 'good');
-    };
-    if (this.mode === 'offline') focus(); else setTimeout(focus, 600);
-  }
-
-  // Letzte eigene Bauaktion zurücknehmen (100 % Erstattung)
   undo() {
     if (!this.sim.canUndo(this.pid)) { this.toast('Nichts zum Rückgängigmachen.', 'bad'); return; }
     this.run({ k: 'undo' });
@@ -1322,7 +1296,7 @@ export class Engine {
     this.toast('Rückgängig gemacht – Geld erstattet.', 'good');
   }
 
-  // Codes (Kreativmodus, Easter Eggs) – nur in der eigenen Fabrik
+  // Codes (Easter Eggs) – nur in der eigenen Fabrik
   showHelp = false;
   enterCode(raw: string): { ok: boolean; text: string } {
     const code = raw.trim().toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/\s+/g, ' ');
@@ -1330,45 +1304,9 @@ export class Engine {
     const egg = this.easter(code);
     if (egg) { this.toast(egg, 'good'); return { ok: true, text: egg }; }
     if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
-    if (code === 'KREATIVMODUS' || code === 'CREATIVE') {
-      if (this.creative) return { ok: true, text: 'Kreativmodus ist schon aktiv (F8, F9, F10).' };
-      this.run({ k: 'creative' });
-      sfx.fanfare();
-      const text = 'Kreativmodus freigeschaltet: F8, F9 und F10 bauen jetzt sofort – ohne Steam-Erfolge für diesen Spielstand.';
-      this.toast(text, 'good');
-      return { ok: true, text };
-    }
     return { ok: false, text: 'Unbekannter Code.' };
   }
 
-  // Mega-Fabrik: Ring um den Berg + zwei komplette Produktionsketten (Geld wird geschenkt)
-  buildMega() {
-    if (!this.needCreative()) return;
-    // vorher prüfen (auf einer Kopie), damit wir einen verständlichen Grund anzeigen können
-    const test = Sim.deserialize(this.sim.serialize());
-    const r = test.buildMegaFactory();
-    if ('error' in r) { this.toast(r.error, 'bad'); sfx.error(); return; }
-    this.run({ k: 'mega' });
-    sfx.fanfare();
-    this.setView('build');
-    const c = this.r?.cam;
-    if (c) { c.tx = PILE_CX; c.tz = PILE_CY + 16; c.dist = 140; c.pitch = 0.95; c.yaw = 0; }
-    this.toast(`Mega-Fabrik gebaut (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Mega-Sammler, Hyper-Ring und zwei Ketten bis zum Premium-Produkt.`, 'good');
-  }
-
-  // Endausbau: das Bananen-Kraftwerk (Reaktoren, Schaufelradbagger, Raumhäfen)
-  buildEndgame() {
-    if (!this.needCreative()) return;
-    const test = Sim.deserialize(this.sim.serialize());
-    const r = test.buildEndgame();
-    if ('error' in r) { this.toast(r.error, 'bad'); sfx.error(); return; }
-    this.run({ k: 'endgame' });
-    sfx.fanfare();
-    this.setView('build');
-    const c = this.r?.cam;
-    if (c) { c.tx = PILE_CX; c.tz = PILE_CY + 14; c.dist = 140; c.pitch = 0.62; c.yaw = 0; }
-    this.toast(`Das Bananen-Kraftwerk steht (Wert ${formatMoney(r.cost)} – geschenkt)! 8 Schaufelradbagger, 2 Fusionsreaktoren, 2 Raumhäfen.`, 'good');
-  }
 
   sellSalvage() {
     this.run({ k: 'salvage' });
@@ -1822,9 +1760,6 @@ export class Engine {
       else this.konami = k === Engine.KONAMI[0] ? 1 : 0;
     }
     if (k === 'f2') { e.preventDefault(); if (down && !e.repeat) this.togglePhoto(); return; }
-    if (k === 'f8') { e.preventDefault(); if (down && !e.repeat) this.buildDemo(); return; }
-    if (k === 'f9') { e.preventDefault(); if (down && !e.repeat) this.buildMega(); return; }
-    if (k === 'f10') { e.preventDefault(); if (down && !e.repeat) this.buildEndgame(); return; }
     if (this.view === 'walk' && k === 'e') {
       if (down && !e.repeat) {
         if (this.stationNear && this.myManual().slots.length) this.manualSellAll();
