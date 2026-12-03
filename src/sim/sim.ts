@@ -9,7 +9,7 @@ import {
   TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
-  isIngredient,
+  isIngredient, SIM_HZ, TRUCK_EVERY,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
   HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
@@ -75,6 +75,8 @@ export interface Building {
   target: number;    // Sammler: aktuelles Feld (für die Animation)
   lastWork: number;
   air?: AirState;    // Flughafen: Flugzeug-Zustand
+  pend: number;      // Verkaufsstand: Erlös, der auf den LKW wartet
+  truckT: number;    // Verkaufsstand: Sekunden bis zur nächsten Abholung
 }
 
 // Flughafen: 0 = Beladen am Terminal · 1 = Start · 2 = unterwegs · 3 = Landeanflug
@@ -93,7 +95,7 @@ export function newManual(): Manual {
 const EMPTY_MANUAL: Manual = Object.freeze(newManual()) as Manual;
 
 export interface SimEvent {
-  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp' | 'flight' | 'fusionOut';
+  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp' | 'flight' | 'fusionOut' | 'truck';
   n?: number;
   bonus?: number;
   tile?: number;
@@ -689,6 +691,21 @@ export class Sim {
   powerSurplus = 0; // kW Überschuss (auch nachts, für die Anzeige)
   batteryCap = 0;   // kWh Fassungsvermögen aller Akkus
   batteryFlow = 0;  // kW: + lädt, − entlädt
+  private tickTrucks() {
+    const dt = 1 / SIM_HZ;
+    for (const b of this.buildings) {
+      if (b.pend <= 0 || BUILDINGS[b.type].category !== 'sell') continue;
+      b.truckT -= dt;
+      if (b.truckT <= 0) {
+        this.money += b.pend;
+        if (this.money > this.stats.maxMoney) this.stats.maxMoney = this.money;
+        this.events.push({ t: 'truck', id: b.id, value: b.pend });
+        b.pend = 0;
+        b.truckT = TRUCK_EVERY[b.type] ?? 25;
+      }
+    }
+  }
+
   private tickPowerSale() {
     this.powerIncome = 0;
     this.powerSurplus = 0;
@@ -762,12 +779,12 @@ export class Sim {
   }
 
   // ================================================================ Verkauf
-  private registerSale(value: number) {
+  private registerSale(value: number, stand?: Building) {
     const mk = this.research.market | 0;
     if (mk) value *= researchMult(RESEARCH[2], mk);
     if (this.stats.franchise) value *= 1 + FRANCHISE_BONUS * this.stats.franchise;
     if (this.fusionOn) value *= 1 + FUSION.valueBonus;
-    this.money += value;
+    if (stand) stand.pend += value; else this.money += value;
     this.stats.revenue += value;
     this.stats.sold++;
     this.stats.soldValue += value;
@@ -776,13 +793,25 @@ export class Sim {
     if (this.money > this.stats.maxMoney) this.stats.maxMoney = this.money;
   }
 
-  private sellFactoryItem(it: Item) {
+  private standCache: Record<string, number> | null = null;
+  // Sättigung: viele Stände derselben Sorte teilen sich den Markt; Raumhafen zahlt Aufpreis
+  standMult(type: string): number {
+    if (!this.standCache) {
+      const c: Record<string, number> = {};
+      for (const b of this.buildings) if (BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed && b.enabled) c[b.type] = (c[b.type] || 0) + 1;
+      this.standCache = c;
+    }
+    const n = this.standCache[type] || 1;
+    return Math.max(0.4, 1 - 0.1 * (n - 1)) * (type === 'port' ? 1.5 : 1);
+  }
+
+  private sellFactoryItem(it: Item, stand?: Building) {
     this.inFactory--;
     this.stats.factorySold++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
     if (it.s < SIDE_STAGE && it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
     if (it.s >= PROD_BASE && it.s > (this.stats.bestProd ?? 0)) this.stats.bestProd = it.s;
-    this.registerSale(stageValue(it) * FACTORY_SALE * (this.marketOn ? marketMult(this.tick) : 1)); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
+    this.registerSale(stageValue(it) * FACTORY_SALE * (this.marketOn ? marketMult(this.tick) : 1) * (stand ? this.standMult(stand.type) : 1), stand); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
   }
 
   // Bergungskiste (Bananen aus abgerissenen Gebäuden) verkaufen
@@ -855,11 +884,12 @@ export class Sim {
 
   private newBuilding(type: string, x: number, y: number, dir: number, level: number, invested: number): Building {
     const [w, h] = rotatedSize(BUILDINGS[type], dir);
+    this.standCache = null;
     return {
       kind: 'building', id: this.nextId++, type, x, y, dir, w, h, level, invested, enabled: true,
       inBuf: [], outBuf: [], progress: 0, status: 'idle', busy: 0, processed: 0, filter: 2, rr: 0, rr2: 0, outMask: 7, prio: false,
       lanes: NODE_TYPES.has(type) ? [[], [], [], [], [], [], [], []] : [], link: 0,
-      transit: [], bucket: 0, radTiles: null, radIdx: 0, target: -1, lastWork: -10,
+      transit: [], pend: 0, truckT: 0, bucket: 0, radTiles: null, radIdx: 0, target: -1, lastWork: -10,
       ...(type === 'depot' ? { filter: 1 << ING_BASE } : {}),
       ...(type === 'airport' ? { air: { phase: 0, t: 0, wait: 0, n: 0, value: 0, bonus: 0, types: 0 } } : {}),
     };
@@ -973,6 +1003,8 @@ export class Sim {
     if (!e) return false;
     if (e.kind === 'building' && BUILDINGS[e.type].fixed) return false; // die Base bleibt
     for (const it of this.collectItems(e)) this.toSalvage(it);
+    if (e.kind === 'building' && e.pend) { this.money += e.pend; e.pend = 0; }
+    this.standCache = null;
     this.occupy(e, false);
     this.ents.delete(id);
     this.money += e.invested;
@@ -1068,7 +1100,7 @@ export class Sim {
 
   toggle(id: number) {
     const e = this.ents.get(id);
-    if (e && e.kind === 'building') { e.enabled = !e.enabled; this.structVersion++; }
+    if (e && e.kind === 'building') { e.enabled = !e.enabled; this.structVersion++; this.standCache = null; }
   }
 
   setFilter(id: number, stage: number) {
@@ -1354,7 +1386,7 @@ export class Sim {
         if (isIngredient(it.s) || STAGES[it.s].fuel) return false; // Zutaten und Reaktor-Brennstoff werden nicht verkauft
         if (b.bucket < 1 || !b.enabled) return false;
         b.bucket -= 1;
-        this.sellFactoryItem(it);
+        this.sellFactoryItem(it, b.type === 'base' ? undefined : b);
         b.processed++;
         b.lastWork = this.stats.time;
         this.events.push({ t: 'sell', id: b.id, value: stageValue(it) });
@@ -1454,6 +1486,7 @@ export class Sim {
     for (const belt of this.beltOrder) this.moveBelt(belt);
     for (const b of this.buildings) this.tickBuilding(b);
     this.tickPowerSale();
+    this.tickTrucks();
     this.tickManual();
     this.tickDrones();
     this.tickManager();
@@ -2031,6 +2064,7 @@ export class Sim {
         inBuf: enc(e.inBuf), outBuf: enc(e.outBuf), pr: e.progress, f: e.filter, rr: e.rr, bu: e.bucket, n: e.processed,
         fm: 1, rr2: e.rr2, om: e.outMask, pi: e.prio ? 1 : 0, ln: e.lanes.length ? e.lanes.map(enc) : undefined,
         tr: e.transit.flatMap((t) => [t.it.s, t.it.q, t.t]),
+        pe: e.pend || undefined, tt: e.truckT || undefined,
         air: e.air ? [e.air.phase, e.air.t, e.air.wait, e.air.n, e.air.value, e.air.bonus, e.air.types] : undefined,
       });
     }
@@ -2115,6 +2149,8 @@ export class Sim {
         if (NODE_TYPES.has(b.type) && !s.ln && b.outBuf.length) { sim.salvage.push(...b.outBuf); b.outBuf = []; }
         if (s.air && b.air) b.air = { phase: s.air[0] | 0, t: +s.air[1] || 0, wait: +s.air[2] || 0, n: s.air[3] | 0, value: +s.air[4] || 0, bonus: +s.air[5] || 0, types: s.air[6] | 0 };
         b.bucket = s.bu;
+        b.pend = s.pe || 0;
+        b.truckT = s.tt || 0;
         b.processed = s.n || 0;
         for (let k = 0; k < s.tr.length; k += 3) b.transit.push({ it: { s: s.tr[k], q: s.tr[k + 1], p: 0, dp: 0 }, t: s.tr[k + 2] });
         if (d.pv !== 2 && (b.type === 'reactor' || b.type === 'port')) { later.push(b); continue; }
@@ -2173,7 +2209,7 @@ export function pileHeight(count: number): number {
 export type SavedEnt =
   | { k: 'belt'; id: number; x: number; y: number; dir: number; tier: number; inv: number; items: number[] }
   | {
-    k: 'b'; air?: number[]; id: number; type: string; x: number; y: number; dir: number; level: number; inv: number; en: boolean;
+    k: 'b'; pe?: number; tt?: number; air?: number[]; id: number; type: string; x: number; y: number; dir: number; level: number; inv: number; en: boolean;
     inBuf: number[]; outBuf: number[]; pr: number; f: number; rr: number; bu: number; n: number; tr: number[];
     fm?: number; rr2?: number; om?: number; pi?: number; ln?: number[][];
   };

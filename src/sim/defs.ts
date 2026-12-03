@@ -367,3 +367,6 @@ export const GOALS: GoalDef[] = [
   { name: 'Luftfracht', desc: 'Schicke einen Frachtflug vom Flughafen los.', metric: 'flights', target: 1, reward: 150000 },
   { name: 'Fusion!', desc: 'Zünde den Fusionsreaktor mit einem Fusions-Bananen-Kern.', metric: 'fuel', target: 1, reward: 2000000 },
 ];
+
+// LKW-Abholung: Sekunden zwischen zwei Abholungen pro Verkaufsstand-Typ
+export const TRUCK_EVERY: Record<string, number> = { sell1: 30, sell2: 24, sell3: 18, sell4: 12, port: 8 };

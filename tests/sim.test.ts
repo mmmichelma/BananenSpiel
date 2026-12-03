@@ -153,7 +153,7 @@ describe('Fabrik', () => {
     run(sim, 40);
     expect(sim.stats.factorySold).toBeGreaterThan(15);
     expect(sim.stats.autoProcessedSold).toBe(sim.stats.factorySold); // alles geschält
-    expect(sim.money - m0).toBeCloseTo(sim.stats.factorySold * 3 * FACTORY_SALE, 5);
+    expect(sim.money - m0 + pending(sim)).toBeCloseTo(sim.stats.factorySold * 3 * FACTORY_SALE, 5);
     expect(sim.pileRemaining).toBe(TOTAL - sim.stats.grabbed);
   });
 
@@ -219,7 +219,7 @@ describe('Fabrik', () => {
     run(sim, 30);
     expect(sim.stats.factorySold).toBeGreaterThan(5);
     // Jede Banane: 3 $ × 1,3
-    expect(sim.money - m0).toBeCloseTo(sim.stats.factorySold * 3 * 1.3 * FACTORY_SALE, 4);
+    expect(sim.money - m0 + pending(sim)).toBeCloseTo(sim.stats.factorySold * 3 * 1.3 * FACTORY_SALE, 4);
   });
 
   it('Abriss erstattet 100 % und verliert keine Bananen', () => {
@@ -622,3 +622,5 @@ describe('Franchise und Markt-Ereignisse', () => {
   });
 });
 
+
+function pending(sim: Sim) { let v = 0; for (const b of sim.buildingList()) v += b.pend || 0; return v; }

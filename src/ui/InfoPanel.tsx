@@ -1,5 +1,5 @@
 import type { Engine } from '../engine';
-import { BUILDINGS, BELT_TIERS, STAGES, MAX_LEVEL, machineSpeed, qualityMult, collectorRadius, bufferCap, beltThroughput, LOGISTIC_CAP, NODE_TYPES , powerDemand } from '../sim/defs';
+import { BUILDINGS, BELT_TIERS, STAGES, MAX_LEVEL, machineSpeed, qualityMult, collectorRadius, bufferCap, beltThroughput, LOGISTIC_CAP, NODE_TYPES , powerDemand, TRUCK_EVERY } from '../sim/defs';
 import type { Item, Building } from '../sim/sim';
 import { formatMoney, fmtInt, fmtNum, fmtPct } from './format';
 import { IconUp, IconRotate, IconMove, IconPower, IconTrash, IconCopy, IconClose } from './Icons';
@@ -97,7 +97,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
         {(cat === 'collector' || cat === 'machine') && <><dt>Strombedarf</dt><dd>{fmtNum(powerDemand(def, b.level), 0)} kW{sim.power.factor < 1 ? ` · Versorgung ${fmtPct(sim.power.factor, 0)}` : ''}</dd></>}
         {!!def.kw && <><dt>Stromerzeugung</dt><dd>+{def.kw} kW{def.id.startsWith('solar') ? ' (nur tagsüber)' : ''}</dd></>}
         {!!def.store && <><dt>Speicher</dt><dd>{fmtNum(sim.stats.battery ?? 0, 1)} / {fmtInt(sim.batteryCap)} kWh (alle Akkus zusammen)</dd></>}
-        {cat === 'sell' && <><dt>Kapazität</dt><dd>{def.rate} Bananen/s</dd><dt>Verkauft</dt><dd>{fmtInt(b.processed)}</dd></>}
+        {cat === 'sell' && <><dt>Kapazität</dt><dd>{def.rate} Bananen/s</dd><dt>Verkauft</dt><dd>{fmtInt(b.processed)}</dd>{b.type !== 'base' && <><dt>🚚 LKW holt ab</dt><dd>{formatMoney(b.pend)} wartend · alle {TRUCK_EVERY[b.type] ?? 25} s</dd><dt>Markt</dt><dd>×{fmtNum(sim.standMult(b.type), 2)}{sim.standMult(b.type) < (b.type === 'port' ? 1.5 : 1) ? ' (viele gleiche Stände drücken den Preis)' : ''}</dd></>}</>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Auslastung</dt><dd>{fmtPct(Math.min(1, b.busy), 0)}</dd></>}
         {cat === 'machine' && def.recipes && <>
           <dt>Port A (grün)</dt><dd>Banane / Produkt über das Hauptband</dd>
