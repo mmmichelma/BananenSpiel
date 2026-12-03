@@ -229,7 +229,7 @@ export const DRONE_MAX = 20;
 export const droneCost = (n: number) => Math.round(800 * ipow(1.7, n));          // Preis der (n+1)-ten Drohne
 export const DRONE_SPEED = [8, 12, 18, 27, 40];                                       // Felder pro Sekunde
 export const DRONE_CAP = [6, 12, 22, 36, 60];                                        // Bananen pro Flug
-export const DRONE_VALUE = 5;                                                         // $ pro Banane, die eine Drohne bringt (schon geschält)
+export const DRONE_VALUE = 12;                                                         // $ pro Banane, die eine Drohne bringt (schon geschält)
 export const DRONE_GRAB = 0.25;                                                       // Sekunden pro Banane am Berg
 export const DRONE_UP_COST = { speed: [300, 1800, 10000, 60000], cap: [450, 3000, 18000, 100000] };
 // Forschung: dauerhafte Verbesserungen für die ganze Fabrik (8 Stufen je Technik)

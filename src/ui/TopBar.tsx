@@ -34,7 +34,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         <div className="chip money" title="Kontostand"><IconCoin /><span>{formatMoney(sim.money)}</span></div>
         <div className="chip" title="Verbleibende Bananen im Haufen"><IconBanana /><span>{fmtInt(sim.pileRemaining)}</span></div>
         <div className="chip" title="Einnahmen pro Sekunde"><IconChart /><span>{formatMoney(r.income)}/s</span></div>
-        {(sim.power.demand > 0 || sim.power.supply > (sim.stats.reqPower ? 0 : 30)) && (
+        {(
           <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title={`Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer. Überschuss wird tagsüber verkauft${sim.powerIncome > 0 ? ` (jetzt +${formatMoney(sim.powerIncome)}/s)` : ''}.`}>
             <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : sim.powerSurplus > 0 ? ' · 🌙 Verkauf nur tagsüber' : ''}</span>
           </div>
