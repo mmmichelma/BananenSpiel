@@ -15,6 +15,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'storage', name: 'Lager' },
   { id: 'sell', name: 'Verkauf' },
   { id: 'power', name: 'Strom' },
+  { id: 'accu', name: 'Akku' },
   { id: 'supply', name: 'Zutaten' },
   { id: 'export', name: 'Export' },
 ];
@@ -37,7 +38,8 @@ export function BuildBar({ engine }: { engine: Engine }) {
         sub: d.category === 'collector' && engine.sim.handLocked ? `🔒 Erst ${HAND_GATE} Hand-Upgrades (${engine.sim.handUpgrades()}/${HAND_GATE})`
           : d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
           : d.category === 'machine' ? `${d.speed}/s · ${d.desc}`
-          : d.category === 'power' ? (d.store ? `speichert ${fmtNum(d.store, 0)} kJ` : d.kw ? `+${d.kw} kW${d.id.startsWith('solar') ? ' (nur tagsüber)' : ''}` : `+${FUSION.kw} kW · Kern-Brennstoff`)
+          : d.category === 'accu' ? `speichert ${fmtNum(d.store ?? 0, 0)} kJ`
+          : d.category === 'power' ? (d.kw ? `+${d.kw} kW${d.id.startsWith('solar') ? ' (nur tagsüber)' : ''}` : `+${FUSION.kw} kW · Kern-Brennstoff`)
           : d.category === 'supply' ? `${d.rate}/s · wählt eine Zutat`
           : d.category === 'export' ? `${AIRPORT.capacity} pro Flug`
             : d.category === 'sell' ? `${d.rate}/s` : d.capacity ? `${fmtNum(d.capacity, 0)} Plätze` : '',

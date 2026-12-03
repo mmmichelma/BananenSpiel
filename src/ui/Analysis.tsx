@@ -8,7 +8,7 @@ import { fmtInt, formatMoney } from './format';
 
 const CATS: { id: string; name: string }[] = [
   { id: 'collector', name: 'Sammler' }, { id: 'machine', name: 'Maschinen' }, { id: 'sell', name: 'Verkauf' }, { id: 'storage', name: 'Lager' }, { id: 'logistic', name: 'Logistik' },
-  { id: 'supply', name: 'Zutaten' }, { id: 'export', name: 'Flughafen' }, { id: 'power', name: 'Strom' },
+  { id: 'supply', name: 'Zutaten' }, { id: 'export', name: 'Flughafen' }, { id: 'power', name: 'Strom' }, { id: 'accu', name: 'Akku' },
 ];
 
 export function AnalysisModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {

@@ -450,7 +450,7 @@ export class GameRenderer {
     for (const e of this.sim.ents.values()) {
       if (e.kind !== 'building') continue;
       const def = BUILDINGS[e.type];
-      if (def.category !== 'power' && pn < 800) {
+      if (def.category !== 'power' && def.category !== 'accu' && pn < 800) {
         const r = Math.max(def.w, def.h) * 0.75 + 0.9;
         m4.compose(v.set(e.x + e.w / 2, 0.035, e.y + e.h / 2), q.identity(), s.set(r, 1, r)); this.poolMesh.setMatrixAt(pn++, m4);
       }

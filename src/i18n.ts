@@ -157,6 +157,7 @@ const PAIRS: [string, string][] = [
   ['Fabrik-Analyse', 'Factory analysis'], ['Fabrik-Analyse: wo stockt es?', 'Factory analysis: where does it jam?'], ['Auf einen Blick', 'At a glance'], ['Sammler', 'Collectors'], ['Hier stockt es', 'Where it jams'], ['Ein Klick springt zum Gebäude.', 'Click to jump to the building.'], ['Nichts blockiert – alles läuft rund.', 'Nothing blocked – everything runs smoothly.'], ['Der Strom reicht.', 'Power is sufficient.'], ['Keine Bananen mehr in Reichweite', 'No bananas left in range'],
   ['Strommangel! Alle Maschinen laufen nur mit', 'Power shortage! All machines only run at'],
   // Strom & Markt
+  ['Akku', 'Battery'],
   ['Strom', 'Power'], ['Solarfeld', 'Solar field'], ['Liefert 12 kW Strom, ganz ohne Brennstoff.', 'Supplies 12 kW of power, no fuel needed.'], ['Schalen-Kraftwerk', 'Peel power plant'], ['Verbrennt Bananenschalen: 150 kW Strom.', 'Burns banana peels: 150 kW of power.'],
   ['Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.', 'The banana power plant: turns every banana straight into a premium product and supplies 300 kW of power.'],
   ['Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer', 'Power: use / supply – when short, all machines slow down'], ['Marktpreis: schwankt, alle Verkäufe zählen mit diesem Faktor', 'Market price: fluctuates, every sale is multiplied by it'], ['Strombedarf', 'Power use'], ['Stromerzeugung', 'Power generation'],

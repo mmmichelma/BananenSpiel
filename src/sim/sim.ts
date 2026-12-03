@@ -191,8 +191,8 @@ export function inputCells(b: { x: number; y: number; dir: number; type: string 
   for (let ly = 0; ly < def.h; ly++) out.push(localToWorld(b.x, b.y, b.dir, def.w, def.h, -1, ly));
   return out;
 }
-export const hasInput = (type: string) => !['collector', 'sell', 'power', 'supply', 'export'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
-export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && BUILDINGS[type].category !== 'power' && BUILDINGS[type].category !== 'export' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
+export const hasInput = (type: string) => !['collector', 'sell', 'power', 'accu', 'supply', 'export'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
+export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && BUILDINGS[type].category !== 'power' && BUILDINGS[type].category !== 'accu' && BUILDINGS[type].category !== 'export' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
 
 function makeItem(s: number, q: number): Item { return { s, q, p: 0, dp: 0 }; }
 

@@ -56,7 +56,7 @@ export const STAGES: StageDef[] = [
 export const isIngredient = (s: number) => s >= ING_BASE && s < ING_BASE + INGREDIENTS.length;
 export const SIDE_STAGE = 10; // ab hier Nebenprodukte
 
-export type Category = 'collector' | 'machine' | 'sell' | 'storage' | 'logistic' | 'power' | 'supply' | 'export';
+export type Category = 'collector' | 'machine' | 'sell' | 'storage' | 'logistic' | 'power' | 'accu' | 'supply' | 'export';
 
 export interface BuildingDef {
   id: string;
@@ -123,8 +123,8 @@ const B: BuildingDef[] = [
   { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 40, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
   { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
   { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 6000, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
-  { id: 'battery', name: 'Akku-Speicher', category: 'power', price: 4000, w: 3, h: 3, store: 40000, desc: 'Speichert Überschuss-Strom für die Nacht: 40.000 kJ.' },
-  { id: 'bigbattery', name: 'Großspeicher', category: 'power', price: 30000, w: 5, h: 5, store: 360000, desc: 'Große Batteriehalle: speichert 360.000 kJ für die Nacht.' },
+  { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 4000, w: 3, h: 3, store: 40000, desc: 'Speichert Überschuss-Strom für die Nacht: 40.000 kJ.' },
+  { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 30000, w: 5, h: 5, store: 360000, desc: 'Große Batteriehalle: speichert 360.000 kJ für die Nacht.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 3000000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
@@ -152,7 +152,7 @@ export const SUPPORT_PRICE = 2.5; // Strom und Lager
 for (const b of B) {
   if (b.hidden) continue;
   if (b.category === 'collector' || b.category === 'machine' || b.category === 'sell') b.price *= AUTOMATION_PRICE;
-  else if ((b.category === 'power' && b.id !== 'solarmini') || b.category === 'storage' || b.category === 'export') b.price *= SUPPORT_PRICE;
+  else if ((b.category === 'power' && b.id !== 'solarmini') || b.category === 'accu' || b.category === 'storage' || b.category === 'export') b.price *= SUPPORT_PRICE;
 }
 export const BUILDING_LIST = B;
 
