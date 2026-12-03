@@ -263,7 +263,7 @@ describe('Alle Förderbänder auf einmal verbessern', () => {
 });
 
 describe('Strom-Verkauf', () => {
-  it('Überschuss bringt tagsüber Geld, nachts nichts, Mangel nichts', async () => {
+  it('Überschuss bringt tagsüber Geld, nachts weniger, Mangel nichts', async () => {
     const { dayPhaseAt, daylightAt, POWER_SELL, DT } = await import('../src/sim/defs');
     const sim = Sim.newGame();
     sim.stats.reqPower = true;
@@ -284,6 +284,7 @@ describe('Strom-Verkauf', () => {
     expect(daylightAt(dayPhaseAt(sim.tick))).toBe(0);
     const m1 = sim.money;
     for (let i = 0; i < 20 * 5; i++) { sim.step(); sim.tick = Math.round(((1 - 0.34) * 600) / DT); }
-    expect(sim.money - m1).toBeLessThan(1);
+    expect(sim.money - m1).toBeGreaterThan(100 * POWER_SELL * 5 * 0.3);
+    expect(sim.money - m1).toBeLessThan(100 * POWER_SELL * 5 * 0.5);
   });
 });

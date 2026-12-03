@@ -680,7 +680,7 @@ export class Sim {
     const surplus = this.power.supply - this.power.demand - free - (this.stats.freeKw ?? 0);
     this.powerSurplus = Math.max(0, surplus);
     if (surplus <= 0) return;
-    const rate = surplus * POWER_SELL * daylightAt(dayPhaseAt(this.tick));
+    const rate = surplus * POWER_SELL * (0.4 + 0.6 * daylightAt(dayPhaseAt(this.tick))); // nachts 40 %, mittags 100 %
     this.powerIncome = rate;
     const v = rate * DT;
     this.money += v;

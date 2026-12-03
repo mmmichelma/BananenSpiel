@@ -35,8 +35,8 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         <div className="chip" title="Verbleibende Bananen im Haufen"><IconBanana /><span>{fmtInt(sim.pileRemaining)}</span></div>
         <div className="chip" title="Einnahmen pro Sekunde"><IconChart /><span>{formatMoney(r.income)}/s</span></div>
         {(
-          <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title={`Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer. Überschuss wird tagsüber verkauft${sim.powerIncome > 0 ? ` (jetzt +${formatMoney(sim.powerIncome)}/s)` : ''}.`}>
-            <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : sim.powerSurplus > 0 ? ' · 🌙 Verkauf nur tagsüber' : ''}</span>
+          <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title={`Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer. Überschuss wird verkauft (nachts weniger)${sim.powerIncome > 0 ? ` (jetzt +${formatMoney(sim.powerIncome)}/s)` : ''}.`}>
+            <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : ''}</span>
           </div>
         )}
         {!!sim.stats.franchise && <div className="chip" title="Franchise: dauerhafter Bonus aus gewonnenen Partien"><span className="emoji-ico">🏪</span><span>{`Franchise ${sim.stats.franchise} (+${Math.round(sim.stats.franchise * FRANCHISE_BONUS * 100)} %)`}</span></div>}
