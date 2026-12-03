@@ -617,3 +617,14 @@ html.compact .minimap { bottom: 64px; }
 .plan-stage li .goal-bar { grid-column: 1 / -1; }
 
 .build-item .price .short { font-style: normal; font-weight: 600; opacity: .75; font-size: .85em; }
+
+/* Abspann */
+.modal-bg.end { overflow: hidden; }
+.rain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.rain span { position: absolute; top: -10%; font-size: 28px; animation: rainfall linear infinite; opacity: .9; }
+@keyframes rainfall { from { transform: translateY(-10vh) rotate(0); } to { transform: translateY(115vh) rotate(360deg); } }
+.credits { height: 54px; overflow: hidden; margin-bottom: 8px; text-align: center; color: var(--yellow); border-bottom: 1px solid #ffffff22; }
+.credits > div { display: flex; flex-direction: column; animation: creditroll 14s linear infinite; }
+.credits b { font-size: 20px; letter-spacing: 3px; }
+.credits span { opacity: .85; font-size: 14px; }
+@keyframes creditroll { from { transform: translateY(60px); } to { transform: translateY(-170px); } }

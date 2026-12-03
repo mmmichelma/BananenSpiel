@@ -110,7 +110,12 @@ export function EndScreen({ engine, onClose }: { engine: Engine; onClose: () => 
   for (const e of sim.ents.values()) { if (e.kind === 'belt') belts++; else if (BUILDINGS[e.type]) machines++; }
   return (
     <div className="modal-bg end">
+      <div className="rain" aria-hidden>{Array.from({ length: 28 }, (_, i) => <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.7}s`, animationDuration: `${5 + (i % 5)}s` }}>{i % 4 === 0 ? '🚀' : i % 7 === 0 ? '⭐' : '🍌'}</span>)}</div>
       <div className="modal wide">
+        <div className="credits" aria-hidden><div>
+          <b>BANANA MOUNTAIN</b><span>Du hast den Berg abgetragen</span><span>Fabrik · Strom · Veredelung · Weltraum</span>
+          <span>Bauplan &amp; Spielidee: du</span><span>Mit Freunden gebaut, mit Bananen bezahlt</span><span>Danke fürs Spielen! 🍌</span>
+        </div></div>
         <div className="end-title">
           <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
           {st.finale ? <div><h2>Finale: Die Welt gehört den Bananen! 🚀</h2><p>Du hast alle acht Stufen geschafft – vom ersten Schälen bis zur Rakete vom Bananen-Raumhafen.</p></div> : <div><h2>Der Bananenberg ist verschwunden!</h2><p>Alle 3.000.000 Bananen wurden verkauft.</p></div>}

@@ -75,6 +75,8 @@ export interface Building {
   target: number;    // Sammler: aktuelles Feld (für die Animation)
   lastWork: number;
   air?: AirState;    // Flughafen: Flugzeug-Zustand
+  rate: number;      // gemessener Durchsatz (Stück/s, geglättet, nicht gespeichert)
+  lastProc: number;
   pend: number;      // Verkaufsstand: Erlös, der auf den LKW wartet
   truckT: number;    // Verkaufsstand: Sekunden bis zur nächsten Abholung
 }
@@ -696,7 +698,9 @@ export class Sim {
   batteryFlow = 0;  // kW: + lädt, − entlädt
   private tickTrucks() {
     const dt = 1 / SIM_HZ;
+    const sample = this.tick % SIM_HZ === 0;
     for (const b of this.buildings) {
+      if (sample) { b.rate = b.rate * 0.6 + (b.processed - b.lastProc) * 0.4; b.lastProc = b.processed; }
       if (b.pend <= 0 || BUILDINGS[b.type].category !== 'sell') continue;
       b.truckT -= dt;
       if (b.truckT <= 0) {
@@ -892,7 +896,7 @@ export class Sim {
       kind: 'building', id: this.nextId++, type, x, y, dir, w, h, level, invested, enabled: true,
       inBuf: [], outBuf: [], progress: 0, status: 'idle', busy: 0, processed: 0, filter: 2, rr: 0, rr2: 0, outMask: 7, prio: false,
       lanes: NODE_TYPES.has(type) ? [[], [], [], [], [], [], [], []] : [], link: 0,
-      transit: [], pend: 0, truckT: 0, bucket: 0, radTiles: null, radIdx: 0, target: -1, lastWork: -10,
+      transit: [], rate: 0, lastProc: 0, pend: 0, truckT: 0, bucket: 0, radTiles: null, radIdx: 0, target: -1, lastWork: -10,
       ...(type === 'depot' ? { filter: 1 << ING_BASE } : {}),
       ...(type === 'airport' ? { air: { phase: 0, t: 0, wait: 0, n: 0, value: 0, bonus: 0, types: 0 } } : {}),
     };
