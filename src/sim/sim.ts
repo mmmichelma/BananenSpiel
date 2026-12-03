@@ -266,7 +266,10 @@ export class Sim {
   };
   tick = 0;
   finished = false;
-  structVersion = 1;   // ändert sich bei jedem Umbau (für die Grafik)
+  // ändert sich bei jedem Umbau (für die Grafik). Jede Simulation startet bei einem eigenen Wert, damit die Grafik
+  // nach dem Laden eines Spielstands nie denkt, es sei „alles unverändert“ (dann fehlten die Förderbänder)
+  private static seq = 0;
+  structVersion = 1 + (Sim.seq++) * 1_000_000;
   pileVersion = 1;
   dirtyPile = new Set<number>();
   events: SimEvent[] = [];
