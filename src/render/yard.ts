@@ -347,8 +347,8 @@ export class Yard {
     this.forkMast = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 1.7, 0.14).translate(0, 0.9, 0.85), new THREE.MeshStandardMaterial({ color: '#2d3036', roughness: 0.5, metalness: 0.5 }), this.NF);
     this.forkCab = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.9, 0.12).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#2d3036', roughness: 0.6 }), this.NF);
     // Lastwagen mit Ladefläche, fahren die Fahrbahn rund um die Anlage ab
-    this.truckCab = new THREE.InstancedMesh(truckGeometry(), vcMat(), this.NT);
-    this.truckBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 1.9, 4.2).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.6 }), this.NT);
+    this.truckCab = new THREE.InstancedMesh(truckGeometry(), vcMat(), this.NT + 16);
+    this.truckBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 1.9, 4.2).translate(0, 1.25, -0.3), new THREE.MeshStandardMaterial({ color: '#e9ecef', roughness: 0.6 }), this.NT + 16);
     // Vögel kreisen über dem Berg
     this.birds = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.04, 0.22), new THREE.MeshStandardMaterial({ color: '#3a3330', roughness: 0.9 }), this.NB);
     for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox, this.birds]) { m.castShadow = m !== this.birds; m.frustumCulled = false; this.group.add(m); }
@@ -399,6 +399,29 @@ export class Yard {
     const k = Math.max(0, night - 0.15);
     if (this.coneMat) this.coneMat.opacity = k * 0.42;
     if (this.poolMat) this.poolMat.opacity = k * 0.5;
+  }
+
+  // ---------------------------------------------------------------- Abholung am Verkaufsstand
+  private pickups: { x: number; z: number; sx: number; tz: number; ph: number; w: number }[] = [];
+  /** Ein LKW fährt von der Südstraße zum Stand (x, z = Südkante), lädt kurz und fährt zurück */
+  callTruck(x: number, z: number) {
+    if (this.pickups.length >= 14) return;
+    const sz = MAP_H - 6;
+    this.pickups.push({ x, z: sz, sx: x, tz: Math.min(sz, z + 2.5), ph: 0, w: 0 });
+  }
+  private stepPickups(dt: number) {
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const p = this.pickups[i];
+      let dir = Math.PI; // nach Norden (−z)
+      if (p.ph === 0) {
+        const nz = p.z - 6 * dt;
+        if (nz <= p.tz || this.blocked(p.x, nz - 3)) { p.ph = 1; p.w = 1.6; } else p.z = nz;
+      } else if (p.ph === 1) { p.w -= dt; if (p.w <= 0) p.ph = 2; }
+      else { dir = 0; p.z += 7 * dt; if (p.z >= MAP_H - 6) { this.pickups.splice(i, 1); continue; } }
+      this.q.setFromAxisAngle(this.up, dir);
+      this.m4.compose(this.v.set(p.x, 0, p.z), this.q, this.s.set(1, 1, 1));
+      this.truckCab.setMatrixAt(this.tk, this.m4); this.truckBox.setMatrixAt(this.tk, this.m4); this.tk++;
+    }
   }
 
   // ---------------------------------------------------------------- Auslieferung durch das Tor
@@ -470,6 +493,8 @@ export class Yard {
     }
     this.birds.instanceMatrix.needsUpdate = true;
     for (const m of [this.workerBody, this.workerHead, this.forkBody, this.forkMast, this.forkCab, this.truckCab, this.truckBox]) m.instanceMatrix.needsUpdate = true;
+    this.stepPickups(dt);
+    for (const m of [this.truckCab, this.truckBox]) m.instanceMatrix.needsUpdate = true;
     this.truckCab.count = this.tk;
     this.truckBox.count = 0;
     this.tk = 0;
