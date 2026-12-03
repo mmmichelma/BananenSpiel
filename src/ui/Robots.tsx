@@ -54,6 +54,19 @@ export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () =
             </div>
           )}
         </section>
+        <section className="robot-card">
+          <div className="robot-head"><span className="robot-ico">🏗</span><div><b>Bau-Manager</b><small>Setzt alle 4 Sekunden selbst Greifarme an den Bananenberg und legt Förderbänder zur Base. Je weiter der Berg schrumpft, desto tiefer baut er hinein. Nimmt den besten freigeschalteten Sammler, den du dir leisten kannst (höchstens 40 Sammler).</small></div></div>
+          {sim.stats.bm ? (
+            <div className="robot-actions">
+              <button className={'btn' + (sim.stats.bm.on ? '' : ' ghost')} onClick={() => engine.run({ k: 'builder', on: !sim.stats.bm!.on })}>{sim.stats.bm.on ? 'Eingeschaltet – ausschalten' : 'Ausgeschaltet – einschalten'}</button>
+              <span className="note">Schon {fmtInt(sim.stats.bm.n)} Sammler gebaut</span>
+            </div>
+          ) : (
+            <div className="robot-actions">
+              <button className="btn" onClick={() => buy(sim.money >= MANAGER_COST, { k: 'builder' }, 'Der Bau-Manager legt los!')}>Bau-Manager kaufen · {formatMoney(MANAGER_COST)}</button>
+            </div>
+          )}
+        </section>
         {engine.mode !== 'offline' && <p className="note">Die Roboter gehören allen – bezahlt wird aus der gemeinsamen Kasse.</p>}
       </div>
     </Modal>

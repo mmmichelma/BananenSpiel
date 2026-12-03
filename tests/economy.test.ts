@@ -445,3 +445,25 @@ it('Start-Speicher lädt tagsüber nach, wenn er nicht voll ist', async () => {
   for (let i = 0; i < SIM_HZ * 60; i++) sim.step();
   expect(sim.stats.battery!).toBeGreaterThan(10);
 });
+
+it('Bau-Manager baut Sammler samt Bändern zur Base und es kommen Bananen an', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { applyCmd, validCmd } = await import('../src/sim/commands');
+  const { SIM_HZ, TOTAL } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.money = 200000;
+  expect(validCmd({ k: 'builder' })).toBe(true);
+  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(true);
+  expect(sim.money).toBe(120000);
+  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(false);
+  let farthest = Infinity;
+  for (let i = 0; i < SIM_HZ * 300; i++) {
+    sim.step();
+    if (i % (SIM_HZ * 20) === 0) { sim.money = Math.max(sim.money, 50000); expect(sim.audit().total).toBe(TOTAL); }
+  }
+  const cols = sim.buildingList().filter((b) => b.type.startsWith('grab') || b.type === 'vacuum');
+  console.log('BM', cols.length, sim.stats.bm, sim.stats.sold, sim.stats.grabbed);
+  expect(cols.length).toBeGreaterThan(3);
+  expect(sim.stats.grabbed).toBeGreaterThan(50);
+  expect(sim.stats.sold).toBeGreaterThan(20);
+});

@@ -132,6 +132,8 @@ export interface Stats {
   droneSold?: number;  // von Drohnen verkauft
   storeFilled?: boolean; // Start-Speicher einmalig voll geladen
   freeStore?: number;  // kWh eingebauter Start-Speicher (neue Spiele: 50)
+  bm?: { on: boolean; n: number }; // Bau-Manager (gekauft, an/aus, Anzahl gebauter Sammler)
+  bmCells?: number[];  // Felder der vom Bau-Manager gelegten Bänder
   skillGate?: boolean; // neue Spiele: Gebäude erst über den Technologiebaum freischalten
   skills?: string[];   // freigeschaltete Skills
   handGate?: boolean; // neue Spiele: Sammler/Drohnen erst nach HAND_GATE Hand-Upgrades
@@ -652,6 +654,107 @@ export class Sim {
   }
 
   // Manager-Roboter: rüstet alle 2 s das günstigste arbeitende Gebäude auf (höchstens 30 % des Geldes)
+  // ---------------------------------------------------------------- Bau-Manager
+  buyBuilder(): boolean {
+    if (this.stats.bm || this.money < MANAGER_COST) return false;
+    this.money -= MANAGER_COST;
+    this.stats.bm = { on: true, n: 0 };
+    return true;
+  }
+  setBuilder(on: boolean): boolean {
+    if (!this.stats.bm) return false;
+    this.stats.bm.on = on;
+    return true;
+  }
+  /** Alle 4 s: setzt einen Sammler an den Berg und verbindet ihn per Band mit der Base (oder einer Bau-Manager-Linie) */
+  private tickBuilder() {
+    const bm = this.stats.bm;
+    if (!bm || !bm.on || this.tick % (SIM_HZ * 4) !== 0 || this.handLocked) return;
+    let type = '';
+    for (const t of ['vacuum', 'grab2', 'grab1']) if (this.isUnlocked(t) && this.money >= BUILDINGS[t].price * 3 + 300) { type = t; break; }
+    if (!type) return;
+    let collectors = 0;
+    for (const b of this.buildings) if (BUILDINGS[b.type].category === 'collector') collectors++;
+    if (collectors >= 40) return;
+    const W = MAP_W, H = MAP_H;
+    const par = new Int32Array(W * H).fill(-2), pdir = new Int8Array(W * H), dist = new Int16Array(W * H);
+    const queue: number[] = [];
+    const isFree = (x: number, y: number) => inBounds(x, y) && this.cellFree(x, y);
+    const seed = (nx: number, ny: number, dirToTarget: number) => {
+      if (!isFree(nx, ny)) return;
+      const i = tileIndex(nx, ny);
+      if (par[i] !== -2) return;
+      par[i] = -1; pdir[i] = dirToTarget; dist[i] = 1; queue.push(i);
+    };
+    // Ziele: freie Felder neben Verkaufsstellen und neben Bändern des Bau-Managers
+    for (const b of this.buildings) {
+      if (BUILDINGS[b.type].category !== 'sell' || !b.enabled) continue;
+      for (const [cx, cy] of this.footprint(b.type, b.x, b.y, b.dir)) for (let d = 0; d < 4; d++) seed(cx + DX[d], cy + DY[d], (d + 2) % 4);
+    }
+    const cells = (bm.on && this.stats.bmCells) || [];
+    for (const idx of cells) {
+      const e = this.ents.get(this.tiles[idx]);
+      if (!e || e.kind !== 'belt') continue;
+      for (let d = 0; d < 4; d++) { if (e.dir === d) continue; seed(e.x + DX[d], e.y + DY[d], (d + 2) % 4); } // nicht frontal in ein Band
+    }
+    for (let q = 0; q < queue.length; q++) {
+      const v = queue[q];
+      if (dist[v] >= 45) continue;
+      const vx = v % W, vy = Math.floor(v / W);
+      for (let d = 0; d < 4; d++) {
+        const nx = vx + DX[d], ny = vy + DY[d];
+        if (!isFree(nx, ny)) continue;
+        const i = tileIndex(nx, ny);
+        if (par[i] !== -2) continue;
+        par[i] = v; pdir[i] = (d + 2) % 4; dist[i] = dist[v] + 1; queue.push(i);
+      }
+    }
+    // Besten Platz suchen: Bananen in Reichweite und kürzester Bandweg
+    const def = BUILDINGS[type];
+    const r = collectorRadius(def, 1);
+    let best: { x: number; y: number; dir: number; d: number } | null = null;
+    for (let y = PILE_CY - PILE_R - 10; y <= PILE_CY + PILE_R + 10; y++) {
+      for (let x = PILE_CX - PILE_R - 10; x <= PILE_CX + PILE_R + 10; x++) {
+        if (!inBounds(x, y)) continue;
+        const cx = x + def.w / 2, cy = y + def.h / 2;
+        let n = 0;
+        for (let yy = Math.floor(cy - r); yy <= Math.ceil(cy + r) && n < 8; yy++) for (let xx = Math.floor(cx - r); xx <= Math.ceil(cx + r); xx++) {
+          if (!inBounds(xx, yy)) continue;
+          const ex = xx + 0.5 - cx, ey = yy + 0.5 - cy;
+          if (ex * ex + ey * ey <= r * r && this.pile[tileIndex(xx, yy)] && ++n >= 8) break;
+        }
+        if (n < 8) continue;
+        for (let dir = 0; dir < 4; dir++) {
+          if (!this.canPlace(type, x, y, dir)) continue;
+          const [ox, oy] = outputCell({ x, y, dir, type });
+          if (!inBounds(ox, oy)) continue;
+          const oi = tileIndex(ox, oy);
+          if (par[oi] === -2) continue;
+          if (!best || dist[oi] < best.d) best = { x, y, dir, d: dist[oi] };
+        }
+      }
+    }
+    if (!best) return;
+    // Bandweg vom Ausgang bis zum Ziel
+    const fp = new Set(this.footprint(type, best.x, best.y, best.dir).map(([a, b]) => tileIndex(a, b)));
+    const [ox, oy] = outputCell({ x: best.x, y: best.y, dir: best.dir, type });
+    const path: { x: number; y: number; dir: number; i: number }[] = [];
+    for (let c = tileIndex(ox, oy); ; c = par[c]) {
+      if (fp.has(c)) return;
+      path.push({ x: c % W, y: Math.floor(c / W), dir: pdir[c], i: c });
+      if (par[c] === -1) break;
+    }
+    const tier = collectors >= 12 ? 2 : collectors >= 4 ? 1 : 0;
+    const cost = def.price + path.length * BELT_TIERS[tier].price;
+    if (this.money < cost * 1.5) return;
+    const col = this.place(type, best.x, best.y, best.dir);
+    if (!col) return;
+    const list = this.stats.bmCells ?? (this.stats.bmCells = []);
+    for (const p of path) if (this.placeBelt(p.x, p.y, p.dir, tier) && !list.includes(p.i)) list.push(p.i);
+    bm.n++;
+    this.events.push({ t: 'managerUp', id: col.id });
+  }
+
   private tickManager() {
     const m = this.manager;
     if (!m.owned || !m.on) return;
@@ -1567,6 +1670,7 @@ export class Sim {
     this.tickManual();
     this.tickDrones();
     this.tickManager();
+    this.tickBuilder();
 
     if (!this.finished && this.stats.sold === this.total) {
       this.finished = true;

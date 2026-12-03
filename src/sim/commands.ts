@@ -25,6 +25,7 @@ export type Cmd =
   | { k: 'skillOn' }
   | { k: 'droneUp'; up: 'speed' | 'cap' }
   | { k: 'manager'; on?: boolean }
+  | { k: 'builder'; on?: boolean }
   | { k: 'research'; id: string }
   | { k: 'undo' }
   | { k: 'take'; tile: number }
@@ -64,6 +65,7 @@ export function validCmd(c: unknown): c is Cmd {
     case 'skill': return typeof o.id === 'string' && o.id.length < 32;
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
     case 'research': return typeof o.id === 'string' && o.id.length < 20;
+    case 'builder': return o.on === undefined || typeof o.on === 'boolean';
     case 'manager': return o.on === undefined || typeof o.on === 'boolean';
     case 'sellHand': return int(o.station, 1, 1e9) && (o.peeledOnly === undefined || typeof o.peeledOnly === 'boolean');
     case 'take': return int(o.tile, -1, 1e6);
@@ -113,6 +115,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'skill': return sim.buySkill(c.id);
     case 'skillOn': return sim.enableSkillGate();
     case 'research': return sim.buyResearch(c.id);
+    case 'builder': return c.on === undefined ? sim.buyBuilder() : sim.setBuilder(c.on);
     case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);
     case 'undo': return sim.undo(pid);
     case 'take': return sim.manualTake(c.tile, pid) > 0;
