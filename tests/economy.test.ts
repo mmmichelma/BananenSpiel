@@ -434,3 +434,14 @@ it('Start-Speicher: 50 kWh ohne Akku-Gebäude, lädt mit Solar', async () => {
   expect(sim.stats.battery ?? 0).toBeGreaterThan(0);
   expect(sim.stats.battery ?? 0).toBeLessThanOrEqual(50);
 });
+
+it('Start-Speicher lädt tagsüber nach, wenn er nicht voll ist', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { PILE_CX, PILE_CY, SIM_HZ } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.stats.reqPower = true; sim.money = 1e6;
+  sim.place('solar', PILE_CX + 45, PILE_CY + 10, 0);
+  sim.step(); sim.stats.battery = 10;
+  for (let i = 0; i < SIM_HZ * 60; i++) sim.step();
+  expect(sim.stats.battery!).toBeGreaterThan(10);
+});

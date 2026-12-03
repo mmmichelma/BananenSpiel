@@ -36,7 +36,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
         <div className="chip" title="Einnahmen pro Sekunde"><IconChart /><span>{formatMoney(r.income)}/s</span></div>
         {(
           <div className={'chip' + (sim.power.factor < 1 ? ' warn' : '')} title={`Strom: Verbrauch / Erzeugung – bei Mangel arbeiten alle Maschinen langsamer. Überschuss wird verkauft (nachts weniger)${sim.powerIncome > 0 ? ` (jetzt +${formatMoney(sim.powerIncome)}/s)` : ''}.`}>
-            <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.batteryCap > 0 ? ` · 🔋 ${Math.round(((sim.stats.battery ?? 0) / sim.batteryCap) * 100)} %` : ''}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : ''}</span>
+            <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.batteryCap > 0 ? ` · 🔋 ${Math.round(((sim.stats.battery ?? 0) / sim.batteryCap) * 100)} %${sim.batteryFlow > 0.05 ? ' ⬆ lädt' : sim.batteryFlow < -0.05 ? ' ⬇ entlädt' : ''}` : ''}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : ''}</span>
           </div>
         )}
         {<button className={'chip' + (sim.stats.skillGate && sim.skillPoints > 0 ? ' money' : '')} title="Level & Skilltree: jedes Level bringt 3 Skillpunkte, das erste schon nach 150 verkauften Bananen" onClick={() => { engine.skillsOpen = true; engine.emit(); }}><span className="emoji-ico">🌳</span><span>{`Lv ${sim.playerLevel} · ${sim.skillPoints} SP`}</span></button>}
