@@ -1424,7 +1424,7 @@ export class Sim {
         if (isIngredient(it.s) || STAGES[it.s].fuel) return false; // Zutaten und Reaktor-Brennstoff werden nicht verkauft
         if (b.bucket < 1 || !b.enabled) return false;
         b.bucket -= 1;
-        this.sellFactoryItem(it, b.type === 'base' ? undefined : b);
+        this.sellFactoryItem(it, b);
         b.processed++;
         b.lastWork = this.stats.time;
         this.events.push({ t: 'sell', id: b.id, value: stageValue(it) });
@@ -2202,6 +2202,15 @@ export class Sim {
       // Passt nicht mehr: Bananen in die Bergungskiste, Geld voll zurück
       sim.salvage.push(...b.inBuf, ...b.outBuf, ...b.transit.map((t) => t.it), ...b.lanes.flat());
       sim.money += b.invested;
+    }
+    // Alte Spielstände: Verkaufsstände im gelben Ring werden abgerissen (Geld zurück), die Base zieht aus dem Ring
+    for (const e of [...sim.ents.values()]) {
+      if (e.kind !== 'building' || BUILDINGS[e.type].category !== 'sell') continue;
+      if (!sim.inPileRing(e.type, e.x, e.y, e.dir)) continue;
+      if (!BUILDINGS[e.type].fixed) { sim.demolish(e.id); continue; }
+      sim.occupy(e, false);
+      e.x = PILE_CX - 2; e.y = PILE_CY + PILE_R + 6;
+      sim.occupy(e, true);
     }
     if (d.win) {
       sim.winRevenue = Float64Array.from(d.win[0]);

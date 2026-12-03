@@ -371,3 +371,17 @@ it('Level 2: 10 Mio Bananen, Audit stimmt, Speichern/Laden', async () => {
   expect(copy.total).toBe(TOTAL_L2);
   expect(copy.audit().total).toBe(TOTAL_L2);
 });
+
+it('Alte Spielstände: Verkaufsstand im gelben Ring wird entfernt', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { PILE_CX, PILE_CY, PILE_R } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.money = 1e6;
+  const st = sim.place('sell1', PILE_CX + 60, PILE_CY + 40, 0)!;
+  expect(st).toBeTruthy();
+  const data = JSON.parse(JSON.stringify(sim.serialize()));
+  const rec = data.ents.find((e: any) => e.id === st.id);
+  rec.x = PILE_CX + PILE_R + 1; rec.y = PILE_CY;
+  const copy = Sim.deserialize(data);
+  expect(copy.buildingList().some((b) => b.type === 'sell1')).toBe(false);
+});

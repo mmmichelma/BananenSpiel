@@ -370,4 +370,4 @@ export const GOALS: GoalDef[] = [
 ];
 
 // LKW-Abholung: Sekunden zwischen zwei Abholungen pro Verkaufsstand-Typ
-export const TRUCK_EVERY: Record<string, number> = { sell1: 30, sell2: 24, sell3: 18, sell4: 12, port: 8 };
+export const TRUCK_EVERY: Record<string, number> = { base: 20, sell1: 30, sell2: 24, sell3: 18, sell4: 12, port: 8 };
