@@ -1013,6 +1013,8 @@ export class Engine {
       else if (this.fusionWas) this.toast('⚛ Reaktor heruntergefahren – es fehlt ein Fusions-Bananen-Kern!', 'bad');
     }
     this.fusionWas = burning;
+    const st0 = this.sim.stats;
+    if ((st0.ctDone ?? 0) > this.ctSeen) { this.ctSeen = st0.ctDone ?? 0; this.toast('📦 Lieferauftrag erfüllt – Belohnung kassiert!', 'good'); sfx.fanfare(); }
     // Prestige: ab 1 Mio $ darf man mit Bonus neu starten (Ziel dann 10 Mio $)
     const st = this.sim.stats;
     if (!st.creative && this.mode !== 'guest' && !st.prestigeAsked && st.maxMoney >= 1e6 && !st.prestigeGoal) { st.prestigeAsked = true; this.prestigeOffer = true; this.emit(); }
@@ -1030,6 +1032,7 @@ export class Engine {
   }
   private fusionWas = false;
   prestigeOffer = false;
+  private ctSeen = 0;
   async prestige() {
     this.prestigeOffer = false;
     ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));

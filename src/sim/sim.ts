@@ -97,7 +97,7 @@ export function newManual(): Manual {
 const EMPTY_MANUAL: Manual = Object.freeze(newManual()) as Manual;
 
 export interface SimEvent {
-  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp' | 'flight' | 'fusionOut' | 'truck';
+  t: 'grab' | 'sell' | 'manualGrab' | 'manualSell' | 'droneGrab' | 'managerUp' | 'flight' | 'fusionOut' | 'truck' | 'contract';
   n?: number;
   bonus?: number;
   tile?: number;
@@ -134,6 +134,9 @@ export interface Stats {
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
   franchise?: number;  // Franchise-Stufe (Neues Spiel+): +10 % Verkaufserlös je Stufe
+  ct?: { s: number; need: number; got: number; end: number; reward: number } | null; // Lieferauftrag
+  ctDone?: number;
+  ctNext?: number;
   prestigeAsked?: boolean; // Prestige-Angebot (1 Mio $) schon gezeigt
   prestigeGoal?: number;   // Prestige-Lauf: Ziel-Kontostand
   prestigeDone?: boolean;
@@ -696,6 +699,28 @@ export class Sim {
   powerSurplus = 0; // kW Überschuss (auch nachts, für die Anzeige)
   batteryCap = 0;   // kWh Fassungsvermögen aller Akkus
   batteryFlow = 0;  // kW: + lädt, − entlädt
+  private tickContract() {
+    const st = this.stats, t = st.time;
+    if (this.tick % SIM_HZ !== 0) return;
+    const ct = st.ct;
+    if (ct) {
+      if (ct.got >= ct.need) {
+        this.money += ct.reward; st.ctDone = (st.ctDone ?? 0) + 1; st.ct = null; st.ctNext = t + 20;
+        this.events.push({ t: 'contract', value: ct.reward });
+      } else if (t > ct.end) { st.ct = null; st.ctNext = t + 40; }
+      return;
+    }
+    if (st.factorySold < 30 || t < (st.ctNext ?? 0)) return;
+    const opts: number[] = [];
+    for (let s = 1; s < SIDE_STAGE; s++) if (s <= (st.bestStage ?? 0) && !isIngredient(s) && !STAGES[s].fuel) opts.push(s);
+    for (let s = PROD_BASE; s <= (st.bestProd ?? 0); s++) if (!STAGES[s].fuel && !isIngredient(s)) opts.push(s);
+    if (!opts.length) return;
+    const n = st.ctDone ?? 0;
+    const s = opts[(n * 7 + 3) % opts.length];
+    const need = 20 + 6 * n;
+    st.ct = { s, need, got: 0, end: t + 150 + need * 3, reward: Math.round(need * STAGES[s].value * FACTORY_SALE * 2.5) };
+  }
+
   private tickTrucks() {
     const dt = 1 / SIM_HZ;
     const sample = this.tick % SIM_HZ === 0;
@@ -815,6 +840,7 @@ export class Sim {
   private sellFactoryItem(it: Item, stand?: Building) {
     this.inFactory--;
     this.stats.factorySold++;
+    if (this.stats.ct && this.stats.ct.s === it.s) this.stats.ct.got++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
     if (it.s < SIDE_STAGE && it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
     if (it.s >= PROD_BASE && it.s > (this.stats.bestProd ?? 0)) this.stats.bestProd = it.s;
@@ -1494,6 +1520,7 @@ export class Sim {
     for (const b of this.buildings) this.tickBuilding(b);
     this.tickPowerSale();
     this.tickTrucks();
+    this.tickContract();
     this.tickManual();
     this.tickDrones();
     this.tickManager();

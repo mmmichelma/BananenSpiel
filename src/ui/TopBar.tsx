@@ -3,7 +3,7 @@ import type { Engine } from '../engine';
 import { TOTAL, PHASES, marketMult, marketEvent, FRANCHISE_BONUS } from '../sim/defs';
 import { fmtInt, fmtNum, fmtPct, formatMoney } from './format';
 import { IconCoin, IconBanana, IconGauge, IconBolt, IconChart, IconMenu, IconUsers, IconGear, IconWalk, IconMap, IconTrophy, IconHelp } from './Icons';
-import { GOALS, SCENARIOS } from '../sim/defs';
+import { GOALS, SCENARIOS, STAGES } from '../sim/defs';
 
 export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom, onGoals, onHelp, onRobots, onResearch, onAnalysis, onEconomy, onCloud }: { engine: Engine; onStats: () => void; onMenu: () => void; onFriends: () => void; onSettings: () => void; onRoom: () => void; onGoals: () => void; onHelp: () => void; onRobots: () => void; onResearch: () => void; onAnalysis: () => void; onEconomy: () => void; onCloud: () => void }) {
   const sim = engine.sim;
@@ -39,6 +39,10 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
             <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.batteryCap > 0 ? ` · 🔋 ${Math.round(((sim.stats.battery ?? 0) / sim.batteryCap) * 100)} %` : ''}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : ''}</span>
           </div>
         )}
+        {sim.stats.ct && (() => {
+          const c = sim.stats.ct!, left = Math.max(0, Math.round(c.end - sim.stats.time));
+          return <div className="chip" title="Lieferauftrag: liefere die Menge dieses Produkts aus deiner Fabrik an die Verkaufsstände, bevor die Zeit abläuft."><span className="emoji-ico">📦</span><span>{`${STAGES[c.s].name} ${c.got}/${c.need} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · +${formatMoney(c.reward)}`}</span></div>;
+        })()}
         {!!sim.stats.franchise && <div className="chip" title="Franchise: dauerhafter Bonus aus gewonnenen Partien"><span className="emoji-ico">🏪</span><span>{`Franchise ${sim.stats.franchise} (+${Math.round(sim.stats.franchise * FRANCHISE_BONUS * 100)} %)`}</span></div>}
         {sim.stats.scn && (() => {
           const d = SCENARIOS.find((x) => x.id === sim.stats.scn!.id)!, st = sim.stats.scn!.state;
