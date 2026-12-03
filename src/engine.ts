@@ -48,7 +48,7 @@ export type View = 'walk' | 'build';
 export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
 
 // Neues Spiel: Strom ist Pflicht (ohne Solarmodul läuft keine Maschine)
-function startSim(map = 'berg', scn = '', franchise = 0, level = 1): Sim { const s = Sim.newGame(map, scn, level); s.stats.reqPower = true; s.stats.handGate = true; s.stats.skillGate = true; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
+function startSim(map = 'berg', scn = '', franchise = 0, level = 1): Sim { const s = Sim.newGame(map, scn, level); s.stats.reqPower = true; s.stats.handGate = true; s.stats.skillGate = true; s.stats.freeStore = 50; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
 const SETTINGS_KEY = 'banana-mountain-settings';
 
 export type Mode = 'offline' | 'host' | 'guest';

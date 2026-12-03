@@ -130,6 +130,7 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  freeStore?: number;  // kWh eingebauter Start-Speicher (neue Spiele: 50)
   skillGate?: boolean; // neue Spiele: Gebäude erst über den Technologiebaum freischalten
   skills?: string[];   // freigeschaltete Skills
   handGate?: boolean; // neue Spiele: Sammler/Drohnen erst nach HAND_GATE Hand-Upgrades
@@ -512,7 +513,7 @@ export class Sim {
     if (this.netDirty) this.rebuild();
     const hard = !!this.stats.reqPower;
     let demand = 0, supply = (hard ? 0 : GRID_KW) + (this.stats.freeKw ?? 0);
-    let fusion = false, cap = 0;
+    let fusion = false, cap = this.stats.freeStore ?? 0; // eingebauter Start-Speicher (neue Spiele)
     const sun = sunAt(this.tick);
     for (const b of this.buildings) {
       const def = BUILDINGS[b.type];

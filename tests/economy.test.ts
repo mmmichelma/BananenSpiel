@@ -420,3 +420,17 @@ it('Die Base lässt sich nicht in den gelben Ring verschieben', async () => {
   expect(sim.move(base.id, PILE_CX + 20, PILE_CY + PILE_R + 14, 0)).toBe(true);
   expect(Sim.newGame('krater').buildingList().some((b) => b.type === 'base')).toBe(true);
 });
+
+it('Start-Speicher: 50 kWh ohne Akku-Gebäude, lädt mit Solar', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { PILE_CX, PILE_CY, SIM_HZ } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.stats.reqPower = true; sim.stats.freeStore = 50;
+  sim.money = 1e6;
+  expect(sim.place('solar', PILE_CX + 45, PILE_CY + 10, 0)).toBeTruthy();
+  sim.recalcPower();
+  expect(sim.batteryCap).toBe(50);
+  for (let i = 0; i < SIM_HZ * 120; i++) sim.step();
+  expect(sim.stats.battery ?? 0).toBeGreaterThan(0);
+  expect(sim.stats.battery ?? 0).toBeLessThanOrEqual(50);
+});
