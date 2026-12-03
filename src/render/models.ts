@@ -1755,16 +1755,66 @@ function buildBattery(type: string): Model {
   const big = type === 'bigbattery';
   const n = big ? 5 : 3;
   basePlate(d, n, n);
-  const cells: THREE.Object3D[] = [];
-  const cols = big ? 3 : 2;
-  for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) {
-    const x = (i - (cols - 1) / 2) * (big ? 1.4 : 1.1), z = (j - (cols - 1) / 2) * (big ? 1.4 : 1.1);
-    box(d, big ? 1.1 : 0.9, big ? 1.5 : 1.2, big ? 1.1 : 0.9, m.steel, x, big ? 0.95 : 0.8, z);
-    cells.push(box(d, big ? 1.12 : 0.92, 0.18, big ? 1.12 : 0.92, m.green ?? m.yellow, x, big ? 1.5 : 1.25, z));
+  const leds: THREE.Mesh[] = [];
+  const boltTex = canvasTexture(128, 128, (ctx) => {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.fillStyle = '#ffd21f';
+    ctx.beginPath(); ctx.moveTo(74, 8); ctx.lineTo(30, 72); ctx.lineTo(60, 72); ctx.lineTo(48, 120); ctx.lineTo(98, 52); ctx.lineTo(68, 52); ctx.closePath(); ctx.fill();
+  });
+  const boltMat = new THREE.MeshBasicMaterial({ map: boltTex, transparent: true });
+  // Ein Batteriecontainer: weißer Körper, grüner Streifen, Lüfter auf dem Dach, Ladeanzeige aus Leuchtsegmenten
+  const container = (len: number, cx: number, cz: number, face: number) => {
+    const g = group(d, cx, 0, cz);
+    g.rotation.y = face;
+    const H = 1.55, D = 1.25;
+    box(g, len, H, D, m.white, 0, 0.3 + H / 2, 0);
+    box(g, len + 0.08, 0.14, D + 0.08, m.dark, 0, 0.3 + H + 0.05, 0);       // Dachrahmen
+    box(g, len + 0.08, 0.14, D + 0.08, m.dark, 0, 0.36, 0);                  // Bodenrahmen
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.16, H, 0.16, m.steel, sx * (len / 2), 0.3 + H / 2, sz * (D / 2));
+    box(g, len * 0.9, 0.16, 0.02, m.green, 0, 0.3 + H * 0.72, D / 2 + 0.01); // grüner Streifen
+    // Ladeanzeige
+    const segs = Math.max(6, Math.round(len * 3.2));
+    for (let k = 0; k < segs; k++) {
+      const mat = new THREE.MeshStandardMaterial({ color: '#7dff9a', emissive: '#2bff6a', emissiveIntensity: 1, roughness: 0.3 });
+      const led = new THREE.Mesh(new THREE.BoxGeometry((len * 0.8) / segs - 0.04, 0.2, 0.05), mat);
+      led.position.set(-len * 0.4 + ((k + 0.5) * len * 0.8) / segs, 0.3 + H * 0.4, D / 2 + 0.03);
+      g.add(led); leds.push(led);
+    }
+    box(g, len * 0.82, 0.3, 0.03, m.black, 0, 0.3 + H * 0.4, D / 2 + 0.005);      // Anzeigenblende
+    // Blitz-Zeichen
+    const bolt = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), boltMat);
+    bolt.position.set(-len * 0.34, 0.3 + H * 0.72 + 0.4, D / 2 + 0.02); g.add(bolt);
+    // Lüfter auf dem Dach
+    for (let k = 0; k < Math.max(1, Math.round(len / 1.2)); k++) {
+      const fx = -len / 2 + (len / Math.max(1, Math.round(len / 1.2))) * (k + 0.5);
+      cyl(g, 0.3, 0.3, 0.08, m.darker, fx, 0.3 + H + 0.16, 0, 16);
+      box(g, 0.5, 0.03, 0.08, m.steel, fx, 0.3 + H + 0.22, 0);
+      box(g, 0.08, 0.03, 0.5, m.steel, fx, 0.3 + H + 0.22, 0);
+    }
+    // Türgriffe
+    box(g, 0.05, 0.5, 0.05, m.steel, len / 2 - 0.5, 0.3 + H * 0.45, -D / 2 - 0.02);
+    return g;
+  };
+  if (big) {
+    container(4.2, 0, -1.25, Math.PI);
+    container(4.2, 0, 1.25, 0);
+    // Trafo + Kabel zur Mitte
+    box(d, 0.9, 1.0, 0.9, m.panelBlue, 2.45, 0.8, 0);
+    cyl(d, 0.07, 0.07, 0.6, m.copper, 2.2, 1.5, 0.2, 8); cyl(d, 0.07, 0.07, 0.6, m.copper, 2.45, 1.5, 0, 8); cyl(d, 0.07, 0.07, 0.6, m.copper, 2.7, 1.5, -0.2, 8);
+    box(d, 0.5, 0.06, 1.6, m.rubber, 1.8, 0.35, 0);
+  } else {
+    container(2.3, 0, -0.3, 0);
+    box(d, 0.7, 0.9, 0.5, m.panelBlue, 0.7, 0.75, 1.0);                     // Schaltschrank
+    box(d, 0.5, 0.08, 0.02, m.black, 0.7, 1.0, 1.26);
   }
-  const lamp = lampAt(d, -n / 2 + 0.3, 1.6, -n / 2 + 0.3);
-  flatten(d, [lamp]);
-  return finish(type, d, lamp, 4.0, () => {}, []);
+  const lamp = lampAt(d, -n / 2 + 0.3, 1.9, -n / 2 + 0.3);
+  flatten(d, [lamp, ...leds]);
+  return finish(type, d, lamp, 3.4, (c) => {
+    for (let k = 0; k < leds.length; k++) {
+      const mat = leds[k].material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = 0.35 + 1.3 * (0.5 + 0.5 * Math.sin(c.t * 2.4 - k * 0.55));
+    }
+  }, []);
 }
 
 function buildPort(type: string): Model {

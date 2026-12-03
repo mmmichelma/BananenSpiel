@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
 
@@ -136,7 +136,7 @@ export interface Stats {
   airRevenue?: number; // Erlös aus Frachtflügen
   fuelBurned?: number; // verbrannte Fusions-Kerne
   powerRevenue?: number; // Erlös aus verkauftem Überschuss-Strom
-  battery?: number;      // kJ im Akku
+  battery?: number;      // kWh im Akku
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
@@ -506,7 +506,7 @@ export class Sim {
     const charge = Math.min(cap, this.stats.battery ?? 0);
     this.stats.battery = charge;
     // Fehlt Strom, springt der Akku ein (solange er etwas hat)
-    const covered = demand > supply && charge > (demand - supply) * 1.05;
+    const covered = demand > supply && charge > ((demand - supply) / 3600) * 1.05;
     this.power = { demand, supply, factor: demand <= supply || demand === 0 || covered ? 1 : Math.max(hard ? 0 : MIN_POWER, supply / demand) };
   }
   /** Gratis-Strom, damit Sofort-Bauten nicht im Stromausfall enden */
@@ -679,7 +679,7 @@ export class Sim {
   // Überschüssiger Strom wird tagsüber verkauft (nur wenn alles versorgt ist)
   powerIncome = 0; // $/s im Moment (für die Anzeige)
   powerSurplus = 0; // kW Überschuss (auch nachts, für die Anzeige)
-  batteryCap = 0;   // kJ Fassungsvermögen aller Akkus
+  batteryCap = 0;   // kWh Fassungsvermögen aller Akkus
   batteryFlow = 0;  // kW: + lädt, − entlädt
   private tickPowerSale() {
     this.powerIncome = 0;
@@ -689,9 +689,9 @@ export class Sim {
     // Akku entlädt sich, wenn der Verbrauch die Erzeugung übersteigt
     const net = this.power.supply - this.power.demand;
     if (net < 0 && this.power.demand > 0) {
-      const use = Math.min(this.stats.battery ?? 0, -net * DT);
+      const use = Math.min(this.stats.battery ?? 0, (-net * DT) / 3600);
       this.stats.battery = (this.stats.battery ?? 0) - use;
-      this.batteryFlow = -use / DT;
+      this.batteryFlow = (-use * 3600) / DT;
       return;
     }
     // Der kostenlose Grundanschluss älterer Spielstände (30 kW) und geschenkter Strom zählen nicht als Überschuss
@@ -703,14 +703,14 @@ export class Sim {
     let sellKw = surplus;
     if (this.batteryCap > 0) {
       const room = this.batteryCap - (this.stats.battery ?? 0);
-      const put = Math.max(0, Math.min(surplus * DT, room));
+      const put = Math.max(0, Math.min((surplus * DT) / 3600, room));
       this.stats.battery = (this.stats.battery ?? 0) + put;
-      this.batteryFlow = put / DT;
-      sellKw = surplus - put / DT;
+      this.batteryFlow = (put * 3600) / DT;
+      sellKw = surplus - (put * 3600) / DT;
     }
     this.powerSurplus = Math.max(0, sellKw);
     if (sellKw <= 0) return;
-    const rate = sellKw * POWER_SELL * (0.4 + 0.6 * daylightAt(dayPhaseAt(this.tick))); // nachts 40 %, mittags 100 %
+    const rate = sellKw * POWER_SELL * powerPriceAt(this.tick); // nachts teuer, mittags billig
     this.powerIncome = rate;
     const v = rate * DT;
     this.money += v;

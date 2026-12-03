@@ -38,7 +38,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
         sub: d.category === 'collector' && engine.sim.handLocked ? `🔒 Erst ${HAND_GATE} Hand-Upgrades (${engine.sim.handUpgrades()}/${HAND_GATE})`
           : d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
           : d.category === 'machine' ? `${d.speed}/s · ${d.desc}`
-          : d.category === 'accu' ? `speichert ${fmtNum(d.store ?? 0, 0)} kJ`
+          : d.category === 'accu' ? `speichert ${fmtNum(d.store ?? 0, 0)} kWh`
           : d.category === 'power' ? (d.kw ? `+${d.kw} kW${d.id.startsWith('solar') ? ' (nur tagsüber)' : ''}` : `+${FUSION.kw} kW · Kern-Brennstoff`)
           : d.category === 'supply' ? `${d.rate}/s · wählt eine Zutat`
           : d.category === 'export' ? `${AIRPORT.capacity} pro Flug`

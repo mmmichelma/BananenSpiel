@@ -75,7 +75,7 @@ export interface BuildingDef {
   capacity?: number;   // Lager
   only?: boolean;      // Maschine nimmt nur genau den Eingangszustand an (Nebenprodukte)
   kw?: number;         // Kraftwerke: erzeugter Strom in kW
-  store?: number;      // Stromspeicher: Fassungsvermögen in kJ (kW·s)
+  store?: number;      // Stromspeicher: Fassungsvermögen in kWh
   upgradable?: boolean;
   recipes?: boolean;    // Rezept-Maschine: Port A = Banane, Port B = eine Shop-Zutat (Rezepte: recipes.ts)
   hidden?: boolean;     // nicht in der Bauleiste (z. B. die Bananen-Base)
@@ -123,8 +123,8 @@ const B: BuildingDef[] = [
   { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 40, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
   { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
   { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 6000, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
-  { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 4000, w: 3, h: 3, store: 40000, desc: 'Speichert Überschuss-Strom für die Nacht: 40.000 kJ.' },
-  { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 30000, w: 5, h: 5, store: 360000, desc: 'Große Batteriehalle: speichert 360.000 kJ für die Nacht.' },
+  { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 4000, w: 3, h: 3, store: 10, desc: 'Speichert Überschuss-Strom für die Nacht: 10 kWh.' },
+  { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 30000, w: 5, h: 5, store: 100, desc: 'Große Batteriehalle: speichert 100 kWh für die Nacht.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 3000000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
@@ -251,6 +251,8 @@ export function powerDemand(def: BuildingDef, level: number): number {
   if (def.category !== 'collector' && def.category !== 'machine') return 0;
   return POWER_DEMAND_MULT * Math.max(1, Math.round(Math.sqrt(def.speed ?? 1) * 1.2)) * (1 + 0.25 * (level - 1));
 }
+// Strompreis wie im echten Leben: nachts knapp und teuer (×2), mittags billig (×0.6)
+export function powerPriceAt(tick: number): number { return 2 - 1.4 * daylightAt(dayPhaseAt(tick)); }
 export const POWER_DEMAND_MULT = 3; // Maschinen und Sammler brauchen dreimal so viel Strom
 // Solarstrom folgt der Sonne: mittags voll, nachts null (Akkus und Kraftwerke füllen die Nacht)
 export function sunAt(tick: number): number { return Math.min(1, daylightAt(dayPhaseAt(tick)) * 1.5); }

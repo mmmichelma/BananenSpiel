@@ -277,15 +277,17 @@ describe('Strom-Verkauf', () => {
     expect(daylightAt(dayPhaseAt(sim.tick))).toBeGreaterThan(0.95);
     const m0 = sim.money;
     for (let i = 0; i < 20 * 10; i++) { sim.step(); sim.tick = Math.round(((0.5 - 0.34) * 600) / DT); }
-    expect(sim.money - m0).toBeGreaterThan(400 * POWER_SELL * 10 * 0.9);
+    expect(sim.money - m0).toBeGreaterThan(400 * POWER_SELL * 10 * 0.55);
+    expect(sim.money - m0).toBeLessThan(400 * POWER_SELL * 10 * 0.7);
     expect(sim.stats.powerRevenue ?? 0).toBeGreaterThan(0);
     // Mitternacht
     sim.tick = Math.round(((1 - 0.34) * 600) / DT);
     expect(daylightAt(dayPhaseAt(sim.tick))).toBe(0);
-    const m1 = sim.money;
+    const m1 = sim.stats.powerRevenue ?? 0;
     for (let i = 0; i < 20 * 5; i++) { sim.step(); sim.tick = Math.round(((1 - 0.34) * 600) / DT); }
-    expect(sim.money - m1).toBeGreaterThan(400 * POWER_SELL * 5 * 0.3);
-    expect(sim.money - m1).toBeLessThan(400 * POWER_SELL * 5 * 0.5);
+    const gain = (sim.stats.powerRevenue ?? 0) - m1;
+    expect(gain).toBeGreaterThan(400 * POWER_SELL * 5 * 1.8);
+    expect(gain).toBeLessThan(400 * POWER_SELL * 5 * 2.2);
   });
 
   it('Solar liefert nachts nichts, ein Akku füllt sich am Tag und überbrückt die Nacht', async () => {
@@ -305,7 +307,7 @@ describe('Strom-Verkauf', () => {
     expect(sim.power.supply).toBe(0);
     sim.tick = noon;
     for (let i = 0; i < 20 * 30; i++) { sim.step(); sim.tick = noon; }
-    expect(sim.stats.battery ?? 0).toBeGreaterThan(100);
+    expect(sim.stats.battery ?? 0).toBeGreaterThan(0.02);
     const full = sim.stats.battery ?? 0;
     sim.tick = night;
     for (let i = 0; i < 20 * 5; i++) { sim.step(); sim.tick = night; }
