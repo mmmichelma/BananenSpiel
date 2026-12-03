@@ -228,7 +228,7 @@ export const PHASES = [
 export const DRONE_MAX = 20;
 export const droneCost = (n: number) => Math.round(800 * ipow(1.7, n));          // Preis der (n+1)-ten Drohne
 export const DRONE_SPEED = [8, 12, 18, 27, 40];                                       // Felder pro Sekunde
-export const DRONE_CAP = [6, 12, 22, 36, 60];                                        // Bananen pro Flug
+export const DRONE_CAP = [12, 24, 44, 72, 120];                                        // Bananen pro Flug
 export const DRONE_VALUE = 12;                                                         // $ pro Banane, die eine Drohne bringt (schon geschält)
 export const DRONE_GRAB = 0.25;                                                       // Sekunden pro Banane am Berg
 export const DRONE_UP_COST = { speed: [300, 1800, 10000, 60000], cap: [450, 3000, 18000, 100000] };
@@ -284,7 +284,7 @@ export const DAY_SECONDS = 600;
 export const dayPhaseAt = (tick: number) => (0.34 + (tick * DT) / DAY_SECONDS) % 1;
 export const daylightAt = (phase: number) => (phase <= 0.25 || phase >= 0.75 ? 0 : Math.sin(((phase - 0.25) / 0.5) * Math.PI));
 // Stromverkauf: überschüssiger Strom bringt tagsüber Geld ($ pro kW und Sekunde bei vollem Sonnenstand)
-export const POWER_SELL = 0.05;
+export const POWER_SELL = 0.25;
 export const MANAGER_COST = 80000;
 // Anfang mit Handarbeit: Sammler und Drohnen erst nach so vielen Werkstatt-Upgrades (neue Spiele)
 export const HAND_GATE = 3;
