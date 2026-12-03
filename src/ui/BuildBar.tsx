@@ -35,7 +35,8 @@ export function BuildBar({ engine }: { engine: Engine }) {
     : tab
       ? BUILDING_LIST.filter((d) => d.category === tab && !d.hidden).map((d) => ({
         key: d.id, name: d.name, price: d.price,
-        sub: d.category === 'collector' && engine.sim.handLocked ? `🔒 Erst ${HAND_GATE} Hand-Upgrades (${engine.sim.handUpgrades()}/${HAND_GATE})`
+        sub: !engine.sim.isUnlocked(d.id) ? '🔒 im Skilltree freischalten'
+          : d.category === 'collector' && engine.sim.handLocked ? `🔒 Erst ${HAND_GATE} Hand-Upgrades (${engine.sim.handUpgrades()}/${HAND_GATE})`
           : d.category === 'collector' ? `${d.speed}/s · Radius ${d.radius}`
           : d.category === 'machine' ? `${d.speed}/s · ${d.desc}`
           : d.category === 'accu' ? `speichert ${fmtNum(d.store ?? 0, 0)} kWh`
@@ -45,7 +46,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
             : d.category === 'sell' ? `${d.rate}/s` : d.capacity ? `${fmtNum(d.capacity, 0)} Plätze` : '',
         desc: d.desc,
         active: t.kind === 'build' && t.type === d.id,
-        pick: () => engine.setTool({ kind: 'build', type: d.id, dir: t.kind === 'build' ? t.dir : 0 }),
+        pick: () => { if (!engine.sim.isUnlocked(d.id)) { engine.toast(`${d.name} ist noch gesperrt – schalte es im Skilltree frei (Skillpunkte: ${engine.sim.skillPoints}).`, 'bad'); engine.skillsOpen = true; engine.emit(); return; } engine.setTool({ kind: 'build', type: d.id, dir: t.kind === 'build' ? t.dir : 0 }); },
         icon: engine.icons[d.id],
       }))
       : [];
@@ -71,7 +72,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
           {items.map((it) => (
             <button
               key={it.key}
-              className={'build-item' + (it.active ? ' active' : '') + (money < it.price ? ' poor' : '')}
+              className={'build-item' + (it.active ? ' active' : '') + (money < it.price ? ' poor' : '') + (it.sub.startsWith('🔒') ? ' locked' : '')}
               onClick={() => { sfx.grab(); it.pick(); }}
               title={'desc' in it ? String(it.desc) : it.name}
             >

@@ -4,6 +4,7 @@ import { TopBar } from './ui/TopBar';
 import { BuildBar } from './ui/BuildBar';
 import { InfoPanel } from './ui/InfoPanel';
 import { PeelPanel } from './ui/PeelPanel';
+import { SkillModal } from './ui/Skills';
 import { StatsModal, MenuModal, EndScreen, hintFor } from './ui/Modals';
 import { formatMoney, fmtInt } from './ui/format';
 import { stageValue } from './sim/sim';
@@ -175,6 +176,7 @@ export default function App() {
           {modal === 'goals' && <GoalsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'room' && <RoomModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'settings' && <SettingsModal engine={engine} onClose={() => setModal('none')} />}
+          {engine.skillsOpen && <SkillModal engine={engine} onClose={() => { engine.skillsOpen = false; engine.emit(); }} />}
           {engine.prestigeOffer && !sim.finished && (
             <div className="modal-bg"><div className="modal">
               <h2>🌟 1 Million $ geschafft!</h2>

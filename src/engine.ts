@@ -48,7 +48,7 @@ export type View = 'walk' | 'build';
 export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
 
 // Neues Spiel: Strom ist Pflicht (ohne Solarmodul läuft keine Maschine)
-function startSim(map = 'berg', scn = '', franchise = 0, level = 1): Sim { const s = Sim.newGame(map, scn, level); s.stats.reqPower = true; s.stats.handGate = true; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
+function startSim(map = 'berg', scn = '', franchise = 0, level = 1): Sim { const s = Sim.newGame(map, scn, level); s.stats.reqPower = true; s.stats.handGate = true; s.stats.skillGate = true; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
 const SETTINGS_KEY = 'banana-mountain-settings';
 
 export type Mode = 'offline' | 'host' | 'guest';
@@ -1015,6 +1015,10 @@ export class Engine {
     this.fusionWas = burning;
     const st0 = this.sim.stats;
     if ((st0.ctDone ?? 0) > this.ctSeen) { this.ctSeen = st0.ctDone ?? 0; this.toast('📦 Lieferauftrag erfüllt – Belohnung kassiert!', 'good'); sfx.fanfare(); }
+    if (st0.skillGate && this.sim.playerLevel > this.lvlSeen) {
+      if (this.lvlSeen > 0) { this.showBanner(`⭐ Level ${this.sim.playerLevel}!`, `+3 Skillpunkte · ${this.sim.skillPoints} frei – im Skilltree ausgeben`); sfx.fanfare(); }
+      this.lvlSeen = this.sim.playerLevel;
+    }
     // Prestige: ab 1 Mio $ darf man mit Bonus neu starten (Ziel dann 10 Mio $)
     const st = this.sim.stats;
     if (!st.creative && this.mode !== 'guest' && !st.prestigeAsked && st.maxMoney >= 1e6 && !st.prestigeGoal) { st.prestigeAsked = true; this.prestigeOffer = true; this.emit(); }
@@ -1032,6 +1036,8 @@ export class Engine {
   }
   private fusionWas = false;
   prestigeOffer = false;
+  skillsOpen = false;
+  private lvlSeen = 0;
   private ctSeen = 0;
   async prestige() {
     this.prestigeOffer = false;
@@ -1726,6 +1732,7 @@ export class Engine {
       const o = this.placementOrigin(t.type, t.dir, tile);
       const def = BUILDINGS[t.type];
       if (def.category === 'collector' && this.sim.handLocked) { this.toast(`Erst die Hände aufrüsten: ${this.sim.handUpgrades()}/${HAND_GATE} Upgrades in der Werkstatt (Schälbereich).`, 'bad'); return; }
+      if (!this.sim.isUnlocked(t.type)) { this.toast(`${def.name} ist gesperrt – im Skilltree freischalten.`, 'bad'); this.skillsOpen = true; this.emit(); return; }
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
       if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, t.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
       this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: t.dir });

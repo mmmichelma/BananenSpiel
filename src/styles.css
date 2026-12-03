@@ -628,3 +628,5 @@ html.compact .minimap { bottom: 64px; }
 .credits b { font-size: 20px; letter-spacing: 3px; }
 .credits span { opacity: .85; font-size: 14px; }
 @keyframes creditroll { from { transform: translateY(60px); } to { transform: translateY(-170px); } }
+
+.build-item.locked { opacity: .55; filter: grayscale(.6); }

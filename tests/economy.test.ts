@@ -385,3 +385,28 @@ it('Alte Spielstände: Verkaufsstand im gelben Ring wird entfernt', async () => 
   const copy = Sim.deserialize(data);
   expect(copy.buildingList().some((b) => b.type === 'sell1')).toBe(false);
 });
+
+it('Level & Skilltree: Gebäude gesperrt bis zum Freischalten', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { applyCmd, validCmd } = await import('../src/sim/commands');
+  const { PILE_CX, PILE_CY } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.stats.skillGate = true;
+  sim.money = 1e7;
+  const X = PILE_CX + 45, Y = PILE_CY + 5;
+  expect(validCmd({ k: 'skill', id: 'grab2' })).toBe(true);
+  expect(sim.place('grab2', X, Y, 0)).toBeNull();          // gesperrt
+  expect(sim.place('sell1', X, Y + 8, 0)).toBeTruthy();    // Startgebäude
+  expect(applyCmd(sim, 'me', { k: 'skill', id: 'grab2' })).toBe(false); // keine Skillpunkte
+  sim.stats.sold = 10_000;                                  // Level 2 → 3 Punkte
+  expect(sim.playerLevel).toBe(2);
+  expect(sim.skillPoints).toBe(3);
+  expect(applyCmd(sim, 'me', { k: 'skill', id: 'vacuum' })).toBe(false); // Voraussetzung fehlt
+  expect(applyCmd(sim, 'me', { k: 'skill', id: 'grab2' })).toBe(true);
+  expect(sim.skillPoints).toBe(0);
+  expect(sim.place('grab2', X, Y, 0)).toBeTruthy();
+  sim.stats.sold = 0; sim.stats.skills = [...(sim.stats.skills ?? [])]; // Bilanz wieder stimmig
+  const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+  expect(copy.isUnlocked('grab2')).toBe(true);
+  expect(copy.isUnlocked('vacuum')).toBe(false);
+});

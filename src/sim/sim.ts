@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient, SIM_HZ, TRUCK_EVERY,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
-  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_EVERY, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, PROD_BASE, INGREDIENTS } from './recipes';
 
@@ -130,6 +130,8 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  skillGate?: boolean; // neue Spiele: Gebäude erst über den Technologiebaum freischalten
+  skills?: string[];   // freigeschaltete Skills
   handGate?: boolean; // neue Spiele: Sammler/Drohnen erst nach HAND_GATE Hand-Upgrades
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
@@ -950,12 +952,31 @@ export class Sim {
     return best;
   }
   /** Automatisierung noch gesperrt? (erst Hände aufrüsten) */
+  /** Spielerlevel: je 10.000 verkaufte Bananen eins */
+  get playerLevel(): number { return 1 + Math.floor(this.stats.sold / LEVEL_EVERY); }
+  get skillPointsEarned(): number { return (this.playerLevel - 1) * SKILL_POINTS; }
+  get skillPointsSpent(): number { let n = 0; for (const id of this.stats.skills ?? []) n += SKILLS.find((k) => k.id === id)?.cost ?? 0; return n; }
+  get skillPoints(): number { return this.skillPointsEarned - this.skillPointsSpent; }
+  isUnlocked(type: string): boolean {
+    if (!this.stats.skillGate || this.stats.creative || START_BUILDINGS.includes(type)) return true;
+    const have = this.stats.skills ?? [];
+    return SKILLS.some((k) => have.includes(k.id) && k.unlocks.includes(type));
+  }
+  buySkill(id: string): boolean {
+    const k = SKILLS.find((x) => x.id === id);
+    if (!k) return false;
+    const have = this.stats.skills ?? (this.stats.skills = []);
+    if (have.includes(id) || (k.req && !have.includes(k.req)) || this.skillPoints < k.cost) return false;
+    have.push(id);
+    return true;
+  }
   get handLocked(): boolean { return !!this.stats.handGate && !this.stats.creative && this.handUpgrades() < HAND_GATE; }
 
   place(type: string, x: number, y: number, dir: number, opts: { free?: boolean; level?: number; filter?: number; outMask?: number; prio?: boolean } = {}): Building | null {
     const def = BUILDINGS[type];
     if (!def || !this.canPlace(type, x, y, dir)) return null;
     if (!opts.free && def.category === 'collector' && this.handLocked) return null;
+    if (!opts.free && !this.isUnlocked(type)) return null;
     const level = opts.level || 1;
     const cost = opts.free ? 0 : buildCost(type, level);
     if (this.money < cost) return null;
