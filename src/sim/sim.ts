@@ -697,7 +697,7 @@ export class Sim {
       if (BUILDINGS[b.type].category !== 'sell' || !b.enabled) continue;
       for (const [cx, cy] of this.footprint(b.type, b.x, b.y, b.dir)) for (let d = 0; d < 4; d++) seed(cx + DX[d], cy + DY[d], (d + 2) % 4);
     }
-    for (const idx of [...extra, ...(this.stats.bmCells ?? [])]) {
+    for (const idx of extra) {
       const e = this.ents.get(this.tiles[idx]);
       if (!e || e.kind !== 'belt') continue;
       for (let d = 0; d < 4; d++) { if (e.dir === d) continue; seed(e.x + DX[d], e.y + DY[d], (d + 2) % 4); } // nicht frontal in ein Band
@@ -724,7 +724,9 @@ export class Sim {
           if (!inBounds(ox, oy)) continue;
           const oi = tileIndex(ox, oy);
           if (par[oi] === -2) continue;
-          if (!best || dist[oi] < best.d) best = { x, y, dir, d: dist[oi] };
+          // so nah wie möglich an den Berg (Abstand zur Bergmitte), bei Gleichstand kürzerer Bandweg
+          const score = Math.hypot(x + 1 - PILE_CX, y + 1 - PILE_CY) * 100 + dist[oi];
+          if (!best || score < best.d) best = { x, y, dir, d: score };
         }
       }
     }
@@ -761,7 +763,7 @@ export class Sim {
     return out;
   }
 
-  /** Alle 4 s: ein leergeräumter Sammler rückt samt Band an den Berg heran (es werden keine neuen gebaut) */
+  /** Alle 4 s: ein leergeräumter Sammler rückt so nah wie möglich an den Berg; das Band davor bleibt stehen, der Sammler dockt dort neu an */
   private tickBuilder() {
     const bm = this.stats.bm;
     if (!bm || !bm.on || this.tick % (SIM_HZ * 4) !== 0 || this.handLocked) return;
@@ -778,8 +780,6 @@ export class Sim {
       if (!nb) continue;
       const list = this.stats.bmCells ?? (this.stats.bmCells = []);
       for (const q of plan.path) if (this.placeBelt(q.x, q.y, q.dir, tier) && !list.includes(q.i)) list.push(q.i);
-      // altes Bandstück bis zur Anschlussstelle abbauen
-      for (const idx of this.privateLine(d)) { const e = this.ents.get(this.tiles[idx]); if (e && e.kind === 'belt') { this.demolish(e.id); const k = list.indexOf(idx); if (k >= 0) list.splice(k, 1); } }
       this.demolish(d.id);
       bm.moved = (bm.moved ?? 0) + 1;
       this.events.push({ t: 'managerUp', id: nb.id });

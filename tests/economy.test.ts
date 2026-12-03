@@ -466,6 +466,7 @@ it('Bau-Manager: baut nichts Neues, schiebt aber leergeräumte Sammler samt Band
   for (const q of plan.path) sim.placeBelt(q.x, q.y, q.dir, 0);
   for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
   expect(sim.stats.grabbed).toBeGreaterThan(0);
+  const beltsBefore = [...sim.ents.values()].filter((e) => e.kind === 'belt').length;
   const mid = tileIndex(PILE_CX, PILE_CY);
   for (let y = col.y - 9; y <= col.y + 10; y++) for (let x = col.x - 9; x <= col.x + 10; x++) {
     const i = tileIndex(x, y);
@@ -478,4 +479,8 @@ it('Bau-Manager: baut nichts Neues, schiebt aber leergeräumte Sammler samt Band
   expect(sim.get(col.id)).toBeUndefined();                                    // alter Platz ist leer
   expect(sim.buildingList().filter((b) => b.type === 'grab1').length).toBe(1); // es gibt weiterhin genau einen Sammler
   expect(sim.audit().total).toBe(TOTAL);
+  // das alte Band bleibt stehen, es kommt nur ein Stück dazu; der Sammler sitzt näher an der Bergmitte
+  expect([...sim.ents.values()].filter((e) => e.kind === 'belt').length).toBeGreaterThanOrEqual(beltsBefore);
+  const nb = sim.buildingList().find((b) => b.type === 'grab1')!;
+  expect(Math.hypot(nb.x - PILE_CX, nb.y - PILE_CY)).toBeLessThan(Math.hypot(col.x - PILE_CX, col.y - PILE_CY));
 });
