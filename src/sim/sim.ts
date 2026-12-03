@@ -282,7 +282,7 @@ export class Sim {
   manuals: Record<string, Manual> = {};
   stats: Stats = {
     time: 0, revenue: 0, sold: 0, soldValue: 0, manualPeeledSold: 0, manualRawSold: 0, factorySold: 0,
-    autoProcessedSold: 0, grabbed: 0, built: 0, maxMoney: 0, maxSoldRate: 0, maxGrabRate: 0, maxIncomeRate: 0, finishedAt: 0,
+    autoProcessedSold: 0, grabbed: 0, built: 0, maxMoney: 0, maxSoldRate: 0, maxGrabRate: 0, maxIncomeRate: 0, finishedAt: 0, freeStore: 50, // eingebauter Start-Speicher (kWh) – auch für ältere Spielstände
   };
   tick = 0;
   finished = false;

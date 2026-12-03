@@ -266,7 +266,7 @@ describe('Strom-Verkauf', () => {
   it('Überschuss bringt tagsüber Geld, nachts weniger, Mangel nichts', async () => {
     const { dayPhaseAt, daylightAt, POWER_SELL, DT } = await import('../src/sim/defs');
     const sim = Sim.newGame();
-    sim.stats.reqPower = true;
+    sim.stats.reqPower = true; sim.stats.freeStore = 0;
     sim.marketOn = false;
     sim.money = 1e9;
     sim.place('burner', eastEdge(sim) + 3, PILE_CY - 12, 0);   // 400 kW, kein Verbrauch
