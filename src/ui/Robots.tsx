@@ -55,11 +55,11 @@ export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () =
           )}
         </section>
         <section className="robot-card">
-          <div className="robot-head"><span className="robot-ico">🏗</span><div><b>Bau-Manager</b><small>Setzt alle 4 Sekunden selbst Greifarme an den Bananenberg und legt Förderbänder zur Base. Ist ein Sammler leergeräumt, schiebt er ihn samt Band näher an den Berg. Nimmt den besten freigeschalteten Sammler, den du dir leisten kannst (höchstens 40 Sammler).</small></div></div>
+          <div className="robot-head"><span className="robot-ico">🏗</span><div><b>Bau-Manager</b><small>Baut nichts Neues: Wenn ein Sammler keine Bananen mehr erreicht, schiebt er ihn näher an den Berg und verlängert sein Förderband bis dorthin. Gilt für alle deine Sammler. Das neue Band hängt sich an das alte an, das nicht mehr gebrauchte Stück verschwindet.</small></div></div>
           {sim.stats.bm ? (
             <div className="robot-actions">
               <button className={'btn' + (sim.stats.bm.on ? '' : ' ghost')} onClick={() => engine.run({ k: 'builder', on: !sim.stats.bm!.on })}>{sim.stats.bm.on ? 'Eingeschaltet – ausschalten' : 'Ausgeschaltet – einschalten'}</button>
-              <span className="note">Schon {fmtInt(sim.stats.bm.n)} Sammler gebaut · {fmtInt(sim.stats.bm.moved ?? 0)}× nachgerückt</span>
+              <span className="note">Schon {fmtInt(sim.stats.bm.moved ?? 0)}× nachgerückt</span>
             </div>
           ) : (
             <div className="robot-actions">

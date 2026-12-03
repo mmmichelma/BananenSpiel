@@ -446,41 +446,26 @@ it('Start-Speicher lädt tagsüber nach, wenn er nicht voll ist', async () => {
   expect(sim.stats.battery!).toBeGreaterThan(10);
 });
 
-it('Bau-Manager baut Sammler samt Bändern zur Base und es kommen Bananen an', async () => {
-  const { Sim } = await import('../src/sim/sim');
-  const { applyCmd, validCmd } = await import('../src/sim/commands');
-  const { SIM_HZ, TOTAL } = await import('../src/sim/defs');
-  const sim = Sim.newGame();
-  sim.money = 200000;
-  expect(validCmd({ k: 'builder' })).toBe(true);
-  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(true);
-  expect(sim.money).toBe(120000);
-  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(false);
-  let farthest = Infinity;
-  for (let i = 0; i < SIM_HZ * 300; i++) {
-    sim.step();
-    if (i % (SIM_HZ * 20) === 0) { sim.money = Math.max(sim.money, 50000); expect(sim.audit().total).toBe(TOTAL); }
-  }
-  const cols = sim.buildingList().filter((b) => b.type.startsWith('grab') || b.type === 'vacuum');
-  console.log('BM', cols.length, sim.stats.bm, sim.stats.sold, sim.stats.grabbed);
-  expect(cols.length).toBeGreaterThan(3);
-  expect(sim.stats.grabbed).toBeGreaterThan(50);
-  expect(sim.stats.sold).toBeGreaterThan(20);
-});
-
-it('Bau-Manager: leergeräumter Sammler rückt samt Band an den Berg heran', async () => {
+it('Bau-Manager: baut nichts Neues, schiebt aber leergeräumte Sammler samt Band an den Berg', async () => {
   const { Sim, tileIndex } = await import('../src/sim/sim');
-  const { applyCmd } = await import('../src/sim/commands');
+  const { applyCmd, validCmd } = await import('../src/sim/commands');
   const { SIM_HZ, TOTAL, PILE_CX, PILE_CY } = await import('../src/sim/defs');
   const sim = Sim.newGame();
   sim.money = 500000;
-  applyCmd(sim, 'me', { k: 'builder' });
-  for (let i = 0; i < SIM_HZ * 40; i++) { sim.step(); sim.money = Math.max(sim.money, 100000); }
-  expect(sim.stats.bm!.n).toBeGreaterThan(2);
-  const id = sim.stats.bmCols![0];
-  const col = sim.get(id) as any;
-  const beltsBefore = [...sim.ents.values()].filter((e) => e.kind === 'belt').length;
-  // Bananen im Umkreis des Sammlers wegschieben (Summe bleibt gleich): in die Bergmitte
+  expect(validCmd({ k: 'builder' })).toBe(true);
+  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(true);
+  expect(sim.money).toBe(420000);
+  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(false);
+  // Ohne Sammler passiert nichts
+  for (let i = 0; i < SIM_HZ * 12; i++) sim.step();
+  expect(sim.buildingList().filter((b) => b.type === 'grab1').length).toBe(0);
+  // Einen Sammler samt Band von Hand setzen (Planer des Managers benutzen)
+  const plan = (sim as any).planCollectorSite('grab1');
+  expect(plan).toBeTruthy();
+  const col = sim.place('grab1', plan.x, plan.y, plan.dir)!;
+  for (const q of plan.path) sim.placeBelt(q.x, q.y, q.dir, 0);
+  for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
+  expect(sim.stats.grabbed).toBeGreaterThan(0);
   const mid = tileIndex(PILE_CX, PILE_CY);
   for (let y = col.y - 9; y <= col.y + 10; y++) for (let x = col.x - 9; x <= col.x + 10; x++) {
     const i = tileIndex(x, y);
@@ -490,7 +475,7 @@ it('Bau-Manager: leergeräumter Sammler rückt samt Band an den Berg heran', asy
   for (const b of sim.buildingList()) b.radTiles = null;
   for (let i = 0; i < SIM_HZ * 12; i++) sim.step();
   expect(sim.stats.bm!.moved ?? 0).toBeGreaterThan(0);
-  expect(sim.get(id)).toBeUndefined();   // alter Sammler ist weg
+  expect(sim.get(col.id)).toBeUndefined();                                    // alter Platz ist leer
+  expect(sim.buildingList().filter((b) => b.type === 'grab1').length).toBe(1); // es gibt weiterhin genau einen Sammler
   expect(sim.audit().total).toBe(TOTAL);
-  console.log('BELTS', beltsBefore, [...sim.ents.values()].filter((e) => e.kind === 'belt').length);
 });

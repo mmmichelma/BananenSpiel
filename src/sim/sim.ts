@@ -682,7 +682,7 @@ export class Sim {
   }
 
   /** Bester Platz für einen neuen Sammler: Bananen in Reichweite, kürzester Bandweg zur Base oder zu einer Bau-Manager-Linie */
-  private planCollectorSite(type: string): { x: number; y: number; dir: number; path: { x: number; y: number; dir: number; i: number }[] } | null {
+  private planCollectorSite(type: string, extra: number[] = []): { x: number; y: number; dir: number; path: { x: number; y: number; dir: number; i: number }[] } | null {
     const W = MAP_W, H = MAP_H;
     const par = new Int32Array(W * H).fill(-2), pdir = new Int8Array(W * H), dist = new Int16Array(W * H);
     const queue: number[] = [];
@@ -697,7 +697,7 @@ export class Sim {
       if (BUILDINGS[b.type].category !== 'sell' || !b.enabled) continue;
       for (const [cx, cy] of this.footprint(b.type, b.x, b.y, b.dir)) for (let d = 0; d < 4; d++) seed(cx + DX[d], cy + DY[d], (d + 2) % 4);
     }
-    for (const idx of this.stats.bmCells ?? []) {
+    for (const idx of [...extra, ...(this.stats.bmCells ?? [])]) {
       const e = this.ents.get(this.tiles[idx]);
       if (!e || e.kind !== 'belt') continue;
       for (let d = 0; d < 4; d++) { if (e.dir === d) continue; seed(e.x + DX[d], e.y + DY[d], (d + 2) % 4); } // nicht frontal in ein Band
@@ -740,78 +740,51 @@ export class Sim {
     return { x: best.x, y: best.y, dir: best.dir, path };
   }
 
-  /** Alte Bandlinie eines abgebauten Sammlers zurückbauen: ab seinem Ausgang, solange das Band niemand sonst speist */
-  private removeDeadLine(col: Building) {
-    const list = this.stats.bmCells ?? [];
+  /** Die Bandlinie, die nur dieser Sammler speist (ab seinem Ausgang, bis ein Band auch von anderen gespeist wird) */
+  private privateLine(col: Building): number[] {
+    const out: number[] = [];
     let [cx, cy] = outputCell(col);
     for (let guard = 0; guard < 80; guard++) {
       const e = this.entAt(cx, cy);
-      if (!e || e.kind !== 'belt' || !list.includes(tileIndex(cx, cy))) return;
-      // speist noch ein anderes Band / ein anderer Sammler dieses Feld?
+      if (!e || e.kind !== 'belt') break;
       let fed = false;
       for (let d = 0; d < 4 && !fed; d++) {
-        const nx = cx + DX[d], ny = cy + DY[d];
-        const n = this.entAt(nx, ny);
+        const n = this.entAt(cx + DX[d], cy + DY[d]);
         if (!n || n.id === col.id) continue;
-        if (n.kind === 'belt') { if (n.x + DX[n.dir] === cx && n.y + DY[n.dir] === cy && !(nx === col.x && ny === col.y)) fed = true; }
+        if (n.kind === 'belt') { if (n.x + DX[n.dir] === cx && n.y + DY[n.dir] === cy && !out.includes(tileIndex(n.x, n.y))) fed = true; }
         else if (BUILDINGS[n.type].category === 'collector') { const [oxx, oyy] = outputCell(n); if (oxx === cx && oyy === cy) fed = true; }
       }
-      if (fed) return;
-      const next: [number, number] = [cx + DX[e.dir], cy + DY[e.dir]];
-      this.demolish(e.id);
-      const k = list.indexOf(tileIndex(cx, cy)); if (k >= 0) list.splice(k, 1);
-      [cx, cy] = next;
+      if (fed) break;
+      out.push(tileIndex(cx, cy));
+      cx += DX[e.dir]; cy += DY[e.dir];
     }
+    return out;
   }
 
-  /** Alle 4 s: ein leergeräumter Sammler rückt an den Berg heran (samt Band), sonst kommt ein neuer Sammler dazu */
+  /** Alle 4 s: ein leergeräumter Sammler rückt samt Band an den Berg heran (es werden keine neuen gebaut) */
   private tickBuilder() {
     const bm = this.stats.bm;
     if (!bm || !bm.on || this.tick % (SIM_HZ * 4) !== 0 || this.handLocked) return;
-    const cols = (this.stats.bmCols ?? (this.stats.bmCols = [])).filter((id) => { const e = this.ents.get(id); return !!e && e.kind === 'building' && BUILDINGS[e.type].category === 'collector'; });
-    this.stats.bmCols = cols;
-    // 1) Leergeräumter Sammler: ranschieben
-    for (const id of cols) {
-      const d = this.ents.get(id) as Building;
+    for (const d of this.buildings) {
+      if (BUILDINGS[d.type].category !== 'collector' || !d.enabled || d.type === 'wheel') continue;
       if (this.pileInRange(d.type, d.x, d.y, d.level, 1) > 0) continue;
-      const plan = this.planCollectorSite(d.type);
+      const line = this.privateLine(d);
+      const plan = this.planCollectorSite(d.type, line);
       if (!plan) continue;
-      const tier = cols.length >= 12 ? 2 : cols.length >= 4 ? 1 : 0;
-      const cost = plan.path.length * BELT_TIERS[tier].price + 50;
-      if (this.money < cost) return;
-      const old = d;
-      // neuen Sammler setzen (Level behalten), dann den alten samt Band abbauen
-      const lvl = old.level;
-      const nb = this.place(old.type, plan.x, plan.y, plan.dir, { level: lvl });
+      const tier = 0 + (this.entAt(...outputCell(d))?.kind === 'belt' ? (this.entAt(...outputCell(d)) as Belt).tier : 0);
+      const cost = plan.path.length * BELT_TIERS[tier].price + buildCost(d.type, d.level);
+      if (this.money < cost) continue;
+      const nb = this.place(d.type, plan.x, plan.y, plan.dir, { level: d.level });
       if (!nb) continue;
       const list = this.stats.bmCells ?? (this.stats.bmCells = []);
-      for (const p of plan.path) if (this.placeBelt(p.x, p.y, p.dir, tier) && !list.includes(p.i)) list.push(p.i);
-      this.removeDeadLine(old);
-      this.demolish(old.id);
-      this.stats.bmCols = cols.filter((x) => x !== old.id).concat(nb.id);
+      for (const q of plan.path) if (this.placeBelt(q.x, q.y, q.dir, tier) && !list.includes(q.i)) list.push(q.i);
+      // altes Bandstück bis zur Anschlussstelle abbauen
+      for (const idx of this.privateLine(d)) { const e = this.ents.get(this.tiles[idx]); if (e && e.kind === 'belt') { this.demolish(e.id); const k = list.indexOf(idx); if (k >= 0) list.splice(k, 1); } }
+      this.demolish(d.id);
       bm.moved = (bm.moved ?? 0) + 1;
       this.events.push({ t: 'managerUp', id: nb.id });
       return;
     }
-    // 2) Neuer Sammler
-    let type = '';
-    for (const t of ['vacuum', 'grab2', 'grab1']) if (this.isUnlocked(t) && this.money >= BUILDINGS[t].price * 3 + 300) { type = t; break; }
-    if (!type) return;
-    let collectors = 0;
-    for (const b of this.buildings) if (BUILDINGS[b.type].category === 'collector') collectors++;
-    if (collectors >= 40) return;
-    const plan = this.planCollectorSite(type);
-    if (!plan) return;
-    const tier = collectors >= 12 ? 2 : collectors >= 4 ? 1 : 0;
-    const cost = BUILDINGS[type].price + plan.path.length * BELT_TIERS[tier].price;
-    if (this.money < cost * 1.5) return;
-    const col = this.place(type, plan.x, plan.y, plan.dir);
-    if (!col) return;
-    const list = this.stats.bmCells ?? (this.stats.bmCells = []);
-    for (const p of plan.path) if (this.placeBelt(p.x, p.y, p.dir, tier) && !list.includes(p.i)) list.push(p.i);
-    (this.stats.bmCols ?? (this.stats.bmCols = [])).push(col.id);
-    bm.n++;
-    this.events.push({ t: 'managerUp', id: col.id });
   }
 
   private tickManager() {
