@@ -373,8 +373,10 @@ export const GOALS: GoalDef[] = [
 export const TRUCK_EVERY: Record<string, number> = { base: 20, sell1: 30, sell2: 24, sell3: 18, sell4: 12, port: 8 };
 
 // ---------------------------------------------------------------- Level & Technologiebaum
-/** Je LEVEL_EVERY verkaufte Bananen steigt man ein Level auf und bekommt SKILL_POINTS Skillpunkte */
-export const LEVEL_EVERY = 10_000;
+/** Level steigt mit den verkauften Bananen (Level 2 nach 150, Level 5 nach 2.400, Level 10 nach 12.150, Level 50 nach 360.000) – je Level SKILL_POINTS Skillpunkte */
+export const LEVEL_K = 150;
+/** Verkaufte Bananen, ab denen Level L erreicht ist (anfangs schnell, später langsamer) */
+export const levelStart = (level: number) => LEVEL_K * (level - 1) * (level - 1);
 export const SKILL_POINTS = 3;
 export interface SkillNode { id: string; name: string; branch: string; cost: number; req?: string; unlocks: string[]; desc: string }
 export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [

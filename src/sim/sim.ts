@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient, SIM_HZ, TRUCK_EVERY,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
-  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_EVERY, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_K, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, PROD_BASE, INGREDIENTS } from './recipes';
 
@@ -956,7 +956,7 @@ export class Sim {
   }
   /** Automatisierung noch gesperrt? (erst Hände aufrüsten) */
   /** Spielerlevel: je 10.000 verkaufte Bananen eins */
-  get playerLevel(): number { return 1 + Math.floor(this.stats.sold / LEVEL_EVERY); }
+  get playerLevel(): number { return 1 + Math.floor(Math.sqrt(this.stats.sold / LEVEL_K)); }
   get skillPointsEarned(): number { return (this.playerLevel - 1) * SKILL_POINTS; }
   get skillPointsSpent(): number { let n = 0; for (const id of this.stats.skills ?? []) n += SKILLS.find((k) => k.id === id)?.cost ?? 0; return n; }
   get skillPoints(): number { return this.skillPointsEarned - this.skillPointsSpent; }

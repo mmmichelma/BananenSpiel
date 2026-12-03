@@ -398,7 +398,7 @@ it('Level & Skilltree: Gebäude gesperrt bis zum Freischalten', async () => {
   expect(sim.place('grab2', X, Y, 0)).toBeNull();          // gesperrt
   expect(sim.place('sell1', X, Y + 8, 0)).toBeTruthy();    // Startgebäude
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'grab2' })).toBe(false); // keine Skillpunkte
-  sim.stats.sold = 10_000;                                  // Level 2 → 3 Punkte
+  sim.stats.sold = 150;                                     // Level 2 → 3 Punkte
   expect(sim.playerLevel).toBe(2);
   expect(sim.skillPoints).toBe(3);
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'vacuum' })).toBe(false); // Voraussetzung fehlt
