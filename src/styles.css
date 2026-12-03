@@ -90,11 +90,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 
 .hint {
   position: absolute; top: 74px; left: 50%; transform: translateX(-50%); z-index: 9; max-width: min(640px, 92vw);
-  display: flex; gap: 10px; align-items: center; padding: 9px 12px 9px 16px; border-radius: 12px;
-  background: linear-gradient(90deg, rgba(255, 210, 31, 0.95), rgba(255, 186, 31, 0.95)); color: #2a2000; font-weight: 600; font-size: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); animation: pop 0.3s ease;
+  display: flex; gap: 10px; align-items: center; padding: 8px 10px 8px 14px; border-radius: 12px;
+  background: rgba(24, 27, 34, 0.88); color: #f3f0e4; font-weight: 600; font-size: 13.5px; border: 1px solid rgba(255, 210, 31, 0.45); border-left: 4px solid #ffd21f;
+  backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); animation: pop 0.3s ease;
 }
-.hint .x { background: rgba(0, 0, 0, 0.1); color: #2a2000; }
+.hint .x { background: rgba(255, 255, 255, 0.1); color: #f3f0e4; }
 @keyframes pop { from { transform: translateX(-50%) scale(0.92); opacity: 0; } }
 
 /* ------------------------------------------------------------ Bauleiste */

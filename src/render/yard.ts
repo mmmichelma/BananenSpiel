@@ -62,6 +62,7 @@ function truckGeometry(): THREE.BufferGeometry {
 
 export const WALL_H = 3.2;
 
+const LAKE = { x: -44, z: 34, r: 17 };
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // Asphalt mit Fahrspuren, Zebrastreifen und Absperrlinien als Decke über dem Boden
@@ -288,7 +289,7 @@ export class Yard {
         x = r() < 0.5 ? -10 - r() * 50 : MAP_W + 10 + r() * 50;
         z = -50 + r() * (MAP_H + 100);
         if (r() < 0.4) { x = -20 + r() * (MAP_W + 40); z = r() < 0.5 ? -8 - r() * 50 : MAP_H + 8 + r() * 50; }
-        if ((x < -4 || x > MAP_W + 4 || z < -4 || z > MAP_H + 4) && !(z > MAP_H && Math.abs(x - GATE_X) < 14)) break; // nicht auf die Zufahrtsstraße
+        if ((x < -4 || x > MAP_W + 4 || z < -4 || z > MAP_H + 4) && !(z > MAP_H && Math.abs(x - GATE_X) < 14) && Math.hypot(x - LAKE.x, (z - LAKE.z) / 0.7) > LAKE.r + 3) break; // nicht auf die Zufahrtsstraße
       }
       const h = 5 + r() * 9, lean = (r() - 0.5) * 0.25;
       this.q.setFromEuler(new THREE.Euler(lean, r() * 6, lean));
@@ -304,6 +305,37 @@ export class Yard {
     trunks.count = NP; crowns.count = cn;
     trunks.castShadow = crowns.castShadow = false;
     this.group.add(trunks, crowns);
+
+    // Bewuchs und Felsen rund um die Anlage, dazu ein kleiner See mit Schilf
+    const outside = (x: number, z: number) => (x < -5 || x > MAP_W + 5 || z < -5 || z > MAP_H + 5) && !(z > MAP_H && Math.abs(x - GATE_X) < 12) && Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + 4;
+    const spot = (): [number, number] => {
+      for (let k = 0; k < 40; k++) {
+        const x = -60 + r() * (MAP_W + 120), z = -60 + r() * (MAP_H + 120);
+        if (outside(x, z)) return [x, z];
+      }
+      return [-20, -20];
+    };
+    const NB = 150, NR = 60, NF = 420;
+    const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), NB);
+    const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0).translate(0, 0.35, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), NR);
+    const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 4).translate(0, 0.35, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), NF);
+    for (let i = 0; i < NB; i++) { const [x, z] = spot(); const sc = 0.8 + r() * 1.6; this.q.setFromEuler(new THREE.Euler(0, r() * 6, 0)); this.m4.compose(this.v.set(x, 0, z), this.q, this.s.set(sc * 1.3, sc * (0.7 + r() * 0.5), sc * 1.3)); bushes.setMatrixAt(i, this.m4); bushes.setColorAt(i, col.setHSL(0.25 + r() * 0.08, 0.5, 0.18 + r() * 0.1)); }
+    for (let i = 0; i < NR; i++) { const [x, z] = spot(); const sc = 0.6 + r() * 2.2; this.q.setFromEuler(new THREE.Euler(r() * 3, r() * 6, r() * 3)); this.m4.compose(this.v.set(x, 0, z), this.q, this.s.set(sc * 1.2, sc * 0.8, sc)); rocks.setMatrixAt(i, this.m4); rocks.setColorAt(i, col.setHSL(0.1, 0.06, 0.34 + r() * 0.16)); }
+    const fcol = ['#ffd21f', '#ffffff', '#ff6b6b', '#ff9ad5', '#ffe9a0'];
+    for (let i = 0; i < NF; i++) { const [cx0, cz0] = spot(); for (let k = 0; k < 1; k++) { this.q.identity(); this.m4.compose(this.v.set(cx0 + (r() - 0.5) * 3, 0, cz0 + (r() - 0.5) * 3), this.q, this.s.set(1, 0.6 + r() * 0.6, 1)); flowers.setMatrixAt(i, this.m4); flowers.setColorAt(i, col.set(fcol[Math.floor(r() * fcol.length)])); } }
+    bushes.castShadow = rocks.castShadow = true; bushes.frustumCulled = rocks.frustumCulled = flowers.frustumCulled = false;
+    this.group.add(bushes, rocks, flowers);
+    // See
+    const lakeMat = new THREE.MeshStandardMaterial({ color: '#2f8fb8', roughness: 0.12, metalness: 0.25, emissive: '#0a3550', emissiveIntensity: 0.35 });
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r, 40).rotateX(-Math.PI / 2).scale(1, 1, 0.7), lakeMat);
+    lake.position.set(LAKE.x, -0.03, LAKE.z);
+    const shore = new THREE.Mesh(new THREE.RingGeometry(LAKE.r * 0.98, LAKE.r * 1.12, 40).rotateX(-Math.PI / 2).scale(1, 1, 0.7), new THREE.MeshStandardMaterial({ color: '#b9a36a', roughness: 1 }));
+    shore.position.set(LAKE.x, -0.04, LAKE.z);
+    const reedGeo = new THREE.CylinderGeometry(0.03, 0.05, 1.6, 4).translate(0, 0.8, 0);
+    const reeds = new THREE.InstancedMesh(reedGeo, new THREE.MeshStandardMaterial({ color: '#5f8a3a', roughness: 0.9 }), 120);
+    for (let i = 0; i < 120; i++) { const a = r() * Math.PI * 2, rr = LAKE.r * (1.0 + r() * 0.16); this.q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3)); this.m4.compose(this.v.set(LAKE.x + Math.cos(a) * rr, 0, LAKE.z + Math.sin(a) * rr * 0.7), this.q, this.s.set(1, 0.6 + r() * 0.9, 1)); reeds.setMatrixAt(i, this.m4); }
+    reeds.frustumCulled = false;
+    this.group.add(lake, shore, reeds);
 
     // Arbeiter und Gabelstapler
     const bodyGeo = new THREE.CapsuleGeometry(0.13, 0.34, 3, 6).translate(0, 0.45, 0);
