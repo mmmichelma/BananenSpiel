@@ -175,6 +175,16 @@ export default function App() {
           {modal === 'goals' && <GoalsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'room' && <RoomModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'settings' && <SettingsModal engine={engine} onClose={() => setModal('none')} />}
+          {engine.prestigeOffer && !sim.finished && (
+            <div className="modal-bg"><div className="modal">
+              <h2>🌟 1 Million $ geschafft!</h2>
+              <p>Du kannst jetzt <b>Prestige</b> wählen: Die Fabrik startet neu, du bekommst dauerhaft <b>+10 % Erlös</b> (Franchise) und dein neues Ziel sind <b>10 Mio $</b> Kontostand – mit Bonus schaffst du das schneller. Oder du spielst einfach weiter.</p>
+              <div className="actions row">
+                <button className="btn" onClick={() => { engine.prestigeOffer = false; engine.emit(); }}>Weiterspielen</button>
+                <button className="btn" onClick={() => engine.prestige()}>🌟 Prestige (Neustart, Ziel 10 Mio $)</button>
+              </div>
+            </div></div>
+          )}
           {sim.finished && !endSeen && <EndScreen engine={engine} onClose={() => setEndSeen(true)} />}
         </>
       )}

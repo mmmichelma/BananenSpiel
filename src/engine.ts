@@ -1013,6 +1013,14 @@ export class Engine {
       else if (this.fusionWas) this.toast('⚛ Reaktor heruntergefahren – es fehlt ein Fusions-Bananen-Kern!', 'bad');
     }
     this.fusionWas = burning;
+    // Prestige: ab 1 Mio $ darf man mit Bonus neu starten (Ziel dann 10 Mio $)
+    const st = this.sim.stats;
+    if (!st.creative && this.mode !== 'guest' && !st.prestigeAsked && st.maxMoney >= 1e6 && !st.prestigeGoal) { st.prestigeAsked = true; this.prestigeOffer = true; this.emit(); }
+    if (st.prestigeGoal && !st.prestigeDone && st.maxMoney >= st.prestigeGoal) {
+      st.prestigeDone = true;
+      ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));
+      this.showBanner('🌟 Prestige-Ziel erreicht!', '10 Mio $ geschafft – noch mehr dauerhafter Erlösbonus');
+    }
     // Franchise: gewonnene Partien zählen (nicht im Kreativmodus)
     if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone && this.mode !== 'guest') {
       this.sim.stats.fcDone = true;
@@ -1021,6 +1029,15 @@ export class Engine {
     }
   }
   private fusionWas = false;
+  prestigeOffer = false;
+  async prestige() {
+    this.prestigeOffer = false;
+    ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));
+    await this.newGame();
+    this.sim.stats.prestigeGoal = 10_000_000;
+    this.sim.stats.prestigeAsked = true;
+    this.showBanner('🌟 Prestige-Lauf', 'Ziel: 10 Mio $ Kontostand · dauerhaft mehr Erlös');
+  }
   /** Auswahl für das nächste neue Spiel (Karte und Szenario) */
   optMap = 'berg';
   optScn = '';

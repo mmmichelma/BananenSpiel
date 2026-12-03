@@ -58,6 +58,12 @@ export function EconomyModal({ engine, onClose }: { engine: Engine; onClose: () 
                     <div className="shop-main">
                       <b>{g.name}</b>
                       <small>{formatMoney(g.price)} pro Stück · {uses.map((r) => `${STAGES[r.banana].short} → ${STAGES[r.out].short}`).join(' · ')}</small>
+                      {uses.map((r, k) => {
+                        const gain = sellValue(r.out) - sellValue(r.banana) - g.price;
+                        return <small key={k} className={gain >= 0 ? 'ok' : 'bad'}>
+                          Bringt: {STAGES[r.banana].name} ({formatMoney(sellValue(r.banana))}) + {g.name} ({formatMoney(g.price)}) → {STAGES[r.out].name} {STAGES[r.out].fuel ? '(Reaktor-Brennstoff)' : `(${formatMoney(sellValue(r.out))}) = ${gain >= 0 ? '+' : ''}${formatMoney(gain)} Gewinn pro Stück`}
+                        </small>;
+                      })}
                     </div>
                     {open
                       ? <span className="shop-state ok">{used ? `${used}× im Einsatz` : 'Freigeschaltet'}</span>

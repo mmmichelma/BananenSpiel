@@ -132,6 +132,9 @@ export interface Stats {
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
   franchise?: number;  // Franchise-Stufe (Neues Spiel+): +10 % Verkaufserlös je Stufe
+  prestigeAsked?: boolean; // Prestige-Angebot (1 Mio $) schon gezeigt
+  prestigeGoal?: number;   // Prestige-Lauf: Ziel-Kontostand
+  prestigeDone?: boolean;
   fcDone?: boolean;    // Franchise dieser Partie schon gezählt
   map?: string;        // Kartenform (Standard: Bananenberg)
   scn?: { id: string; state: number }; // Szenario: 0 läuft, 1 geschafft, 2 gescheitert
