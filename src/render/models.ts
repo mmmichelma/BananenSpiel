@@ -1749,6 +1749,24 @@ function buildBurner(type: string): Model {
   return finish(type, d, lamp, 6.0, (c) => { const w = c.status === 'working'; rotor.rotation.x += c.dt * (w ? 8 : 0.3); }, [em]);
 }
 
+function buildBattery(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  const big = type === 'bigbattery';
+  const n = big ? 5 : 3;
+  basePlate(d, n, n);
+  const cells: THREE.Object3D[] = [];
+  const cols = big ? 3 : 2;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) {
+    const x = (i - (cols - 1) / 2) * (big ? 1.4 : 1.1), z = (j - (cols - 1) / 2) * (big ? 1.4 : 1.1);
+    box(d, big ? 1.1 : 0.9, big ? 1.5 : 1.2, big ? 1.1 : 0.9, m.steel, x, big ? 0.95 : 0.8, z);
+    cells.push(box(d, big ? 1.12 : 0.92, 0.18, big ? 1.12 : 0.92, m.green ?? m.yellow, x, big ? 1.5 : 1.25, z));
+  }
+  const lamp = lampAt(d, -n / 2 + 0.3, 1.6, -n / 2 + 0.3);
+  flatten(d, [lamp]);
+  return finish(type, d, lamp, 4.0, () => {}, []);
+}
+
 function buildPort(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
@@ -2127,7 +2145,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
-  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner,
+  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner, battery: buildBattery, bigbattery: buildBattery,
   tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
   blender: buildBlender, refiner: buildRefiner, plasma: buildPlasma, synth: buildSynth, depot: buildDepot, airport: buildAirport, fusion: buildFusion,
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),

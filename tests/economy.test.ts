@@ -269,22 +269,47 @@ describe('Strom-Verkauf', () => {
     sim.stats.reqPower = true;
     sim.marketOn = false;
     sim.money = 1e9;
-    sim.place('solarpark', eastEdge(sim) + 3, PILE_CY - 12, 0);   // 100 kW, kein Verbrauch
+    sim.place('burner', eastEdge(sim) + 3, PILE_CY - 12, 0);   // 400 kW, kein Verbrauch
     sim.recalcPower();
-    expect(sim.power.supply).toBe(100);
+    expect(sim.power.supply).toBe(400);
     // Mittag
     sim.tick = Math.round(((0.5 - 0.34) * 600) / DT);
     expect(daylightAt(dayPhaseAt(sim.tick))).toBeGreaterThan(0.95);
     const m0 = sim.money;
     for (let i = 0; i < 20 * 10; i++) { sim.step(); sim.tick = Math.round(((0.5 - 0.34) * 600) / DT); }
-    expect(sim.money - m0).toBeGreaterThan(100 * POWER_SELL * 10 * 0.9);
+    expect(sim.money - m0).toBeGreaterThan(400 * POWER_SELL * 10 * 0.9);
     expect(sim.stats.powerRevenue ?? 0).toBeGreaterThan(0);
     // Mitternacht
     sim.tick = Math.round(((1 - 0.34) * 600) / DT);
     expect(daylightAt(dayPhaseAt(sim.tick))).toBe(0);
     const m1 = sim.money;
     for (let i = 0; i < 20 * 5; i++) { sim.step(); sim.tick = Math.round(((1 - 0.34) * 600) / DT); }
-    expect(sim.money - m1).toBeGreaterThan(100 * POWER_SELL * 5 * 0.3);
-    expect(sim.money - m1).toBeLessThan(100 * POWER_SELL * 5 * 0.5);
+    expect(sim.money - m1).toBeGreaterThan(400 * POWER_SELL * 5 * 0.3);
+    expect(sim.money - m1).toBeLessThan(400 * POWER_SELL * 5 * 0.5);
+  });
+
+  it('Solar liefert nachts nichts, ein Akku füllt sich am Tag und überbrückt die Nacht', async () => {
+    const { DT } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.stats.reqPower = true;
+    sim.marketOn = false;
+    sim.money = 1e9;
+    const x = eastEdge(sim) + 3;
+    sim.place('solarpark', x, PILE_CY - 12, 0);
+    sim.place('solarpark', x + 6, PILE_CY - 12, 0);
+    sim.place('battery', x, PILE_CY - 20, 0);
+    sim.place('grab1', x + 10, PILE_CY - 1, 0);   // braucht Strom
+    sim.recalcPower();
+    const night = Math.round(((1 - 0.34) * 600) / DT), noon = Math.round(((0.5 - 0.34) * 600) / DT);
+    sim.tick = night; sim.recalcPower();
+    expect(sim.power.supply).toBe(0);
+    sim.tick = noon;
+    for (let i = 0; i < 20 * 30; i++) { sim.step(); sim.tick = noon; }
+    expect(sim.stats.battery ?? 0).toBeGreaterThan(100);
+    const full = sim.stats.battery ?? 0;
+    sim.tick = night;
+    for (let i = 0; i < 20 * 5; i++) { sim.step(); sim.tick = night; }
+    expect(sim.power.factor).toBe(1);               // Akku trägt die Maschine
+    expect(sim.stats.battery ?? 0).toBeLessThan(full);
   });
 });

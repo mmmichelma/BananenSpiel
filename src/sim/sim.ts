@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
 
@@ -136,6 +136,7 @@ export interface Stats {
   airRevenue?: number; // Erlös aus Frachtflügen
   fuelBurned?: number; // verbrannte Fusions-Kerne
   powerRevenue?: number; // Erlös aus verkauftem Überschuss-Strom
+  battery?: number;      // kJ im Akku
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
@@ -490,16 +491,23 @@ export class Sim {
     if (this.netDirty) this.rebuild();
     const hard = !!this.stats.reqPower;
     let demand = 0, supply = (hard ? 0 : GRID_KW) + (this.stats.freeKw ?? 0);
-    let fusion = false;
+    let fusion = false, cap = 0;
+    const sun = sunAt(this.tick);
     for (const b of this.buildings) {
       const def = BUILDINGS[b.type];
       if (!b.enabled) continue;
       if (b.type === 'fusion') { if (b.progress > 0) { supply += FUSION.kw; fusion = true; } }
-      else if (def.kw) supply += def.kw;
+      else if (def.store) cap += def.store;
+      else if (def.kw) supply += b.type.startsWith('solar') ? def.kw * sun : def.kw;
       else demand += powerDemand(def, b.level);
     }
     this.fusionOn = fusion;
-    this.power = { demand, supply, factor: demand <= supply || demand === 0 ? 1 : Math.max(hard ? 0 : MIN_POWER, supply / demand) };
+    this.batteryCap = cap;
+    const charge = Math.min(cap, this.stats.battery ?? 0);
+    this.stats.battery = charge;
+    // Fehlt Strom, springt der Akku ein (solange er etwas hat)
+    const covered = demand > supply && charge > (demand - supply) * 1.05;
+    this.power = { demand, supply, factor: demand <= supply || demand === 0 || covered ? 1 : Math.max(hard ? 0 : MIN_POWER, supply / demand) };
   }
   /** Gratis-Strom, damit Sofort-Bauten nicht im Stromausfall enden */
   private grantPower() {
@@ -671,16 +679,38 @@ export class Sim {
   // Überschüssiger Strom wird tagsüber verkauft (nur wenn alles versorgt ist)
   powerIncome = 0; // $/s im Moment (für die Anzeige)
   powerSurplus = 0; // kW Überschuss (auch nachts, für die Anzeige)
+  batteryCap = 0;   // kJ Fassungsvermögen aller Akkus
+  batteryFlow = 0;  // kW: + lädt, − entlädt
   private tickPowerSale() {
     this.powerIncome = 0;
     this.powerSurplus = 0;
+    this.batteryFlow = 0;
     if (this.power.factor < 1) return;
+    // Akku entlädt sich, wenn der Verbrauch die Erzeugung übersteigt
+    const net = this.power.supply - this.power.demand;
+    if (net < 0 && this.power.demand > 0) {
+      const use = Math.min(this.stats.battery ?? 0, -net * DT);
+      this.stats.battery = (this.stats.battery ?? 0) - use;
+      this.batteryFlow = -use / DT;
+      return;
+    }
     // Der kostenlose Grundanschluss älterer Spielstände (30 kW) und geschenkter Strom zählen nicht als Überschuss
     const free = this.stats.reqPower ? 0 : GRID_KW;
     const surplus = this.power.supply - this.power.demand - free - (this.stats.freeKw ?? 0);
     this.powerSurplus = Math.max(0, surplus);
     if (surplus <= 0) return;
-    const rate = surplus * POWER_SELL * (0.4 + 0.6 * daylightAt(dayPhaseAt(this.tick))); // nachts 40 %, mittags 100 %
+    // Überschuss füllt zuerst die Akkus, der Rest wird verkauft
+    let sellKw = surplus;
+    if (this.batteryCap > 0) {
+      const room = this.batteryCap - (this.stats.battery ?? 0);
+      const put = Math.max(0, Math.min(surplus * DT, room));
+      this.stats.battery = (this.stats.battery ?? 0) + put;
+      this.batteryFlow = put / DT;
+      sellKw = surplus - put / DT;
+    }
+    this.powerSurplus = Math.max(0, sellKw);
+    if (sellKw <= 0) return;
+    const rate = sellKw * POWER_SELL * (0.4 + 0.6 * daylightAt(dayPhaseAt(this.tick))); // nachts 40 %, mittags 100 %
     this.powerIncome = rate;
     const v = rate * DT;
     this.money += v;

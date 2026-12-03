@@ -95,7 +95,8 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
         </>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Strombedarf</dt><dd>{fmtNum(powerDemand(def, b.level), 0)} kW{sim.power.factor < 1 ? ` · Versorgung ${fmtPct(sim.power.factor, 0)}` : ''}</dd></>}
-        {!!def.kw && <><dt>Stromerzeugung</dt><dd>+{def.kw} kW</dd></>}
+        {!!def.kw && <><dt>Stromerzeugung</dt><dd>+{def.kw} kW{def.id.startsWith('solar') ? ' (nur tagsüber)' : ''}</dd></>}
+        {!!def.store && <><dt>Speicher</dt><dd>{fmtInt(sim.stats.battery ?? 0)} / {fmtInt(sim.batteryCap)} kJ (alle Akkus zusammen)</dd></>}
         {cat === 'sell' && <><dt>Kapazität</dt><dd>{def.rate} Bananen/s</dd><dt>Verkauft</dt><dd>{fmtInt(b.processed)}</dd></>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Auslastung</dt><dd>{fmtPct(Math.min(1, b.busy), 0)}</dd></>}
         {cat === 'machine' && def.recipes && <>

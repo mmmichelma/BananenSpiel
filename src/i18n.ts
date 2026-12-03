@@ -302,6 +302,9 @@ const PAIRS: [string, string][] = [
   ['✓ Claude-Konto erkannt: Deine Fabrik wird online gespeichert und ist auf jedem Gerät da.', '✓ Claude account detected: your factory is saved online and available on every device.'],
   ['Claude-Konto erkannt, aber Online-Speichern ist für dich nicht freigegeben (der Besitzer muss dich per E-Mail als Bearbeiter einladen). Deine Fabrik bleibt in diesem Browser.', 'Claude account detected, but online saving is not enabled for you (the owner must invite you by email as an editor). Your factory stays in this browser.'],
   ['Mit deinem Claude-Konto wirst du automatisch angemeldet. Ist keins erkennbar, spielst du mit deinem Namen und die Fabrik bleibt in diesem Browser.', 'You are signed in automatically with your Claude account. If none is detected, you play under your name and the factory stays in this browser.'],
+  ['Akku-Speicher', 'Battery storage'],
+  ['Großspeicher', 'Large battery hall'],
+  [' (nur tagsüber)', ' (daytime only)'],
   // Wirtschaft: Banane + 1 Zutat, Shop, Flughafen, Fusionsreaktor
   ['Wirtschaft', 'Economy'], ['Shop', 'Shop'], ['Zutaten-Shop', 'Ingredient shop'], ['🛒 Zutaten-Shop', '🛒 Ingredient shop'], ['🔗 Produktionskette', '🔗 Production chain'], ['✈ Flughafen & ⚛ Reaktor', '✈ Airport & ⚛ Reactor'],
   ['Wirtschaft: Zutaten-Shop, Produktionskette, Flughafen & Reaktor', 'Economy: ingredient shop, production chain, airport & reactor'],
