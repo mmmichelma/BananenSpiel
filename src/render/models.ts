@@ -2239,7 +2239,7 @@ GROW.blender = [1.0, 1.5]; GROW.refiner = [1.0, 1.75]; GROW.plasma = [1.0, 2.0];
 GROW.reactor = [15 / 9, 15 / 9];
 GROW.port = [11 / 6, 11 / 6];
 for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'storage', 'silo']) GROW[t] = [1.05, 1.5];
-for (const t of ['sell1', 'sell2', 'sell3', 'sell4']) GROW[t] = [1.4, 2.1]; // Verkaufsstände groß und gut sichtbar
+GROW.sell1 = [1.7, 2.3]; GROW.sell2 = [1.5, 2.2]; GROW.sell3 = [1.45, 2.2]; GROW.sell4 = [1.4, 2.2]; // Verkaufsstände: neben den LKW (≈ 2×5 Felder) realistisch groß
 
 // Dachaufbauten: jede Verarbeitungsstufe bekommt ihre eigene Silhouette (Glasdach, Sägedach, Schornstein, Tanks, Antenne …)
 function decorate(type: string, wrap: THREE.Group, T: number) {

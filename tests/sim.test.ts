@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildDemoLine, buildMegaFactory, buildEndgame } from './helpers/bigBuilds';
 import { Sim, generatePile, tileIndex } from '../src/sim/sim';
-import { DRONE_VALUE, FACTORY_SALE, UPGRADE_GROWTH, TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS, BELT_TIERS } from '../src/sim/defs';
+import { DRONE_VALUE, FACTORY_SALE, UPGRADE_GROWTH, TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS, BELT_TIERS } from '../src/sim/defs';
 
 function run(sim: Sim, seconds: number, check = true) {
   for (let i = 0; i < seconds * SIM_HZ; i++) {
@@ -414,7 +414,7 @@ describe('Größere Halle', () => {
     for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
     const d = JSON.parse(JSON.stringify(sim.serialize()));
     // so hätte derselbe Stand in der alten, kleineren Halle ausgesehen
-    const ox = 32, oy = 28;
+    const ox = (MAP_W - 128) / 2, oy = (MAP_H - 112) / 2;
     d.mw = 128; d.mh = 112;
     d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : (Math.floor(v / MAP_W) - oy) * 128 + (v % MAP_W) - ox));
     d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox, y: e.y - oy }));
@@ -423,6 +423,22 @@ describe('Größere Halle', () => {
     expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
     for (let i = 0; i < SIM_HZ * 10; i++) { back.step(); sim.step(); }
     expect(back.money).toBe(sim.money);
+    expect(back.audit().total).toBe(TOTAL);
+  });
+});
+
+describe('Halle 192×168', () => {
+  it('Spielstand aus der vorherigen Halle: Berg bleibt oben, Rest läuft gleich', () => {
+    const sim = Sim.newGame();
+    buildDemoLine(sim);
+    for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
+    const d = JSON.parse(JSON.stringify(sim.serialize()));
+    const ox = (MAP_W - 192) / 2;
+    d.mw = 192; d.mh = 168;
+    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : Math.floor(v / MAP_W) * 192 + (v % MAP_W) - ox));
+    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox }));
+    const back = Sim.deserialize(d);
+    expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
     expect(back.audit().total).toBe(TOTAL);
   });
 });
