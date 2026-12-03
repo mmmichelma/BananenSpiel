@@ -670,10 +670,15 @@ export class Sim {
 
   // Überschüssiger Strom wird tagsüber verkauft (nur wenn alles versorgt ist)
   powerIncome = 0; // $/s im Moment (für die Anzeige)
+  powerSurplus = 0; // kW Überschuss (auch nachts, für die Anzeige)
   private tickPowerSale() {
     this.powerIncome = 0;
-    if (!this.stats.reqPower || this.power.factor < 1) return;
-    const surplus = this.power.supply - this.power.demand;
+    this.powerSurplus = 0;
+    if (this.power.factor < 1) return;
+    // Der kostenlose Grundanschluss älterer Spielstände (30 kW) und geschenkter Strom zählen nicht als Überschuss
+    const free = this.stats.reqPower ? 0 : GRID_KW;
+    const surplus = this.power.supply - this.power.demand - free - (this.stats.freeKw ?? 0);
+    this.powerSurplus = Math.max(0, surplus);
     if (surplus <= 0) return;
     const rate = surplus * POWER_SELL * daylightAt(dayPhaseAt(this.tick));
     this.powerIncome = rate;
