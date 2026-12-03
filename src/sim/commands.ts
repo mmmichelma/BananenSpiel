@@ -26,7 +26,6 @@ export type Cmd =
   | { k: 'research'; id: string }
   | { k: 'mega' }
   | { k: 'endgame' }
-  | { k: 'money'; amount: number }
   | { k: 'undo' }
   | { k: 'take'; tile: number }
   | { k: 'peel'; strip: number }
@@ -62,7 +61,6 @@ export function validCmd(c: unknown): c is Cmd {
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
     case 'research': return typeof o.id === 'string' && o.id.length < 20;
     case 'manager': return o.on === undefined || typeof o.on === 'boolean';
-    case 'money': return typeof o.amount === 'number' && Number.isFinite(o.amount) && o.amount >= 1 && o.amount <= 1e12;
     case 'sellHand': return int(o.station, 1, 1e9) && (o.peeledOnly === undefined || typeof o.peeledOnly === 'boolean');
     case 'take': return int(o.tile, -1, 1e6);
     case 'peel': return int(o.strip, 0, 2);
@@ -92,10 +90,10 @@ export function applyCmd(sim: Sim, pid: string, c: Cmd): boolean {
 function countBelts(sim: Sim) { let n = 0; for (const e of sim.ents.values()) if (e.kind === 'belt') n++; return n; }
 
 function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
-  // Abkürzungen (fertige Anlagen, Geld-Codes) machen den Spielstand zum Kreativ-Spielstand (keine Steam-Erfolge)
+  // Abkürzungen (fertige Anlagen) machen den Spielstand zum Kreativ-Spielstand (keine Steam-Erfolge)
   // Sofort-Bauten gibt es nur im Kreativmodus (Freischalten per Code)
   if ((c.k === 'demo' || c.k === 'mega' || c.k === 'endgame') && !sim.stats.creative) return false;
-  if (c.k === 'money' || c.k === 'creative') sim.stats.creative = true;
+  if (c.k === 'creative') sim.stats.creative = true;
   switch (c.k) {
     case 'place': return !!sim.place(c.type, c.x, c.y, c.dir);
     case 'belts': return sim.placeBeltPath(c.cells.map(([x, y, dir]) => ({ x, y, dir })), c.tier) > 0;
@@ -115,7 +113,6 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);
     case 'mega': return 'cost' in sim.buildMegaFactory();
     case 'endgame': return 'cost' in sim.buildEndgame();
-    case 'money': sim.money += Math.floor(c.amount); sim.stats.gifted = (sim.stats.gifted ?? 0) + Math.floor(c.amount); return true;
     case 'undo': return sim.undo(pid);
     case 'take': return sim.manualTake(c.tile, pid) > 0;
     case 'peel': return sim.manualPeel(c.strip, pid) > 0;

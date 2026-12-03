@@ -78,11 +78,10 @@ function CodeBox({ engine }: { engine: Engine }) {
     <form className="codebox" onSubmit={(e) => { e.preventDefault(); const r = engine.enterCode(code); setMsg(r); if (r.ok) setCode(''); }}>
       <label>Code eingeben</label>
       <div>
-        <input value={code} onChange={(e) => { setCode(e.target.value); setMsg(null); }} placeholder="z. B. GELD 5000" maxLength={40} autoCapitalize="characters" spellCheck={false} />
+        <input value={code} onChange={(e) => { setCode(e.target.value); setMsg(null); }} placeholder="Code" maxLength={40} autoCapitalize="characters" spellCheck={false} />
         <button className="btn small" type="submit">Einlösen</button>
       </div>
       {msg && <small className={msg.ok ? 'ok' : 'bad'}>{msg.text}</small>}
-      <small className="note">GELD 5000 · GELD 2 MIO · BANANENREGEN · MILLIONÄR</small>
     </form>
   );
 }
