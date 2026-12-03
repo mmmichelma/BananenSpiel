@@ -20,6 +20,7 @@ export type Cmd =
   | { k: 'paste'; bp: Blueprint; x: number; y: number }
   | { k: 'salvage' }
   | { k: 'drone' }
+  | { k: 'dronesOff'; off: boolean }
   | { k: 'droneUp'; up: 'speed' | 'cap' }
   | { k: 'manager'; on?: boolean }
   | { k: 'research'; id: string }
@@ -56,6 +57,7 @@ export function validCmd(c: unknown): c is Cmd {
           && (e.belt ? int(e.tier ?? 0, 0, BELT_TIERS.length - 1) : typeof e.type === 'string' && !!BUILDINGS[e.type] && int(e.level ?? 1, 1, 10)));
     }
     case 'salvage': case 'undo': case 'drone': return true;
+    case 'dronesOff': return typeof o.off === 'boolean';
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
     case 'research': return typeof o.id === 'string' && o.id.length < 20;
     case 'manager': return o.on === undefined || typeof o.on === 'boolean';
@@ -103,6 +105,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'salvage': return sim.sellSalvage() > 0;
     case 'drone': return sim.buyDrone();
     case 'droneUp': return sim.upgradeDrones(c.up);
+    case 'dronesOff': return sim.setDronesOff(c.off);
     case 'research': return sim.buyResearch(c.id);
     case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);
     case 'undo': return sim.undo(pid);

@@ -315,3 +315,22 @@ describe('Strom-Verkauf', () => {
     expect(sim.stats.battery ?? 0).toBeLessThan(full);
   });
 });
+
+describe('Drohnen ausschalten', () => {
+  it('ausgeschaltete Drohnen holen keine neuen Bananen', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    expect(applyCmd(sim, 'me', { k: 'drone' })).toBe(true);
+    run(sim, 20);
+    expect(sim.stats.droneSold ?? 0).toBeGreaterThan(0);
+    expect(applyCmd(sim, 'me', { k: 'dronesOff', off: true })).toBe(true);
+    run(sim, 10);                                  // laufende Lieferung wird fertig
+    const sold = sim.stats.droneSold ?? 0, left = sim.pileRemaining;
+    run(sim, 20);
+    expect(sim.stats.droneSold ?? 0).toBe(sold);
+    expect(sim.pileRemaining).toBe(left);
+    applyCmd(sim, 'me', { k: 'dronesOff', off: false });
+    run(sim, 20);
+    expect(sim.stats.droneSold ?? 0).toBeGreaterThan(sold);
+  });
+});

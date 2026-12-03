@@ -73,6 +73,7 @@ export class DroneView {
     while (this.list.length > ds.length) { const m = this.list.pop()!; this.group.remove(m.g); }
     ds.forEach((d, i) => {
       const m = this.list[i];
+      m.g.visible = !(sim.stats.dronesOff && d.st === 0);
       const x = d.px + (d.x - d.px) * alpha, z = d.pz + (d.z - d.pz) * alpha;
       // Flughöhe: über dem Berg/Boden, beim Greifen tiefer
       const gy = ground(x, z);

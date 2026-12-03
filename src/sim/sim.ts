@@ -137,6 +137,7 @@ export interface Stats {
   fuelBurned?: number; // verbrannte Fusions-Kerne
   powerRevenue?: number; // Erlös aus verkauftem Überschuss-Strom
   battery?: number;      // kWh im Akku
+  dronesOff?: boolean;   // Drohnen ausgeschaltet
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
@@ -536,6 +537,7 @@ export class Sim {
     return true;
   }
 
+  setDronesOff(off: boolean): boolean { this.stats.dronesOff = off; return true; }
   buyDrone(): boolean {
     if (this.handLocked) return false;
     if (this.drones.length >= DRONE_MAX) return false;
@@ -578,8 +580,11 @@ export class Sim {
     const bx = base.x + base.w / 2, bz = base.y + base.h + 0.6; // vor dem Verkaufstresen
     const speed = DRONE_SPEED[this.droneUp.speed] * DT;
     const cap = DRONE_CAP[this.droneUp.cap];
+    const off = !!this.stats.dronesOff;
     for (const d of this.drones) {
       d.px = d.x; d.pz = d.z;
+      // Ausgeschaltet: laufende Lieferung wird noch fertig, danach warten die Drohnen an der Base
+      if (off && d.st === 0) { this.flyTo(d, bx, bz, speed); continue; }
       if (d.st === 0) {
         if (d.tile < 0 || !this.pile[d.tile]) {
           // nächstes Feld am Bergrand nahe der Base

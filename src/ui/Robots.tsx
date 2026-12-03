@@ -29,6 +29,7 @@ export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () =
             <span>Verkauft <b>{fmtInt(sim.stats.droneSold ?? 0)}</b></span>
           </div>
           <div className="robot-actions">
+            <button className={'btn' + (sim.stats.dronesOff ? ' ghost' : '')} disabled={guest || n === 0} onClick={() => engine.run({ k: 'dronesOff', off: !sim.stats.dronesOff })}>{sim.stats.dronesOff ? 'Ausgeschaltet – einschalten' : 'Eingeschaltet – ausschalten'}</button>
             <button className="btn" disabled={guest || cost === null} onClick={() => buy(cost !== null && sim.money >= cost, { k: 'drone' }, 'Neue Drohne startet!')}>
               {cost === null ? 'Maximum erreicht' : `Drohne kaufen · ${formatMoney(cost)}`}
             </button>
