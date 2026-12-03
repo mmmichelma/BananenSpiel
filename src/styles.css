@@ -425,9 +425,9 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 
 /* ------------------------------------------------------------ Kompakte Bildschirme & Touch */
 html.compact .topbar { flex-wrap: nowrap; gap: 8px; padding: 5px 8px; top: 6px; left: 6px; right: 6px; }
 html.compact .brand > div { display: none; }
-html.compact .chips { flex-wrap: nowrap; overflow: hidden; justify-content: flex-start; gap: 4px; flex-basis: auto; order: 0; }
+html.compact .chips { flex-wrap: wrap; overflow: visible; justify-content: flex-start; gap: 4px; flex-basis: auto; order: 0; }
 html.compact .chip { padding: 5px 9px; font-size: 12.5px; flex: none; }
-html.compact .chip.progress, html.compact .chips .chip:nth-child(5) { display: none; }
+html.compact .chip.progress { display: none; }
 html.compact .top-actions { gap: 4px; flex: none; }
 html.compact .icon-btn { padding: 7px 8px; }
 html.compact .hide-sm { display: none; }
