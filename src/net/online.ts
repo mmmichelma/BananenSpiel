@@ -31,6 +31,9 @@ export class Online {
   friends: Friend[] = [];
   users = new Map<string, OnlineUser>(); // wer gerade online ist
   onChange: () => void = () => {};
+  /** Jemand möchte in meine Fabrik (nur wenn ich gerade Gastgeber bin) */
+  onJoinRequest: (r: { from: string; name: string; nonce: string }) => void = () => {};
+  private pendingJoin = new Map<string, (ok: boolean) => void>();
   private lobby: RealtimeChannel | null = null;
   private myWorld: string | null = null;
 
@@ -128,9 +131,32 @@ export class Online {
     ch.on('broadcast', { event: 'friends' }, ({ payload }) => {
       if (payload?.to === me.id || payload?.all) this.refreshFriends();
     });
+    // Beitritt nur auf Anfrage: der Gastgeber bekommt die Anfrage, der Gast die Antwort
+    ch.on('broadcast', { event: 'joinreq' }, ({ payload }) => {
+      if (payload?.to === me.id && typeof payload.from === 'string' && typeof payload.nonce === 'string') this.onJoinRequest({ from: payload.from, name: String(payload.name ?? '').slice(0, 24), nonce: payload.nonce });
+    });
+    ch.on('broadcast', { event: 'joinans' }, ({ payload }) => {
+      if (payload?.to !== me.id) return;
+      const done = this.pendingJoin.get(String(payload.nonce));
+      if (done) { this.pendingJoin.delete(String(payload.nonce)); done(!!payload.ok); }
+    });
     this.lobby = ch;
     ch.subscribe((status) => { if (status === 'SUBSCRIBED') this.track(); });
     await this.refreshFriends();
+  }
+
+  /** Beitritt bei einem Gastgeber anfragen: true = erlaubt, false = abgelehnt oder keine Antwort */
+  requestJoin(owner: string, timeoutMs = 45000): Promise<boolean> {
+    const me = this.me!;
+    const nonce = Math.random().toString(36).slice(2, 12);
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { this.pendingJoin.delete(nonce); resolve(false); }, timeoutMs);
+      this.pendingJoin.set(nonce, (ok) => { clearTimeout(t); resolve(ok); });
+      this.lobby?.send({ type: 'broadcast', event: 'joinreq', payload: { to: owner, from: me.id, name: me.name, nonce } });
+    });
+  }
+  answerJoin(to: string, nonce: string, ok: boolean) {
+    this.lobby?.send({ type: 'broadcast', event: 'joinans', payload: { to, nonce, ok } });
   }
 
   async setWorld(world: string | null) {

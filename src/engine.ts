@@ -194,6 +194,7 @@ export class Engine {
   // Mit Konto: die eigene Fabrik liegt auf dem Server, ich bin Gastgeber
   async startOnline() {
     const me = this.net.me!;
+    this.wireJoinRequests();
     await this.leaveWorld();
     let sim: Sim;
     const data = await this.net.loadWorld(me.id);
@@ -220,9 +221,33 @@ export class Engine {
     this.emit();
   }
 
-  // Einer Freundes-Fabrik beitreten (als Gast)
+  // Beitritt nur auf Anfrage: wer mitspielen will, fragt; der Gastgeber erlaubt oder lehnt ab
+  joinRequests: { from: string; name: string; nonce: string }[] = [];
+  private approved = new Set<string>();
+  private wireJoinRequests() {
+    this.net.onJoinRequest = (r) => {
+      if (this.mode !== 'host' || !this.worldOwner || this.worldOwner !== this.net.me?.id) { this.net.answerJoin(r.from, r.nonce, false); return; }
+      if (this.joinRequests.some((x) => x.from === r.from)) return;
+      this.joinRequests = [...this.joinRequests, r];
+      this.toast(`${r.name} möchte in deine Fabrik.`, 'good');
+      sfx.fanfare();
+      this.emit();
+    };
+  }
+  answerJoin(r: { from: string; name: string; nonce: string }, ok: boolean) {
+    if (ok) this.approved.add(r.from);
+    this.net.answerJoin(r.from, r.nonce, ok);
+    this.joinRequests = this.joinRequests.filter((x) => x.from !== r.from);
+    this.toast(ok ? `${r.name} darf mitspielen.` : `${r.name} wurde abgelehnt.`, ok ? 'good' : 'info');
+    this.emit();
+  }
+
+  // Einer Freundes-Fabrik beitreten (als Gast) – erst nach Zustimmung des Gastgebers
   async joinFriend(id: string, name: string) {
     if (this.worldOwner === id) return;
+    this.toast(`Anfrage an ${name} geschickt – warte auf die Antwort …`);
+    const ok = await this.net.requestJoin(id);
+    if (!ok) { this.toast(`${name} hat nicht zugestimmt (oder ist gerade nicht da).`, 'bad'); return; }
     await this.leaveWorld();
     this.mode = 'guest';
     this.pid = this.net.me!.id;
@@ -577,6 +602,8 @@ export class Engine {
     }
     if (this.link) { await this.link.close(); this.link = null; }
     this.players = [];
+    this.joinRequests = [];
+    this.approved.clear();
     this.cursors.clear();
     this.chat = [];
     this.pending = [];
@@ -597,6 +624,8 @@ export class Engine {
       cmd: (p) => {
         if (!p || p.e !== this.epoch || !validCmd(p.cmd)) return;
         if (!this.players.some((pl) => pl.id === p.pid)) return;
+        // Online-Fabriken: nur wer gefragt hat und erlaubt wurde, darf etwas bauen
+        if (!this.roomMode && p.pid !== this.net.me?.id && !this.approved.has(p.pid)) return;
         this.pending.push({ pid: p.pid, cmd: p.cmd });
       },
       sync_req: () => this.serveSync(),

@@ -208,6 +208,12 @@ export class PileView {
     const n1 = smoothNoise(x / 9, y / 9), n2 = smoothNoise(x / 6 + 31, y / 6 + 17);
     if (n1 > 0.58) { const t = (n1 - 0.58) * 2.4; g *= 1 + t * 0.06; r *= 1 - t * 0.16; b *= 1 - t * 0.26; }
     if (n2 > 0.66) { const t = (n2 - 0.66) * 2.5; r *= 1 - t * 0.12; g *= 1 - t * 0.22; b *= 1 - t * 0.4; }
+    // Großräumige Reife-Zonen: goldene Adern und hellere, frischere Felder wechseln sich ab (der Berg sieht gewachsen aus)
+    const n3 = smoothNoise(x / 15 + 71, y / 15 + 5);
+    const gold = (n3 - 0.5) * 0.28;
+    r *= 1 + gold * 0.9; g *= 1 + gold * 0.5; b *= 1 - gold * 0.6;
+    // Schattenkante am Fuß: der Berg setzt sich vom Boden ab
+    if (h > 0 && h < 1.4) { const t = 1 - h / 1.4; r *= 1 - t * 0.2; g *= 1 - t * 0.22; b *= 1 - t * 0.25; }
     col[k * 3] = r;
     col[k * 3 + 1] = g;
     col[k * 3 + 2] = b;

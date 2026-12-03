@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  HAND_GATE, FACTORY_SALE, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
 
@@ -135,6 +135,7 @@ export interface Stats {
   airFlights?: number; // Anzahl Frachtflüge
   airRevenue?: number; // Erlös aus Frachtflügen
   fuelBurned?: number; // verbrannte Fusions-Kerne
+  powerRevenue?: number; // Erlös aus verkauftem Überschuss-Strom
   creative?: boolean;  // Kreativmodus: Geld-Codes und Sofort-Bauten erlaubt
 }
 
@@ -665,6 +666,23 @@ export class Sim {
     const lvl = this.manuals[pid].up[id];
     for (const m of Object.values(this.manuals)) m.up[id] = lvl; // gilt für alle Mitspieler
     return true;
+  }
+
+  // Überschüssiger Strom wird tagsüber verkauft (nur wenn alles versorgt ist)
+  powerIncome = 0; // $/s im Moment (für die Anzeige)
+  private tickPowerSale() {
+    this.powerIncome = 0;
+    if (!this.stats.reqPower || this.power.factor < 1) return;
+    const surplus = this.power.supply - this.power.demand;
+    if (surplus <= 0) return;
+    const rate = surplus * POWER_SELL * daylightAt(dayPhaseAt(this.tick));
+    this.powerIncome = rate;
+    const v = rate * DT;
+    this.money += v;
+    this.stats.revenue += v;
+    this.stats.powerRevenue = (this.stats.powerRevenue ?? 0) + v;
+    this.winRevenue[this.winSec % WINDOW] += v;
+    if (this.money > this.stats.maxMoney) this.stats.maxMoney = this.money;
   }
 
   private tickManual() {
@@ -1390,6 +1408,7 @@ export class Sim {
     }
     for (const belt of this.beltOrder) this.moveBelt(belt);
     for (const b of this.buildings) this.tickBuilding(b);
+    this.tickPowerSale();
     this.tickManual();
     this.tickDrones();
     this.tickManager();

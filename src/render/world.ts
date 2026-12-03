@@ -2,7 +2,7 @@
  * Der 3D-Renderer. Liest die Simulation, verändert sie aber nie.
  */
 import * as THREE from 'three';
-import { MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, BUILDINGS, machineSpeed, collectorRadius, DX, DY } from '../sim/defs';
+import { MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, BUILDINGS, machineSpeed, collectorRadius, DX, DY, dayPhaseAt } from '../sim/defs';
 import { AIRPORT, FUSION } from '../sim/recipes';
 import { Sim, Building, Ent, outputCell, inputCells, hasInput, hasOutput, rotatedSize, tileIndex, Blueprint } from '../sim/sim';
 import { PileView } from './pileView';
@@ -364,7 +364,7 @@ export class GameRenderer {
   dayPhase = 0.34;          // 0 = Mitternacht, 0.5 = Mittag (Start: Vormittag)
   private dayCol = { bg: new THREE.Color(V.sky), night: new THREE.Color('#0e1220'), sunDay: new THREE.Color(V.sun.color), sunNight: new THREE.Color('#7f9cff'), dusk: new THREE.Color('#ff9a5a') };
   private updateDayNight(dt: number) {
-    if (this.dayNight) this.dayPhase = (this.dayPhase + dt / 600) % 1; // 10 Minuten pro Tag
+    if (this.dayNight) this.dayPhase = dayPhaseAt(this.sim.tick); // dieselbe Tageszeit wie in der Simulation (Strom-Verkauf)
     const p = this.dayNight ? this.dayPhase : 0.5;
     const day = THREE.MathUtils.smoothstep(Math.sin((p - 0.25) * Math.PI * 2), -0.25, 0.35); // 0 Nacht … 1 Tag
     const dusk = Math.max(0, 1 - Math.abs(Math.sin((p - 0.25) * Math.PI * 2)) * 4) * (1 - Math.abs(day - 0.5) * 2 + 0.3);

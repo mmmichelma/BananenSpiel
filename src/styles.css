@@ -590,3 +590,7 @@ html.compact .minimap { bottom: 64px; }
 
 .belt-all { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(20,24,32,.85); border: 1px solid var(--line); }
 .belt-all span { font-size: 12.5px; font-weight: 700; opacity: .85; margin-right: 4px; }
+
+.join-requests { position: fixed; top: calc(var(--topbar-h, 70px) + 12px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; }
+.join-req { display: flex; gap: 14px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--panel-solid); border: 2px solid var(--yellow); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 15px; }
+.join-req div { display: flex; gap: 8px; }

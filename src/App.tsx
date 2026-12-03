@@ -149,6 +149,16 @@ export default function App() {
           {engine.tooltip && (
             <div className={'tooltip' + (engine.tooltip.ok ? '' : ' bad')} style={{ left: engine.tooltip.x + 16, top: engine.tooltip.y + 18 }}>{engine.tooltip.text}</div>
           )}
+          {engine.joinRequests.length > 0 && (
+            <div className="join-requests">
+              {engine.joinRequests.map((r) => (
+                <div key={r.from} className="join-req">
+                  <b>{r.name}</b> möchte in deine Fabrik.
+                  <div><button className="btn small" onClick={() => engine.answerJoin(r, true)}>Erlauben</button><button className="btn small ghost" onClick={() => engine.answerJoin(r, false)}>Ablehnen</button></div>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="toasts">
             {engine.toasts.map((t) => <div key={t.id} className={'toast ' + t.kind}>{t.text}</div>)}
           </div>

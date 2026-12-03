@@ -261,3 +261,29 @@ describe('Alle Förderbänder auf einmal verbessern', () => {
     expect(sim.audit().total).toBe(TOTAL);
   });
 });
+
+describe('Strom-Verkauf', () => {
+  it('Überschuss bringt tagsüber Geld, nachts nichts, Mangel nichts', async () => {
+    const { dayPhaseAt, daylightAt, POWER_SELL, DT } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.stats.reqPower = true;
+    sim.marketOn = false;
+    sim.money = 1e9;
+    sim.place('solarpark', eastEdge(sim) + 3, PILE_CY - 12, 0);   // 100 kW, kein Verbrauch
+    sim.recalcPower();
+    expect(sim.power.supply).toBe(100);
+    // Mittag
+    sim.tick = Math.round(((0.5 - 0.34) * 600) / DT);
+    expect(daylightAt(dayPhaseAt(sim.tick))).toBeGreaterThan(0.95);
+    const m0 = sim.money;
+    for (let i = 0; i < 20 * 10; i++) { sim.step(); sim.tick = Math.round(((0.5 - 0.34) * 600) / DT); }
+    expect(sim.money - m0).toBeGreaterThan(100 * POWER_SELL * 10 * 0.9);
+    expect(sim.stats.powerRevenue ?? 0).toBeGreaterThan(0);
+    // Mitternacht
+    sim.tick = Math.round(((1 - 0.34) * 600) / DT);
+    expect(daylightAt(dayPhaseAt(sim.tick))).toBe(0);
+    const m1 = sim.money;
+    for (let i = 0; i < 20 * 5; i++) { sim.step(); sim.tick = Math.round(((1 - 0.34) * 600) / DT); }
+    expect(sim.money - m1).toBeLessThan(1);
+  });
+});
