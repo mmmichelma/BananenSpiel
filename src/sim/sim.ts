@@ -962,6 +962,17 @@ export class Sim {
     const have = this.stats.skills ?? [];
     return SKILLS.some((k) => have.includes(k.id) && k.unlocks.includes(type));
   }
+  /** Alter Spielstand: Skilltree einschalten – schon gebaute Gebäude (samt Vorstufen) bleiben freigeschaltet */
+  enableSkillGate(): boolean {
+    if (this.stats.skillGate) return false;
+    const have = new Set(this.stats.skills ?? []);
+    const used = new Set(this.buildingList().map((b) => b.type));
+    const add = (id: string) => { const k = SKILLS.find((x) => x.id === id); if (!k || have.has(id)) return; have.add(id); if (k.req) add(k.req); };
+    for (const k of SKILLS) if (k.unlocks.some((u) => used.has(u))) add(k.id);
+    this.stats.skills = [...have];
+    this.stats.skillGate = true;
+    return true;
+  }
   buySkill(id: string): boolean {
     const k = SKILLS.find((x) => x.id === id);
     if (!k) return false;
