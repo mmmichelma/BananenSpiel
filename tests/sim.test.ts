@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { buildDemoLine, buildMegaFactory, buildEndgame } from './helpers/bigBuilds';
 import { Sim, generatePile, tileIndex } from '../src/sim/sim';
 import { FACTORY_SALE, UPGRADE_GROWTH, TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
 
@@ -298,7 +299,7 @@ describe('Demo-Linie', () => {
   it('baut Greifarm + Band zur Base, verkauft und hält die Bilanz', () => {
     const sim = Sim.newGame();
     const money0 = sim.money;
-    const r = sim.buildDemoLine();
+    const r = buildDemoLine(sim);
     expect(r).not.toBeNull();
     expect(sim.money).toBeCloseTo(money0, 6);
     expect(sim.buildingList().some((b) => b.type === 'grab1')).toBe(true);
@@ -331,7 +332,7 @@ describe('Mega-Fabrik', () => {
   it('baut Ring + komplette Kette, verkauft Premium-Bananen und hält die Bilanz', () => {
     const sim = Sim.newGame();
     const m0 = sim.money;
-    const r = sim.buildMegaFactory();
+    const r = buildMegaFactory(sim);
     expect('cost' in r).toBe(true);
     expect(sim.money).toBeCloseTo(m0, 6);
     const samples: string[] = [];
@@ -351,7 +352,7 @@ describe('Mega-Fabrik', () => {
     console.log('Mega:', JSON.stringify(st), 'Einnahmen/s', Math.round(sim.rates().income), 'verkauft/s', sim.rates().sold.toFixed(1));
     expect(sim.audit().total).toBe(TOTAL);
     // zweites Mal geht nicht (Platz belegt)
-    expect('error' in sim.buildMegaFactory()).toBe(true);
+    expect('error' in buildMegaFactory(sim)).toBe(true);
   });
 });
 
@@ -382,7 +383,7 @@ describe('Roboter', () => {
 
   it('Manager-Roboter rüstet arbeitende Gebäude automatisch auf', () => {
     const sim = Sim.newGame();
-    sim.buildDemoLine();
+    buildDemoLine(sim);
     sim.money = 100000;
     expect(sim.buyManager()).toBe(true);
     for (let i = 0; i < SIM_HZ * 30; i++) sim.step();
@@ -394,7 +395,7 @@ describe('Roboter', () => {
 describe('Endausbau', () => {
   it('Kraftwerk: Bagger, Reaktoren und Raumhäfen laufen und verkaufen Premium', () => {
     const sim = Sim.newGame();
-    const r = sim.buildEndgame();
+    const r = buildEndgame(sim);
     expect('cost' in r).toBe(true);
     for (let i = 0; i < SIM_HZ * 60 * 5; i++) sim.step();
     const st: Record<string, string> = {};
@@ -409,7 +410,7 @@ describe('Endausbau', () => {
 describe('Größere Halle', () => {
   it('alter Spielstand (128×112) wird in die Mitte verschoben und läuft gleich weiter', () => {
     const sim = Sim.newGame();
-    sim.buildDemoLine();
+    buildDemoLine(sim);
     for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
     const d = JSON.parse(JSON.stringify(sim.serialize()));
     // so hätte derselbe Stand in der alten, kleineren Halle ausgesehen
@@ -429,7 +430,7 @@ describe('Größere Halle', () => {
 describe('Großes Kraftwerk', () => {
   it('Endausbau passt, und ältere Spielstände mit zu wenig Platz bekommen Geld und Bananen zurück', () => {
     const sim = Sim.newGame();
-    const r = sim.buildEndgame();
+    const r = buildEndgame(sim);
     expect('error' in r).toBe(false);
     const reactors = sim.buildingList().filter((b) => b.type === 'reactor');
     expect(reactors.length).toBe(4);
@@ -452,7 +453,7 @@ describe('Großes Kraftwerk', () => {
 describe('Endausbau trägt den ganzen Berg ab', () => {
   it('F10 allein schafft den Berg bis zur Mitte', () => {
     const sim = Sim.newGame();
-    expect('error' in sim.buildEndgame()).toBe(false);
+    expect('error' in buildEndgame(sim)).toBe(false);
     for (let i = 0; i < SIM_HZ * 3600; i++) sim.step();
     expect(sim.pileRemaining).toBe(0);
     expect(sim.audit().total).toBe(TOTAL);
@@ -499,10 +500,10 @@ describe('Strom und Markt', () => {
     expect(sim.power.factor).toBeGreaterThan(low);
     const mega = Sim.newGame();
     mega.money = 1e12;
-    expect('error' in mega.buildMegaFactory()).toBe(false);
+    expect('error' in buildMegaFactory(mega)).toBe(false);
     expect(mega.power.factor).toBe(1);
     const e = Sim.newGame();
-    expect('error' in e.buildEndgame()).toBe(false);
+    expect('error' in buildEndgame(e)).toBe(false);
     expect(e.power.factor).toBe(1);
   });
   it('Marktpreis schwankt um 1 und ist für alle gleich', async () => {
@@ -527,7 +528,7 @@ describe('Karten und Szenarien', () => {
     // Der Endausbau passt auch auf die anderen Karten (oder meldet sauber, dass kein Platz ist)
     for (const map of ['doppel', 'krater', 'kamm']) {
       const sim = Sim.newGame(map);
-      const r = sim.buildEndgame();
+      const r = buildEndgame(sim);
       expect('cost' in r || 'error' in r).toBe(true);
     }
   });
@@ -592,7 +593,7 @@ describe('Strom ist Pflicht', () => {
     expect(back.power.factor).toBe(lit.power.factor);
     // Sofort-Bauten bringen eigenen Strom mit
     const m = Sim.newGame(); m.stats.reqPower = true;
-    expect('error' in m.buildMegaFactory()).toBe(false);
+    expect('error' in buildMegaFactory(m)).toBe(false);
     expect(m.power.factor).toBe(1);
   });
 });

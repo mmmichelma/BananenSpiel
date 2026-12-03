@@ -40,7 +40,7 @@ function manualStep(dt: number) {
   if (htimer > 0) return;
   switch (hstate) {
     case 'grab':
-      if (m.slots.length < sim.hands) { sim.manualTake(-1); htimer = 0.8 / (1 + m.up.tool); return; }
+      if (m.slots.length < sim.hands) { sim.manualTake(-1); htimer = 0.8; return; }
       hstate = 'peel';
       return;
     case 'peel':
@@ -55,7 +55,7 @@ function manualStep(dt: number) {
       hstate = 'grab';
   }
 }
-const ORDER: ManualUpgradeId[] = ['tool', 'hands', 'strips', 'finger', 'tongs', 'hands', 'apprentice', 'tool', 'hands', 'autograb', 'strips', 'finger', 'apprentice'];
+const ORDER: ManualUpgradeId[] = ['hands', 'strips', 'finger', 'tongs', 'hands', 'apprentice', 'hands', 'autograb', 'strips', 'finger', 'apprentice'];
 function buyManual() {
   for (const id of ORDER) {
     const c = sim.manualUpgradeCost(id);

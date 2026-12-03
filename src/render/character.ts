@@ -58,8 +58,6 @@ export class Character {
   private blink = 3;
   private eyes: THREE.Object3D[] = [];
   private held: THREE.Mesh;
-  private tool = new THREE.Group();
-  private toolLevel = -1;
   grabTimer = 0;
   onStep: (() => void) | null = null;
   private helmetMat!: THREE.MeshStandardMaterial;
@@ -149,35 +147,11 @@ export class Character {
     }
     if (!heldGeo) heldGeo = bananaGeometry({ len: 0.5, radius: 0.07, bend: 0.12, seg: 12 });
     this.held = new THREE.Mesh(heldGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
-    this.held.position.set(0.05, -0.08, 0);
-    this.held.rotation.set(0, Math.PI / 2, 0.3);
+    this.held.position.set(0.14, -0.04, 0);
+    this.held.rotation.set(0, 0, -0.7);
     this.held.castShadow = true;
     J.wrR.add(this.held);
     this.held.visible = false;
-    this.tool.position.set(0.02, -0.06, 0.02);
-    this.tool.visible = false;
-    J.wrR.add(this.tool);
-  }
-
-  /** Werkzeug in der Hand: 0 = keins, 1 = Schaufel, 2 = Grabegabel, 3 = Profi-Schaufel */
-  setTool(level: number) {
-    if (level === this.toolLevel) return;
-    this.toolLevel = level;
-    this.tool.visible = level > 0;
-    this.tool.clear();
-    if (level <= 0) return;
-    const wood = std('#8a5a2a', 0.8), metal = std(level >= 3 ? '#ffcf40' : level === 2 ? '#c8d0d8' : '#9aa3ad', 0.3, level >= 3 ? 0.9 : 0.7);
-    const len = 0.55 + level * 0.08;
-    m(this.tool, new THREE.CylinderGeometry(0.018, 0.02, len, 8), wood, 0, -len / 2 + 0.1, 0);
-    if (level === 2) {
-      for (const z of [-0.06, 0, 0.06]) m(this.tool, new THREE.BoxGeometry(0.03, 0.2, 0.02), metal, 0.03, -len + 0.02, z);
-      m(this.tool, new THREE.BoxGeometry(0.03, 0.03, 0.15), metal, 0.03, -len + 0.12, 0);
-    } else {
-      const w = 0.16 + level * 0.03;
-      m(this.tool, new THREE.BoxGeometry(0.03, 0.2, w), metal, 0.03, -len + 0.04, 0);
-      m(this.tool, new THREE.BoxGeometry(0.1, 0.03, w), metal, 0.07, -len - 0.05, 0).rotation.z = -0.5;
-    }
-    this.tool.rotation.set(0, 0, 0);
   }
 
   private heldPeeled = false;
@@ -196,7 +170,6 @@ export class Character {
     this.heldPeeled = peeled;
   }
   grab() { this.grabTimer = 0.45; }
-  get hasTool() { return this.toolLevel > 0; }
 
   update(dt: number, speedWorld: number, air: boolean) {
     const speed = speedWorld / CHAR_SCALE; // Animation in Körpergröße rechnen (keine rutschenden Füße)
@@ -224,14 +197,6 @@ export class Character {
     T.shR = T.shR * (1 - w.grab) + 1.4 * w.grab;
     T.elR = T.elR * (1 - w.grab) - 0.2 * w.grab;
     if (this.held.visible || this.heldPeeled && this.heldPeeledMesh?.visible) { T.shR = Math.max(T.shR, 0.5); T.elR = -1.1; }
-    // Werkzeug: beim Greifen schwingt die Schaufel in einem Bogen nach vorne und hebt die Bananen an
-    if (this.tool.visible) {
-      const ph = this.grabTimer > 0 ? 1 - this.grabTimer / 0.45 : 0;
-      const swing = this.grabTimer > 0 ? Math.sin(ph * Math.PI) : 0;
-      this.tool.rotation.z = damp(this.tool.rotation.z, -0.35 + swing * 1.5, 22, dt);
-      this.tool.rotation.x = Math.sin(this.t * 1.3) * 0.04;
-      if (this.grabTimer > 0) { T.shR += swing * 0.7; }
-    }
     const k = 16;
     // Drehung um z: positiv = Bein/Arm schwingt nach vorne (+x)
     const rz = (o: THREE.Object3D, v: number) => { o.rotation.z = damp(o.rotation.z, v, k, dt); };

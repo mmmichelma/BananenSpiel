@@ -200,11 +200,13 @@ export class PileView {
     const foot = Math.max(0, 1 - h / 2.2);                            // unten am Berg
     const ao = Math.max(0.42, 1 - cavity * 0.45 - foot * 0.28);
     const top = Math.min(1, h / 14) * 0.12;                           // Gipfel bekommt mehr Licht
-    let r = (0.82 + top + hash(x, y) * 0.06) * ao, g = r * 0.97, b = r * 0.9;
+    // Hänge etwas dunkler (Schattenseiten), Kuppe und Rücken goldener: der Berg bekommt mehr Form
+    const slope = Math.min(1, Math.abs(h - wide) * 0.18);
+    let r = (0.84 + top * 1.4 + hash(x, y) * 0.1 - slope * 0.1) * ao, g = r * 0.97, b = r * 0.88;
     if (h <= 0) { r = 0.45; g = 0.44; b = 0.4; }
     // Reife-Flecken: großflächig etwas grüner oder brauner
     const n1 = smoothNoise(x / 9, y / 9), n2 = smoothNoise(x / 6 + 31, y / 6 + 17);
-    if (n1 > 0.62) { const t = (n1 - 0.62) * 2.2; g *= 1 + t * 0.04; r *= 1 - t * 0.12; b *= 1 - t * 0.2; }
+    if (n1 > 0.58) { const t = (n1 - 0.58) * 2.4; g *= 1 + t * 0.06; r *= 1 - t * 0.16; b *= 1 - t * 0.26; }
     if (n2 > 0.66) { const t = (n2 - 0.66) * 2.5; r *= 1 - t * 0.12; g *= 1 - t * 0.22; b *= 1 - t * 0.4; }
     col[k * 3] = r;
     col[k * 3 + 1] = g;

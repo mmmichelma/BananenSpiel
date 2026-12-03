@@ -6,10 +6,10 @@ describe('Werkstatt-Upgrades gelten für alle Mitspieler', () => {
     const sim = Sim.newGame();
     sim.money = 1e6;
     expect(sim.buyManualUpgrade('hands', 'a')).toBe(true);
-    expect(sim.buyManualUpgrade('tool', 'a')).toBe(true);
+    expect(sim.buyManualUpgrade('finger', 'a')).toBe(true);
     // B hat noch nie etwas getan, bekommt trotzdem die Upgrades
     expect(sim.handsOf('b')).toBe(2);
-    expect(sim.getManual('b').up.tool).toBe(1);
+    expect(sim.getManual('b').up.finger).toBe(1);
     // B nimmt eine Banane und kauft ein Upgrade: A hat es auch
     sim.manualTake(-1, 'b');
     expect(sim.buyManualUpgrade('hands', 'b')).toBe(true);

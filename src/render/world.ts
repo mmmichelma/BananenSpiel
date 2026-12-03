@@ -127,6 +127,8 @@ export class GameRenderer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.4, 520);
+    this.scene.add(this.camera); // damit Dinge „an der Kamera“ (Banane in der Hand) gezeichnet werden
+    this.initHeldView();
     this.scene.background = new THREE.Color(V.sky);
     this.scene.fog = new THREE.Fog(V.fog.color, V.fog.near, V.fog.far);
 
@@ -974,8 +976,6 @@ export class GameRenderer {
         if (this.tuning.effects && Math.random() < 0.6) this.rollFrom(ev.tile);
         // Im Laufen-Modus fliegt die Banane in die Hand der Figur
         this.fx.fly(this.pile.tileTop(ev.tile), this.player.root.position.clone().add(new THREE.Vector3(0, 0.7, 0)), 0.4, 0.8);
-        // Schaufel: Staubwolke und Schwung beim Schöpfen
-        if (this.player.hasTool) { this.player.grab(); if (this.tuning.effects) for (let k = 0; k < 2; k++) this.fx.dust(this.pile.tileTop(ev.tile).clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.1, (Math.random() - 0.5) * 0.5))); }
       } else if (ev.t === 'manualGrab' && ev.tile !== undefined) {
         // Fliegt zur Kamera (in den Schälbereich unten rechts)
         const to = new THREE.Vector3(0.72, -0.75, 0.5).unproject(this.camera);
@@ -1002,6 +1002,7 @@ export class GameRenderer {
       }
       this.moneyAcc.clear();
     }
+    if (this.heldGroup.visible && this.time > this.heldUntil) this.clearHeldView();
     this.fx.update(dt, this.cam.dist);
     this.updatePreview();
     this.updateSelectionVisuals();
@@ -1110,6 +1111,45 @@ export class GameRenderer {
   }
 
   // Spielfigur setzen (Position, Blickrichtung, Animation)
+  // ---------------------------------------------------------------- Banane in der Hand (Ich-Perspektive)
+  private heldGroup = new THREE.Group();
+  private heldRaw!: THREE.Mesh;
+  private heldPeel!: THREE.Mesh;
+  private heldUntil = 0;
+  private heldY = -0.7;
+  private initHeldView() {
+    const raw = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, depthTest: false });
+    const peel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, depthTest: false });
+    this.heldRaw = new THREE.Mesh(bananaGeometry({ len: 0.5, radius: 0.075, bend: 0.14, seg: 14 }), raw);
+    this.heldPeel = new THREE.Mesh(bananaGeometry({ len: 0.5, radius: 0.065, bend: 0.14, seg: 14, body: '#f6eecb', tip: '#d8cc9a', stem: '#e8dcb0' }), peel);
+    for (const m of [this.heldRaw, this.heldPeel]) { m.position.set(0.02, 0.2, 0); m.rotation.set(0, 0.5, 1.25); m.scale.setScalar(1.15); m.renderOrder = 999; m.castShadow = false; this.heldGroup.add(m); }
+    // Hand (Handschuh) und Ärmel, die von unten rechts ins Bild kommen
+    const glove = new THREE.MeshStandardMaterial({ color: '#4b5563', roughness: 0.85, depthTest: false });
+    const sleeve = new THREE.MeshStandardMaterial({ color: '#3a6fd8', roughness: 0.8, depthTest: false });
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), glove); fist.scale.set(1, 0.9, 1.1); fist.position.set(0.04, 0.02, 0.03);
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.07, 4, 8), glove); thumb.position.set(-0.03, 0.09, 0.05); thumb.rotation.z = -0.3;
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.6, 12), sleeve); arm.position.set(0.14, -0.3, 0.08); arm.rotation.set(0.15, 0, -0.38);
+    for (const m of [fist, thumb, arm]) { m.renderOrder = 998; this.heldGroup.add(m); }
+    this.heldGroup.scale.setScalar(0.5);
+    this.heldGroup.position.set(0.27, -0.27, -0.8);
+    this.heldGroup.visible = false;
+    this.camera.add(this.heldGroup);
+  }
+  /** Banane in der Hand zeigen (nur Ich-Perspektive): strips = geschälte Streifen der Banane mit dem meisten Schälfortschritt, move = Lauftempo 0..1 */
+  setHeldView(strips: number, move: number, dt: number) {
+    this.heldUntil = this.time + 0.25;
+    this.heldGroup.visible = true;
+    const peeled = strips >= 3;
+    this.heldRaw.visible = !peeled; this.heldPeel.visible = peeled;
+    // Halb geschält: Schale hängt noch dran – die rohe Banane wird heller
+    (this.heldRaw.material as THREE.MeshStandardMaterial).color.setScalar(1).lerp(new THREE.Color('#fff3c0'), strips > 0 ? 0.25 * strips : 0);
+    this.heldY += (-0.27 - this.heldY) * Math.min(1, dt * 8); // hebt sich aus dem Bild in die Hand
+    const t = this.time, bob = Math.sin(t * 9) * 0.012 * move + Math.sin(t * 1.6) * 0.004;
+    this.heldGroup.position.set(0.27 + Math.sin(t * 4.5) * 0.008 * move, this.heldY + bob, -0.8);
+    this.heldGroup.rotation.set(Math.sin(t * 1.3) * 0.02, -0.08 + Math.sin(t * 4.5) * 0.015 * move, Math.sin(t * 1.1) * 0.02);
+  }
+  clearHeldView() { this.heldGroup.visible = false; this.heldY = -0.7; }
+
   updatePlayer(dt: number, x: number, y: number, z: number, yaw: number, speed: number, air: boolean, holding: boolean, visible: boolean, peeled = false) {
     const p = this.player;
     p.root.visible = visible;

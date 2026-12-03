@@ -1177,7 +1177,11 @@ export class Engine {
     c.tx += (p.x - c.tx) * (1 - Math.exp(-14 * dt));
     c.tz += (p.z - c.tz) * (1 - Math.exp(-14 * dt)); }
     c.ty += (p.y - c.ty) * (1 - Math.exp(-8 * dt));
-    r.player.setTool(this.myManual().up.tool | 0);
+    {
+      const sl = this.myManual().slots;
+      if (fp && sl.length) r.setHeldView(sl.reduce((a, b) => Math.max(a, (b.mask & 1) + ((b.mask >> 1) & 1) + ((b.mask >> 2) & 1)), 0), Math.min(1, p.speed / 3), dt);
+      else r.clearHeldView();
+    }
     r.updatePlayer(dt, p.x, p.y, p.z, p.yaw, p.speed, p.air, this.myManual().slots.length > 0, !fp, this.myManual().slots.length > 0 && this.myManual().slots.every((b) => b.mask === 7));
     if (fp && this.canvas && this.tool.kind !== 'select') {
       // Bau-Vorschau folgt dem Fadenkreuz

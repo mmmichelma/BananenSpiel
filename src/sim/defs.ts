@@ -199,10 +199,9 @@ export interface ManualUpgradeDef {
   desc: string;
   costs: number[];
 }
-export type ManualUpgradeId = 'tool' | 'finger' | 'strips' | 'hands' | 'tongs' | 'autosell' | 'autograb' | 'apprentice';
+export type ManualUpgradeId = 'finger' | 'strips' | 'hands' | 'tongs' | 'autosell' | 'autograb' | 'apprentice';
 
 export const MANUAL_UPGRADES: ManualUpgradeDef[] = [
-  { id: 'tool', name: 'Schaufel', desc: 'Werkzeug in der Hand: Schaufel → Grabegabel → Profi-Schaufel. Ein Klick schaufelt 2 / 3 / 4 Bananen auf einmal.', costs: [80, 600, 3600] },
   { id: 'finger', name: 'Geschickte Finger', desc: 'Du musst weniger weit ziehen, um einen Streifen abzuschälen.', costs: [16, 120] },
   { id: 'strips', name: 'Profi-Schältechnik', desc: 'Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.', costs: [70, 440] },
   { id: 'hands', name: 'Mehr Hände', desc: 'Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.', costs: [40, 180, 800, 3600, 15000] },
