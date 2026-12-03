@@ -5,7 +5,7 @@
 
 import { INGREDIENTS, PRODUCTS, ING_BASE } from './recipes';
 
-export const TOTAL = 1_000_000;
+export const TOTAL = 3_000_000;
 
 // Bauraster (1 Feld = 1 Einheit in der 3D-Welt)
 export const MAP_W = 192;
@@ -126,9 +126,9 @@ const B: BuildingDef[] = [
   { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 4000, w: 3, h: 3, store: 10, desc: 'Speichert Überschuss-Strom für die Nacht: 10 kWh.' },
   { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 30000, w: 5, h: 5, store: 100, desc: 'Große Batteriehalle: speichert 100 kWh für die Nacht.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
-  { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 50000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
-  { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 3000000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
-  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 80000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
+  { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 6000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
+  { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 500000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
+  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 8000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
   // ---------------------------------------------------------------- Zutaten
   { id: 'depot', name: 'Zutaten-Lieferstation', category: 'supply', price: 1500, w: 2, h: 2, rate: 6, desc: 'Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.' },
   // ---------------------------------------------------------------- Lager
@@ -165,11 +165,11 @@ export interface BeltTier {
 }
 // Durchsatz = cap × speed
 export const BELT_TIERS: BeltTier[] = [
-  { name: 'Standard', price: 2, cap: 4, speed: 0.5, color: '#c9a227' },
-  { name: 'Schnell', price: 10, cap: 4, speed: 1.25, color: '#d94040' },
-  { name: 'Turbo', price: 50, cap: 6, speed: 2.5, color: '#3a7bd5' },
-  { name: 'Industriell', price: 200, cap: 10, speed: 5, color: '#9b59b6' },
-  { name: 'Hyper', price: 1000, cap: 20, speed: 10, color: '#19d3e6' },
+  { name: 'Standard', price: 6, cap: 4, speed: 0.5, color: '#c9a227' },
+  { name: 'Schnell', price: 40, cap: 4, speed: 1.25, color: '#d94040' },
+  { name: 'Turbo', price: 200, cap: 6, speed: 2.5, color: '#3a7bd5' },
+  { name: 'Industriell', price: 900, cap: 10, speed: 5, color: '#9b59b6' },
+  { name: 'Hyper', price: 4500, cap: 20, speed: 10, color: '#19d3e6' },
 ];
 export const beltThroughput = (t: number) => BELT_TIERS[t].cap * BELT_TIERS[t].speed;
 

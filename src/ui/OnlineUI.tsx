@@ -42,7 +42,7 @@ export function StartScreen({ engine, onDone }: { engine: Engine; onDone: () => 
           <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
           <div>
             <h1>Banana Mountain</h1>
-            <p>1.000.000 Bananen. Eine Fabrik. Du und deine Freunde.</p>
+            <p>3.000.000 Bananen. Eine Fabrik. Du und deine Freunde.</p>
           </div>
         </div>
         <div className="seg wide">

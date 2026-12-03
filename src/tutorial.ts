@@ -51,8 +51,8 @@ const STEPS: Step[] = [
   {
     title: 'Willkommen in Banana Mountain!',
     text: () => touch()
-      ? 'Vor dir liegt ein Berg aus 1.000.000 Bananen. Lauf mit dem Joystick unten links zum Berg – der gelbe Pfeil zeigt dir den Weg.'
-      : 'Vor dir liegt ein Berg aus 1.000.000 Bananen. Lauf mit W A S D zum Berg – der gelbe Pfeil zeigt dir den Weg.',
+      ? 'Vor dir liegt ein Berg aus 3.000.000 Bananen. Lauf mit dem Joystick unten links zum Berg – der gelbe Pfeil zeigt dir den Weg.'
+      : 'Vor dir liegt ein Berg aus 3.000.000 Bananen. Lauf mit W A S D zum Berg – der gelbe Pfeil zeigt dir den Weg.',
     done: (e) => e.pileNear || slots(e).length > 0 || sold(e) > 0,
     target: pileTarget,
   },

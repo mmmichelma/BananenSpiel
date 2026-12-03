@@ -615,3 +615,5 @@ html.compact .minimap { bottom: 64px; }
 .plan-stage li.ok { color: #7ee79b; }
 .plan-stage li small { color: var(--muted); }
 .plan-stage li .goal-bar { grid-column: 1 / -1; }
+
+.build-item .price .short { font-style: normal; font-weight: 600; opacity: .75; font-size: .85em; }

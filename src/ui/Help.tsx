@@ -60,7 +60,7 @@ export function HelpModal({ engine, onClose }: { engine: Engine; onClose: () => 
             <li><b>Maschinen</b> dazwischen bauen: jeder Schritt macht die Banane wertvoller.</li>
             <li>Veredeln: Rezept-Maschinen (Leiste „Produktion“) brauchen <b>eine Banane + eine Zutat</b>. Zutaten bestellst du im <b>Shop 🛒</b> und lieferst sie mit der <b>Zutaten-Lieferstation</b> in den blauen Seitentrichter.</li>
             <li>Hochwertige Ware per <b>Frachtflughafen</b> ausfliegen (Bonus!) – die letzte Stufe, der <b>Fusions-Kern</b>, füttert den <b>Fusionsreaktor</b>.</li>
-            <li>Ziel: alle <b>1.000.000 Bananen</b> verkaufen.</li>
+            <li>Ziel: alle <b>3.000.000 Bananen</b> verkaufen.</li>
           </ol>
         </section>
       </div>

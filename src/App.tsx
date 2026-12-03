@@ -99,11 +99,12 @@ export default function App() {
           <span>Der Bananenberg wird aufgeschüttet …</span>
         </div>
       )}
-      {ready && engine.paused && modal === 'none' && <TitleScreen engine={engine} onSettings={() => setModal('settings')} onHelp={() => setModal('help')} />}
-      {ready && engine.paused && (modal === 'settings' || modal === 'help') && (
+      {ready && engine.paused && modal === 'none' && <TitleScreen engine={engine} onSettings={() => setModal('settings')} onHelp={() => setModal('help')} onFriends={() => setModal('friends')} />}
+      {ready && engine.paused && (modal === 'settings' || modal === 'help' || modal === 'friends') && (
         <>
           {modal === 'settings' && <SettingsModal engine={engine} onClose={() => setModal('none')} />}
           {modal === 'help' && <HelpModal engine={engine} onClose={() => setModal('none')} />}
+          {modal === 'friends' && <FriendsModal engine={engine} onClose={() => setModal('none')} />}
         </>
       )}
       {ready && !engine.paused && (

@@ -81,12 +81,12 @@ describe('Geld-Code und Rückgängig', () => {
     sim.money = 5000;
     applyCmd(sim, 'me', { k: 'belts', cells: [[107, 120, 0], [108, 120, 0], [109, 120, 0]], tier: 0 });
     applyCmd(sim, 'ben', { k: 'belts', cells: [[107, 123, 0]], tier: 0 });
-    expect(sim.money).toBe(5000 - 8);
+    expect(sim.money).toBe(5000 - 4 * 6);
     // Laden mittendrin: der Rückgängig-Stapel kommt mit
     const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
     for (const s of [sim, copy]) {
       expect(applyCmd(s, 'me', { k: 'undo' })).toBe(true);
-      expect(s.money).toBe(5000 - 2);       // nur meine 3 Bänder weg, Bens bleibt
+      expect(s.money).toBe(5000 - 6);       // nur meine 3 Bänder weg, Bens bleibt
       expect(s.entAt(108, 120)).toBeUndefined();
       expect(s.entAt(107, 123)).toBeDefined();
       expect(applyCmd(s, 'me', { k: 'undo' })).toBe(false);

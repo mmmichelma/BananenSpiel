@@ -113,7 +113,7 @@ export function EndScreen({ engine, onClose }: { engine: Engine; onClose: () => 
       <div className="modal wide">
         <div className="end-title">
           <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
-          {st.finale ? <div><h2>Finale: Die Welt gehört den Bananen! 🚀</h2><p>Du hast alle acht Stufen geschafft – vom ersten Schälen bis zur Rakete vom Bananen-Raumhafen.</p></div> : <div><h2>Der Bananenberg ist verschwunden!</h2><p>Alle 1.000.000 Bananen wurden verkauft.</p></div>}
+          {st.finale ? <div><h2>Finale: Die Welt gehört den Bananen! 🚀</h2><p>Du hast alle acht Stufen geschafft – vom ersten Schälen bis zur Rakete vom Bananen-Raumhafen.</p></div> : <div><h2>Der Bananenberg ist verschwunden!</h2><p>Alle 3.000.000 Bananen wurden verkauft.</p></div>}
         </div>
         <div className="stat-grid">
           <div className="stat big"><small>Gesamte Spielzeit</small><b>{fmtTime(st.finishedAt || st.time)}</b></div>
@@ -152,8 +152,6 @@ export function hintFor(engine: Engine): string | null {
   const list = sim.buildingList();
   if (sim.stats.reqPower && collectors + machines > 0 && sim.power.factor <= 0) return '⚡ Alles steht still: Ohne Strom läuft keine Maschine. Baue unter „Strom“ ein Solarmodul (15 $).';
   if (sim.power.factor < 0.7 && sim.power.demand > 0) return `⚡ Strommangel: Deine Maschinen laufen nur mit ${Math.round(sim.power.factor * 100)} %. Baue ein Solarfeld oder einen Solarpark.`;
-  const blocked = list.filter((b) => b.status === 'blocked' && BUILDINGS[b.type].category !== 'logistic');
-  if (collectors && blocked.length >= 2 && sim.stats.time > 300) return `🔎 ${blocked.length} Gebäude sind blockiert – der Ausgang ist voll. Öffne die Fabrik-Analyse (📊 oben) und lass dir zeigen, wo es stockt.`;
   const dry = list.filter((b) => BUILDINGS[b.type].category === 'collector' && b.status === 'idle');
   if (dry.length >= 1 && sim.pileRemaining < 900000) return '🍌 Ein Sammler findet keine Bananen mehr in Reichweite. Wähle ihn aus und versetze ihn näher an den Berg.';
   if (!collectors) return null;

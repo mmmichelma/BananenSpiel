@@ -1042,7 +1042,7 @@ export class Engine {
     this.scnSeen = 0;
     this.replaceWorld(sim);
     await this.save();
-    this.toast('Neues Spiel: 1.000.000 Bananen warten auf dich!', 'good');
+    this.toast('Neues Spiel: 3.000.000 Bananen warten auf dich!', 'good');
   }
 
   // Ganze Fabrik austauschen (als Gastgeber: Gäste laden neu)

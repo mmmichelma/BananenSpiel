@@ -1,6 +1,6 @@
 import { it, expect, describe } from 'vitest';
 import { Sim, tileIndex, Building, Belt } from '../src/sim/sim';
-import { TOTAL, MAP_W, PILE_CY, SIM_HZ } from '../src/sim/defs';
+import { TOTAL, MAP_W, PILE_CY, SIM_HZ, BELT_TIERS } from '../src/sim/defs';
 
 function run(sim: Sim, seconds: number) {
   for (let i = 0; i < seconds * SIM_HZ; i++) {
@@ -142,7 +142,7 @@ describe('Förderband-Mechanik', () => {
     const money = sim.money;
     const sp = sim.place('splitter', X + 6, Y + 1, 0) as Building;
     expect(sp).toBeTruthy();
-    expect(sim.money).toBeCloseTo(money + 2 - 20);      // Band erstattet, Teiler bezahlt
+    expect(sim.money).toBeCloseTo(money + BELT_TIERS[0].price - 20);      // Band erstattet, Teiler bezahlt
     expect(sim.audit().total).toBe(TOTAL);
     expect(sp.lanes.flat().length + sim.salvage.length).toBe(4);
   });

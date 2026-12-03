@@ -78,7 +78,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
               {it.icon ? <img src={it.icon} alt="" draggable={false} /> : <div className="img-ph" />}
               <b>{it.name}</b>
               <small>{it.sub}</small>
-              <span className="price">{formatMoney(it.price)}</span>
+              <span className="price">{formatMoney(it.price)}{money < it.price ? <em className="short"> · fehlt {formatMoney(it.price - money)}</em> : null}</span>
             </button>
           ))}
         </div>

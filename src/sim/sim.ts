@@ -3,7 +3,7 @@
  *
  * Vollständig getrennt von der Grafik. Läuft mit fester Rate (SIM_HZ).
  * Wichtigste Regel (wird in den Tests geprüft):
- *   Bananen im Haufen + Bananen in Fabrik & Handbereich + verkaufte Bananen = 1.000.000
+ *   Bananen im Haufen + Bananen in Fabrik & Handbereich + verkaufte Bananen = 3.000.000
  */
 import {
   TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
@@ -2135,7 +2135,22 @@ export class Sim {
       sim.winSec = d.win[3];
     }
     sim.nextId = d.nextId; // newBuilding() hat beim Laden hochgezählt
-    const a = sim.audit();
+    // Ältere Spielstände hatten einen kleineren Berg: der Berg wächst auf die neue Größe
+    let a = sim.audit();
+    if (a.total < TOTAL) {
+      const diff = TOTAL - a.total;
+      const gen = generatePile(typeof d.stats?.map === 'string' ? d.stats.map : 'berg');
+      let given = 0, big = 0;
+      for (let i = 0; i < gen.length; i++) {
+        if (!gen[i]) continue;
+        const add = Math.floor((gen[i] / TOTAL) * diff);
+        sim.pile[i] += add; given += add;
+        if (gen[i] > gen[big]) big = i;
+      }
+      sim.pile[big] += diff - given;
+      sim.recountPile();
+      a = sim.audit();
+    }
     sim.inFactory = a.factory;
     if (a.total !== TOTAL) throw new Error(`Spielstand ungültig: ${a.total} statt ${TOTAL} Bananen`);
     sim.netDirty = true;
