@@ -334,3 +334,29 @@ describe('Drohnen ausschalten', () => {
     expect(sim.stats.droneSold ?? 0).toBeGreaterThan(sold);
   });
 });
+
+describe('Stufenplan und Finale', () => {
+  it('die letzte Stufe löst das Finale aus und beendet das Spiel', async () => {
+    const { PLAN } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    expect(sim.planStage()).toBe(0);
+    expect(sim.finished).toBe(false);
+    sim.stats.plan = (1 << (PLAN.length - 1)) - 1;          // Stufen 1-7 geschafft
+    expect(sim.planStage()).toBe(PLAN.length - 1);
+    sim.money = 1e12;
+    expect(sim.place('port', 20, 20, 0)).toBeTruthy();       // Raumhafen
+    sim.stats.fuelBurned = 100;
+    sim.stats.revenue = 5e8;
+    run(sim, 3);
+    expect(sim.planDone(PLAN.length - 1)).toBe(true);
+    expect(sim.finished).toBe(true);
+    expect(sim.stats.finale).toBe(true);
+    expect(sim.planEvents.length).toBeGreaterThan(0);
+  });
+  it('Stufen werden nur der Reihe nach geschafft', () => {
+    const sim = Sim.newGame();
+    sim.stats.fuelBurned = 1000; sim.stats.revenue = 1e10; sim.stats.bestProd = 27;
+    run(sim, 3);
+    expect(sim.planStage()).toBe(0);
+  });
+});

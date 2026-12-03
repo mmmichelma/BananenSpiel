@@ -113,7 +113,7 @@ export function EndScreen({ engine, onClose }: { engine: Engine; onClose: () => 
       <div className="modal wide">
         <div className="end-title">
           <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden><path d="M8 38 Q30 60 56 20 Q51 15 46 20 Q34 44 10 32 Z" fill="#ffd21f" stroke="#a07800" strokeWidth="3" /></svg>
-          <div><h2>Der Bananenberg ist verschwunden!</h2><p>Alle 1.000.000 Bananen wurden verkauft.</p></div>
+          {st.finale ? <div><h2>Finale: Die Welt gehört den Bananen! 🚀</h2><p>Du hast alle acht Stufen geschafft – vom ersten Schälen bis zur Rakete vom Bananen-Raumhafen.</p></div> : <div><h2>Der Bananenberg ist verschwunden!</h2><p>Alle 1.000.000 Bananen wurden verkauft.</p></div>}
         </div>
         <div className="stat-grid">
           <div className="stat big"><small>Gesamte Spielzeit</small><b>{fmtTime(st.finishedAt || st.time)}</b></div>

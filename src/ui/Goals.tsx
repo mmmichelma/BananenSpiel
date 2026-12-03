@@ -2,7 +2,8 @@
  * Aufgaben & Erfolge: Liste mit Fortschritt und eine kleine Anzeige der nächsten Aufgabe.
  */
 import type { Engine } from '../engine';
-import { GOALS, STAGES } from '../sim/defs';
+import { useState } from 'react';
+import { GOALS, PLAN, STAGES } from '../sim/defs';
 import { Modal } from './Modals';
 import { fmtInt, formatMoney } from './format';
 import { IconTrophy } from './Icons';
@@ -21,8 +22,26 @@ export function nextGoals(engine: Engine, n = 1): number[] {
   return out;
 }
 
+function planGoalFrac(engine: Engine, metric: (typeof PLAN)[number]['goals'][number]['metric'], target: number) {
+  return Math.min(1, engine.sim.goalValue(metric) / target);
+}
+
 export function GoalTracker({ engine, onOpen }: { engine: Engine; onOpen: () => void }) {
   if (engine.tut) return null;
+  const sim = engine.sim;
+  const si = sim.planStage();
+  if (si < PLAN.length) {
+    const st = PLAN[si];
+    const open = st.goals.find((g) => sim.goalValue(g.metric) < g.target) ?? st.goals[0];
+    const frac = st.goals.reduce((a, g) => a + planGoalFrac(engine, g.metric, g.target), 0) / st.goals.length;
+    return (
+      <button className="goal-tracker" onClick={onOpen} title="Stufenplan anzeigen">
+        <span className="goal-stage">{st.icon}</span>
+        <span><small>Stufe {si + 1} von {PLAN.length}{st.reward ? ` · Belohnung ${formatMoney(st.reward)}` : ' · Finale'}</small><b>{st.name}</b><em>{open.text}</em></span>
+        <i className="goal-bar"><s style={{ width: `${frac * 100}%` }} /></i>
+      </button>
+    );
+  }
   const [i] = nextGoals(engine, 1);
   if (i === undefined) return null;
   const g = GOALS[i];
@@ -36,11 +55,46 @@ export function GoalTracker({ engine, onOpen }: { engine: Engine; onOpen: () => 
   );
 }
 
+function PlanView({ engine }: { engine: Engine }) {
+  const sim = engine.sim;
+  const cur = sim.planStage();
+  const fmtVal = (v: number, t: number, metric: string) => metric === 'bestProd' ? (v >= t ? '✓' : 'noch nicht') : `${fmtInt(Math.min(v, t))} / ${fmtInt(t)}`;
+  return (
+    <div className="plan">
+      <p className="note">Der Stufenplan ist dein roter Faden: Schaffe alle Ziele einer Stufe, dann gibt es eine Belohnung und die nächste Stufe beginnt. Die letzte Stufe ist das Finale.</p>
+      {PLAN.map((st, i) => {
+        const done = sim.planDone(i), active = i === cur;
+        return (
+          <section key={i} className={'plan-stage' + (done ? ' done' : active ? ' active' : ' locked')}>
+            <header><span className="plan-ico">{done ? '✓' : st.icon}</span><div><b>Stufe {i + 1}: {st.name}</b><small>{st.desc}</small></div><em>{done ? 'geschafft' : st.reward ? formatMoney(st.reward) : '🏆 Finale'}</em></header>
+            {(active || done) && (
+              <ul>
+                {st.goals.map((g, k) => {
+                  const v = sim.goalValue(g.metric);
+                  const ok = done || v >= g.target;
+                  return <li key={k} className={ok ? 'ok' : ''}><span>{ok ? '✓' : '○'} {g.text}</span><small>{ok ? '' : fmtVal(v, g.target, g.metric)}</small>{!ok && <i className="goal-bar"><s style={{ width: `${planGoalFrac(engine, g.metric, g.target) * 100}%` }} /></i>}</li>;
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export function GoalsModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const count = GOALS.filter((_, i) => done(engine, i)).length;
+  const [tab, setTab] = useState<'plan' | 'tasks'>('plan');
   return (
-    <Modal title={`Aufgaben (${count}/${GOALS.length})`} onClose={onClose}>
-      <p className="note">Jede Aufgabe bringt eine Geldbelohnung – sie wird sofort gutgeschrieben, wenn du sie schaffst.</p>
+    <Modal title="Fortschritt" onClose={onClose}>
+      <div className="seg wide eco-tabs">
+        <button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}>🗺 Stufenplan</button>
+        <button className={tab === 'tasks' ? 'active' : ''} onClick={() => setTab('tasks')}>🏆 Aufgaben ({count}/{GOALS.length})</button>
+      </div>
+      {tab === 'plan' && <PlanView engine={engine} />}
+      {tab === 'tasks' && <p className="note">Jede Aufgabe bringt eine Geldbelohnung – sie wird sofort gutgeschrieben, wenn du sie schaffst.</p>}
+      {tab === 'tasks' && (
       <div className="goal-list">
         {GOALS.map((g, i) => {
           const d = done(engine, i);
@@ -55,7 +109,7 @@ export function GoalsModal({ engine, onClose }: { engine: Engine; onClose: () =>
             </div>
           );
         })}
-      </div>
+      </div>)}
     </Modal>
   );
 }

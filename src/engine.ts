@@ -10,7 +10,7 @@ import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, resetRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
 import { Cloud } from './net/cloud';
-import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE } from './sim/defs';
+import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
@@ -342,6 +342,18 @@ export class Engine {
         const bs = this.sim.buildingList().find((x) => x.type === 'base');
         if (bs) this.r?.confettiAt(bs.x + bs.w / 2, bs.y + bs.h + 1.5);
         if (!this.creative) this.desktop?.achievement(`GOAL_${i}`);
+        sfx.fanfare();
+      }
+    }
+    if (this.sim.planEvents.length) {
+      const list = this.sim.planEvents.splice(0);
+      if (!this.syncing) for (const i of list.slice(-1)) {
+        const st = PLAN[i];
+        const last = i === PLAN.length - 1;
+        this.showBanner(last ? '🚀 Finale geschafft!' : `${st.icon} Stufe ${i + 1} geschafft: ${st.name}`, last ? 'Die Bananen-Rakete startet – die Welt gehört den Bananen.' : `Belohnung ${formatMoney(st.reward)} · Weiter mit Stufe ${i + 2}: ${PLAN[i + 1].name}`);
+        this.r?.shake(0.3);
+        const bs = this.sim.buildingList().find((x) => x.type === 'base');
+        if (bs) this.r?.confettiAt(bs.x + bs.w / 2, bs.y + bs.h + 1.5);
         sfx.fanfare();
       }
     }

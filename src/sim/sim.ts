@@ -10,10 +10,10 @@ import {
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
-  MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
+  MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
   HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
-import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
+import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, PROD_BASE, INGREDIENTS } from './recipes';
 
 const RECIPES_BY: Record<string, Recipe[]> = {};
 for (const r of RECIPES) (RECIPES_BY[r.machine] ??= []).push(r);
@@ -120,6 +120,9 @@ export interface Stats {
   finishedAt: number;
   goals?: number;      // Bitmaske erledigter Aufgaben
   bestStage?: number;  // höchster verkaufter Zustand
+  bestProd?: number;   // höchstes verkauftes Bananen-Produkt (ab Stufe 1)
+  plan?: number;       // Stufenplan: Bitmaske der geschafften Stufen
+  finale?: boolean;    // Spiel durch das Finale beendet
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
@@ -778,6 +781,7 @@ export class Sim {
     this.stats.factorySold++;
     if (it.s >= 1) this.stats.autoProcessedSold++;
     if (it.s < SIDE_STAGE && it.s > (this.stats.bestStage ?? 0)) this.stats.bestStage = it.s;
+    if (it.s >= PROD_BASE && it.s > (this.stats.bestProd ?? 0)) this.stats.bestProd = it.s;
     this.registerSale(stageValue(it) * FACTORY_SALE * (this.marketOn ? marketMult(this.tick) : 1)); // Marktpreis gilt für die Fabrik, Handverkauf bleibt fest
   }
 
@@ -1435,6 +1439,7 @@ export class Sim {
       this.stats.maxGrabRate = Math.max(this.stats.maxGrabRate, r.grab);
       this.stats.maxIncomeRate = Math.max(this.stats.maxIncomeRate, r.income);
       this.checkGoals();
+      this.checkPlan();
       this.checkScenario();
     }
 
@@ -1543,6 +1548,7 @@ export class Sim {
               b.inBuf.splice(hi, 1);
               b.inBuf.splice(lo, 1);       // die Zutat ist verbraucht, die Banane wird zum neuen Produkt
               it.s = pair.out;
+              if (pair.out >= PROD_BASE && pair.out > (this.stats.bestProd ?? 0)) this.stats.bestProd = pair.out;
               it.q *= q;
               b.outBuf.push(it);
               b.progress -= 1;
@@ -1719,6 +1725,7 @@ export class Sim {
     const market = this.marketOn ? marketMult(this.tick) : 1;
     const before = this.money;
     for (const it of cargo) {
+      if (it.s >= PROD_BASE && it.s > (this.stats.bestProd ?? 0)) this.stats.bestProd = it.s;
       this.inFactory--;
       this.stats.factorySold++;
       this.stats.autoProcessedSold++;
@@ -1944,6 +1951,10 @@ export class Sim {
       case 'peeled': return st.manualPeeledSold;
       case 'factorySold': return st.factorySold;
       case 'bestStage': return st.bestStage ?? 0;
+      case 'bestProd': return st.bestProd ?? 0;
+      case 'handUp': return this.handUpgrades();
+      case 'powerRev': return st.powerRevenue ?? 0;
+      case 'revenue': return st.revenue;
       case 'income': return st.maxIncomeRate;
       case 'mined': return TOTAL - this.pileRemaining;
       case 'upgrades': return st.upgrades ?? 0;
@@ -1957,10 +1968,34 @@ export class Sim {
           if (metric === 'belts') { if (e.kind === 'belt') n++; continue; }
           if (e.kind !== 'building') continue;
           const c = BUILDINGS[e.type].category;
+          if (metric === 'accu') { if (c === 'accu') n++; continue; }
+          if (metric === 'ports') { if (e.type === 'port') n++; continue; }
           if (metric === 'buildings' ? !BUILDINGS[e.type].fixed : metric === 'collectors' ? c === 'collector' : metric === 'machines' ? c === 'machine' : c === 'logistic') n++;
         }
         return n;
       }
+    }
+  }
+  // Stufenplan: sind alle Ziele einer Stufe erfüllt, gibt es die Belohnung; die letzte Stufe löst das Finale aus
+  planEvents: number[] = [];
+  planGoalsDone(i: number): number { return PLAN[i].goals.filter((g) => this.goalValue(g.metric) >= g.target).length; }
+  planDone(i: number): boolean { return ((this.stats.plan ?? 0) & (1 << i)) !== 0; }
+  /** aktuelle Stufe (0-basiert); PLAN.length = alles geschafft */
+  planStage(): number { for (let i = 0; i < PLAN.length; i++) if (!this.planDone(i)) return i; return PLAN.length; }
+  private checkPlan() {
+    let mask = this.stats.plan ?? 0;
+    for (let i = 0; i < PLAN.length; i++) {
+      if (mask & (1 << i)) continue;
+      if (this.planGoalsDone(i) < PLAN[i].goals.length) break; // Stufen werden der Reihe nach geschafft
+      mask |= 1 << i;
+      this.money += PLAN[i].reward;
+      this.planEvents.push(i);
+    }
+    this.stats.plan = mask;
+    if (!this.finished && mask === (1 << PLAN.length) - 1) {
+      this.finished = true;
+      this.stats.finale = true;
+      this.stats.finishedAt = this.stats.time;
     }
   }
   private checkGoals() {

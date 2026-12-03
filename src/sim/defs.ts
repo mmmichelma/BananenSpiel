@@ -301,7 +301,43 @@ export const FACTORY_SALE = 0.5;   // Manager-Roboter: rüstet die Fabrik automa
 
 // ---------------------------------------------------------------- Aufgaben & Erfolge
 // Werden automatisch in der Simulation geprüft (jede Sekunde) und belohnt – auf allen Geräten gleich.
-export type GoalMetric = 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades' | 'drones' | 'ingSpent' | 'flights' | 'fuel';
+export type GoalMetric = 'handUp' | 'accu' | 'powerRev' | 'ports' | 'revenue' | 'bestProd' | 'sold' | 'peeled' | 'collectors' | 'factorySold' | 'belts' | 'machines' | 'bestStage' | 'income' | 'logistic' | 'mined' | 'buildings' | 'upgrades' | 'drones' | 'ingSpent' | 'flights' | 'fuel';
+// ---------------------------------------------------------------- Stufenplan: der rote Faden durchs ganze Spiel
+// Jede Stufe hat mehrere Ziele; sind alle erfüllt, gibt es eine Belohnung. Die letzte Stufe beendet das Spiel (Finale).
+export interface PlanGoal { text: string; metric: GoalMetric; target: number }
+export interface PlanStage { name: string; icon: string; desc: string; reward: number; goals: PlanGoal[] }
+export const PLAN: PlanStage[] = [
+  { name: 'Handarbeit', icon: '🖐', desc: 'Schäle von Hand und rüste deine Hände in der Werkstatt auf.', reward: 5000, goals: [
+    { text: 'Verkaufe 25 von Hand geschälte Bananen', metric: 'peeled', target: 25 },
+    { text: 'Kaufe Hand-Upgrades in der Werkstatt', metric: 'handUp', target: 3 } ] },
+  { name: 'Die erste Fabrik', icon: '🏭', desc: 'Sammler holen Bananen, Schäler und Bänder bringen sie zur Base.', reward: 20000, goals: [
+    { text: 'Besitze 3 Sammelmaschinen', metric: 'collectors', target: 3 },
+    { text: 'Besitze 2 Produktionsmaschinen', metric: 'machines', target: 2 },
+    { text: 'Verlege 30 Förderbänder', metric: 'belts', target: 30 },
+    { text: 'Verkaufe 1.000 Bananen', metric: 'sold', target: 1000 } ] },
+  { name: 'Zutaten & Mischer', icon: '🥣', desc: 'Banane + eine Zutat: Chips, Brot und Nektar bringen ein Vielfaches.', reward: 100000, goals: [
+    { text: 'Bestelle Zutaten (Zutaten-Lieferstation)', metric: 'ingSpent', target: 1 },
+    { text: 'Stelle ein Stufe-1-Produkt her (Chips, Brot oder Nektar)', metric: 'bestProd', target: 20 },
+    { text: 'Erreiche 1.000 $ pro Sekunde', metric: 'income', target: 1000 } ] },
+  { name: 'Veredelung', icon: '🍫', desc: 'Der Veredler macht aus Stufe-1-Produkten Schoko-Chips, Kuchen und Riegel.', reward: 600000, goals: [
+    { text: 'Stelle ein Stufe-2-Produkt her (Veredler)', metric: 'bestProd', target: 23 },
+    { text: 'Rüste Gebäude insgesamt 20-mal auf', metric: 'upgrades', target: 20 },
+    { text: 'Erreiche 10.000 $ pro Sekunde', metric: 'income', target: 10000 } ] },
+  { name: 'Strom & Speicher', icon: '⚡', desc: 'Verkaufe Überschuss-Strom, speichere ihn in Akkus für die Nacht.', reward: 3000000, goals: [
+    { text: 'Verdiene 5.000 $ mit Überschuss-Strom', metric: 'powerRev', target: 5000 },
+    { text: 'Baue einen Akku-Speicher', metric: 'accu', target: 1 },
+    { text: 'Besitze 3 Helfer-Drohnen', metric: 'drones', target: 3 } ] },
+  { name: 'Weltweiter Export', icon: '✈', desc: 'Der Frachtflughafen bringt Luftfracht-Aufschläge und Kombo-Boni.', reward: 20000000, goals: [
+    { text: 'Schicke 5 Frachtflüge los', metric: 'flights', target: 5 },
+    { text: 'Erreiche 50.000 $ pro Sekunde', metric: 'income', target: 50000 } ] },
+  { name: 'Fusion', icon: '⚛', desc: 'Plasma-Zellen, Fusions-Kerne und der Reaktor liefern gewaltigen Strom.', reward: 120000000, goals: [
+    { text: 'Stelle eine Plasma-Zelle her (Plasma-Presse)', metric: 'bestProd', target: 26 },
+    { text: 'Verbrenne 20 Fusions-Kerne im Reaktor', metric: 'fuel', target: 20 } ] },
+  { name: 'Finale: Weltmarkt', icon: '🚀', desc: 'Baue den Bananen-Raumhafen. Erreichst du den Umsatz, startet die Rakete und die Welt gehört den Bananen.', reward: 0, goals: [
+    { text: 'Baue einen Bananen-Raumhafen', metric: 'ports', target: 1 },
+    { text: 'Verbrenne 100 Fusions-Kerne im Reaktor', metric: 'fuel', target: 100 },
+    { text: 'Erreiche 500.000.000 $ Gesamtumsatz', metric: 'revenue', target: 5e8 } ] },
+];
 export interface GoalDef { name: string; desc: string; metric: GoalMetric; target: number; reward: number }
 export const GOALS: GoalDef[] = [
   { name: 'Erster Verkauf', desc: 'Verkaufe deine erste Banane.', metric: 'sold', target: 1, reward: 5 },

@@ -597,3 +597,21 @@ html.compact .minimap { bottom: 64px; }
 
 .guide-list { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.45; }
 .guide-diagram { margin: 8px 0 2px; padding: 10px 12px; background: rgba(0,0,0,.35); border-radius: 10px; font: 12.5px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #ffe9a0; overflow-x: auto; white-space: pre; }
+
+.goal-stage { font-size: 22px; line-height: 1; }
+.plan { display: grid; gap: 10px; }
+.plan-stage { border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.04); padding: 10px 12px; }
+.plan-stage header { display: flex; gap: 10px; align-items: center; }
+.plan-stage header > div { flex: 1; display: grid; gap: 2px; }
+.plan-stage header small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.plan-stage header em { font-style: normal; font-weight: 800; color: var(--yellow); white-space: nowrap; font-size: 13px; }
+.plan-ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 18px; flex: none; }
+.plan-stage.active { border-color: var(--yellow); background: rgba(255,210,31,.08); }
+.plan-stage.done { opacity: .7; }
+.plan-stage.done .plan-ico { background: rgba(61,220,106,.25); color: #3ddc6a; font-weight: 900; }
+.plan-stage.locked { opacity: .55; }
+.plan-stage ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.plan-stage li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
+.plan-stage li.ok { color: #7ee79b; }
+.plan-stage li small { color: var(--muted); }
+.plan-stage li .goal-bar { grid-column: 1 / -1; }
