@@ -130,6 +130,7 @@ export interface Stats {
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
+  storeFilled?: boolean; // Start-Speicher einmalig voll geladen
   freeStore?: number;  // kWh eingebauter Start-Speicher (neue Spiele: 50)
   skillGate?: boolean; // neue Spiele: Gebäude erst über den Technologiebaum freischalten
   skills?: string[];   // freigeschaltete Skills
@@ -525,6 +526,7 @@ export class Sim {
     }
     this.fusionOn = fusion;
     this.batteryCap = cap;
+    if (!this.stats.storeFilled) { this.stats.storeFilled = true; this.stats.battery = Math.max(this.stats.battery ?? 0, this.stats.freeStore ?? 0); } // zum Start 100 %
     const charge = Math.min(cap, this.stats.battery ?? 0);
     this.stats.battery = charge;
     // Fehlt Strom, springt der Akku ein (solange er etwas hat)

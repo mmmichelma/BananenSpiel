@@ -503,7 +503,7 @@ describe('Forschung', () => {
 
 describe('Strom und Markt', () => {
   it('Strommangel bremst, Kraftwerke helfen, Sofort-Bauten bringen eigenen Strom', () => {
-    const sim = Sim.newGame();
+    const sim = Sim.newGame(); sim.stats.freeStore = 0;
     sim.money = 1e12;
     for (let i = 0; i < 12; i++) sim.place('robot', PILE_CX - 20 + i * 3, PILE_CY - 40, 1);
     sim.recalcPower();
@@ -587,7 +587,7 @@ describe('Nebenprodukte', () => {
 describe('Strom ist Pflicht', () => {
   it('ohne Solarmodul steht alles still, mit Solarmodul läuft die Linie', () => {
     const run = (solar: boolean) => {
-      const sim = Sim.newGame();
+      const sim = Sim.newGame(); sim.stats.freeStore = 0;
       sim.stats.reqPower = true;
       sim.money = 100000;
       const x = eastEdge(sim), y = PILE_CY - 1;
