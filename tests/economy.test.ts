@@ -360,3 +360,14 @@ describe('Stufenplan und Finale', () => {
     expect(sim.planStage()).toBe(0);
   });
 });
+
+it('Level 2: 10 Mio Bananen, Audit stimmt, Speichern/Laden', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { TOTAL_L2 } = await import('../src/sim/defs');
+  const sim = Sim.newGame('berg', '', 2);
+  expect(sim.total).toBe(TOTAL_L2);
+  expect(sim.audit().total).toBe(TOTAL_L2);
+  const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+  expect(copy.total).toBe(TOTAL_L2);
+  expect(copy.audit().total).toBe(TOTAL_L2);
+});

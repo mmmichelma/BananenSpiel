@@ -6,7 +6,7 @@
  *   Bananen im Haufen + Bananen in Fabrik & Handbereich + verkaufte Bananen = 3.000.000
  */
 import {
-  TOTAL, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
+  TOTAL, TOTAL_L2, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient, SIM_HZ, TRUCK_EVERY,
@@ -137,6 +137,7 @@ export interface Stats {
   ct?: { s: number; need: number; got: number; end: number; reward: number } | null; // Lieferauftrag
   ctDone?: number;
   ctNext?: number;
+  lvl?: number;        // 2 = Level 2 (10 Mio Bananen)
   prestigeAsked?: boolean; // Prestige-Angebot (1 Mio $) schon gezeigt
   prestigeGoal?: number;   // Prestige-Lauf: Ziel-Kontostand
   prestigeDone?: boolean;
@@ -224,7 +225,7 @@ function pileNoise(x: number, y: number) {
 }
 
 // Erzeugt den Bananenberg mit exakt TOTAL Bananen
-export function generatePile(map = 'berg'): Uint32Array {
+export function generatePile(map = 'berg', total = TOTAL): Uint32Array {
   const pile = new Uint32Array(MAP_W * MAP_H);
   const weights = new Float64Array(MAP_W * MAP_H);
   let sum = 0;
@@ -256,13 +257,13 @@ export function generatePile(map = 'berg'): Uint32Array {
   const frac: [number, number][] = [];
   for (let i = 0; i < weights.length; i++) {
     if (!weights[i]) continue;
-    const exact = (weights[i] / sum) * TOTAL;
+    const exact = (weights[i] / sum) * total;
     pile[i] = Math.floor(exact);
     given += pile[i];
     frac.push([exact - pile[i], i]);
   }
   frac.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-  for (let k = 0; given < TOTAL; k++, given++) pile[frac[k % frac.length][1]]++;
+  for (let k = 0; given < total; k++, given++) pile[frac[k % frac.length][1]]++;
   return pile;
 }
 
@@ -301,14 +302,18 @@ export class Sim {
   private winGrab = new Float64Array(WINDOW);
   private winSec = 0;
 
+  get total(): number { return this.stats.lvl === 2 ? TOTAL_L2 : TOTAL; }
+
   constructor(pile?: Uint32Array) {
     this.pile = pile || generatePile();
     this.recountPile();
     this.buildOuterList();
   }
 
-  static newGame(map = 'berg', scenario = ''): Sim {
-    const sim = new Sim(map === 'berg' ? undefined : generatePile(map));
+  static newGame(map = 'berg', scenario = '', level = 1): Sim {
+    const total = level >= 2 ? TOTAL_L2 : TOTAL;
+    const sim = new Sim(map === 'berg' && level < 2 ? undefined : generatePile(map, total));
+    if (level >= 2) sim.stats.lvl = 2;
     if (map !== 'berg') sim.stats.map = map;
     if (scenario) sim.stats.scn = { id: scenario, state: 0 };
     // Kostenlose Verkaufsstation unterhalb des Berges
@@ -1525,7 +1530,7 @@ export class Sim {
     this.tickDrones();
     this.tickManager();
 
-    if (!this.finished && this.stats.sold === TOTAL) {
+    if (!this.finished && this.stats.sold === this.total) {
       this.finished = true;
       this.stats.finishedAt = this.stats.time;
     }
@@ -2001,7 +2006,7 @@ export class Sim {
       if (c === 'collector') collectors++;
       if (c === 'machine') machines++;
     }
-    const mined = 1 - this.pileRemaining / TOTAL;
+    const mined = 1 - this.pileRemaining / this.total;
     if (count >= 80 || mined > 0.6) return 4;
     if (collectors >= 6 || mined > 0.15) return 3;
     if (machines >= 2 && collectors >= 2) return 2;
@@ -2023,7 +2028,7 @@ export class Sim {
       case 'powerRev': return st.powerRevenue ?? 0;
       case 'revenue': return st.revenue;
       case 'income': return st.maxIncomeRate;
-      case 'mined': return TOTAL - this.pileRemaining;
+      case 'mined': return this.total - this.pileRemaining;
       case 'upgrades': return st.upgrades ?? 0;
       case 'drones': return this.drones.length;
       case 'ingSpent': return st.ingSpent ?? 0;
@@ -2207,13 +2212,14 @@ export class Sim {
     sim.nextId = d.nextId; // newBuilding() hat beim Laden hochgezählt
     // Ältere Spielstände hatten einen kleineren Berg: der Berg wächst auf die neue Größe
     let a = sim.audit();
-    if (a.total < TOTAL) {
-      const diff = TOTAL - a.total;
-      const gen = generatePile(typeof d.stats?.map === 'string' ? d.stats.map : 'berg');
+    const T = sim.total;
+    if (a.total < T) {
+      const diff = T - a.total;
+      const gen = generatePile(typeof d.stats?.map === 'string' ? d.stats.map : 'berg', T);
       let given = 0, big = 0;
       for (let i = 0; i < gen.length; i++) {
         if (!gen[i]) continue;
-        const add = Math.floor((gen[i] / TOTAL) * diff);
+        const add = Math.floor((gen[i] / T) * diff);
         sim.pile[i] += add; given += add;
         if (gen[i] > gen[big]) big = i;
       }
@@ -2222,7 +2228,7 @@ export class Sim {
       a = sim.audit();
     }
     sim.inFactory = a.factory;
-    if (a.total !== TOTAL) throw new Error(`Spielstand ungültig: ${a.total} statt ${TOTAL} Bananen`);
+    if (a.total !== T) throw new Error(`Spielstand ungültig: ${a.total} statt ${T} Bananen`);
     sim.netDirty = true;
     sim.recalcPower();
     return sim;

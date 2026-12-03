@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Engine } from '../engine';
-import { TOTAL, STAGES, BUILDINGS } from '../sim/defs';
+import { STAGES, BUILDINGS } from '../sim/defs';
 import { QUALITIES } from '../render/world';
 import { fmtInt, fmtNum, fmtPct, fmtTime, formatMoney } from './format';
 import { IconClose, IconSound, IconMute } from './Icons';
@@ -24,24 +24,24 @@ export function StatsModal({ engine, onClose }: { engine: Engine; onClose: () =>
   const r = sim.rates();
   const st = sim.stats;
   const byStage = sim.factoryByStage();
-  const left = TOTAL - st.sold;
+  const left = sim.total - st.sold;
   const eta = r.sold > 0.01 ? left / r.sold : Infinity;
-  const ok = a.total === TOTAL;
+  const ok = a.total === sim.total;
   return (
     <Modal title="Fortschritt & Statistik" onClose={onClose} wide>
       <div className="stat-grid">
-        <div className="stat big"><small>Ursprüngliche Menge</small><b>{fmtInt(TOTAL)}</b></div>
+        <div className="stat big"><small>Ursprüngliche Menge</small><b>{fmtInt(sim.total)}</b></div>
         <div className="stat big"><small>Im Haufen</small><b>{fmtInt(a.pile)}</b></div>
         <div className="stat big"><small>In der Fabrik</small><b>{fmtInt(a.factory)}</b></div>
         <div className="stat big"><small>Im Handbereich</small><b>{fmtInt(a.manual)}</b></div>
         <div className="stat big"><small>Verkauft</small><b>{fmtInt(a.sold)}</b></div>
-        <div className="stat big"><small>Abgebaut (entnommen)</small><b>{fmtInt(TOTAL - a.pile)}</b></div>
+        <div className="stat big"><small>Abgebaut (entnommen)</small><b>{fmtInt(sim.total - a.pile)}</b></div>
       </div>
       <div className="bars">
-        <label>Abbaufortschritt <b>{fmtPct(1 - a.pile / TOTAL)}</b></label>
-        <div className="bar"><i style={{ width: `${(1 - a.pile / TOTAL) * 100}%` }} /></div>
-        <label>Gesamtfortschritt (verkauft) <b>{fmtPct(a.sold / TOTAL)}</b></label>
-        <div className="bar sold"><i style={{ width: `${(a.sold / TOTAL) * 100}%` }} /></div>
+        <label>Abbaufortschritt <b>{fmtPct(1 - a.pile / sim.total)}</b></label>
+        <div className="bar"><i style={{ width: `${(1 - a.pile / sim.total) * 100}%` }} /></div>
+        <label>Gesamtfortschritt (verkauft) <b>{fmtPct(a.sold / sim.total)}</b></label>
+        <div className="bar sold"><i style={{ width: `${(a.sold / sim.total) * 100}%` }} /></div>
       </div>
       <div className={'check ' + (ok ? 'ok' : 'bad')}>
         Kontrolle: {fmtInt(a.pile)} + {fmtInt(a.factory + a.manual)} + {fmtInt(a.sold)} = <b>{fmtInt(a.total)}</b> {ok ? '✓' : '✗'}
@@ -127,12 +127,13 @@ export function EndScreen({ engine, onClose }: { engine: Engine; onClose: () => 
           <div className="stat big"><small>Gebaute Maschinen</small><b>{fmtInt(st.built)}</b><small>davon stehen noch {fmtInt(machines)}</small></div>
           <div className="stat big"><small>Länge aller Förderbänder</small><b>{fmtInt(belts)} Felder</b></div>
           <div className="stat big"><small>Höchste Produktion</small><b>{fmtNum(st.maxSoldRate)} Verkäufe/s</b><small>{fmtNum(st.maxGrabRate)} Entnahmen/s · {formatMoney(st.maxIncomeRate)}/s</small></div>
-          <div className="stat big"><small>Manuell geschält</small><b>{fmtPct(st.manualPeeledSold / TOTAL)}</b></div>
-          <div className="stat big"><small>Automatisch verarbeitet</small><b>{fmtPct(st.autoProcessedSold / TOTAL)}</b></div>
+          <div className="stat big"><small>Manuell geschält</small><b>{fmtPct(st.manualPeeledSold / sim.total)}</b></div>
+          <div className="stat big"><small>Automatisch verarbeitet</small><b>{fmtPct(st.autoProcessedSold / sim.total)}</b></div>
           <div className="stat big"><small>Höchster Kontostand</small><b>{formatMoney(st.maxMoney)}</b></div>
         </div>
         <div className="actions row">
           <button className="btn" onClick={onClose}>Fabrik weiter ansehen</button>
+          {sim.stats.lvl !== 2 && <button className="btn" onClick={() => { engine.optLevel = 2; engine.newGame(); onClose(); }}>🏔 Level 2: 10 Mio Bananen</button>}
           <button className="btn" onClick={() => { engine.newGame(); onClose(); }}>{engine.franchiseLevel() > 0 ? `Neues Spiel+ (Franchise ${engine.franchiseLevel()}: +${engine.franchiseLevel() * 10} % Erlös)` : 'Neues Spiel'}</button>
         </div>
       </div>

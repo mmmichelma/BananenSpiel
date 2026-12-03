@@ -48,7 +48,7 @@ export type View = 'walk' | 'build';
 export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
 
 // Neues Spiel: Strom ist Pflicht (ohne Solarmodul läuft keine Maschine)
-function startSim(map = 'berg', scn = '', franchise = 0): Sim { const s = Sim.newGame(map, scn); s.stats.reqPower = true; s.stats.handGate = true; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
+function startSim(map = 'berg', scn = '', franchise = 0, level = 1): Sim { const s = Sim.newGame(map, scn, level); s.stats.reqPower = true; s.stats.handGate = true; if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
 const SETTINGS_KEY = 'banana-mountain-settings';
 
 export type Mode = 'offline' | 'host' | 'guest';
@@ -1043,6 +1043,7 @@ export class Engine {
   }
   /** Auswahl für das nächste neue Spiel (Karte und Szenario) */
   optMap = 'berg';
+  optLevel = 1;
   optScn = '';
   private scnSeen = 0;
   checkScenarioToast() {
@@ -1058,11 +1059,11 @@ export class Engine {
   async newGame() {
     if (this.mode === 'guest') { this.toast('Ein neues Spiel geht nur in deiner eigenen Fabrik.', 'bad'); return; }
     if (this.mode === 'offline') await deleteGame();
-    const sim = startSim(this.optMap, this.optScn, this.franchiseLevel());
+    const sim = startSim(this.optMap, this.optScn, this.franchiseLevel(), this.optLevel);
     this.scnSeen = 0;
     this.replaceWorld(sim);
     await this.save();
-    this.toast('Neues Spiel: 3.000.000 Bananen warten auf dich!', 'good');
+    this.toast(`Neues Spiel: ${this.sim.total.toLocaleString('de-DE')} Bananen warten auf dich!`, 'good');
   }
 
   // Ganze Fabrik austauschen (als Gastgeber: Gäste laden neu)

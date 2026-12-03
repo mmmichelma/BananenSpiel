@@ -6,6 +6,7 @@
 import { INGREDIENTS, PRODUCTS, ING_BASE } from './recipes';
 
 export const TOTAL = 3_000_000;
+export const TOTAL_L2 = 10_000_000; // Level 2
 
 // Bauraster (1 Feld = 1 Einheit in der 3D-Welt)
 export const MAP_W = 192;

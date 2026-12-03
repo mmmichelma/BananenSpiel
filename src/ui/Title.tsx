@@ -3,7 +3,6 @@
  */
 import { useEffect, useState } from 'react';
 import type { Engine } from '../engine';
-import { TOTAL } from '../sim/defs';
 import { fmtInt, formatMoney } from './format';
 import { NewGameOptions } from './NewGameOptions';
 import { ls } from '../storage/local';
@@ -83,7 +82,7 @@ export function TitleScreen({ engine, onSettings, onHelp, onFriends }: { engine:
           <div className="title-save">
             <span>Dein Spielstand</span>
             <b>{formatMoney(sim.money)}</b>
-            <small>{fmtInt(sim.stats.sold)} von {fmtInt(TOTAL)} Bananen verkauft</small>
+            <small>{fmtInt(sim.stats.sold)} von {fmtInt(sim.total)} Bananen verkauft</small>
           </div>
         )}
         <div className="title-buttons">
