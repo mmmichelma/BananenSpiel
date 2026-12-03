@@ -246,7 +246,7 @@ export class GameRenderer {
     ring.receiveShadow = true;
     this.scene.add(ring);
     // Sperrzone für Verkaufsstände: rote Fläche im gelben Ring (nur sichtbar, wenn man einen Verkaufsstand platziert)
-    this.sellZone = new THREE.Mesh(new THREE.CircleGeometry(PILE_R * 1.145, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.2, depthWrite: false }));
+    this.sellZone = new THREE.Mesh(new THREE.CircleGeometry(PILE_R * 1.145 + 3, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.2, depthWrite: false }));
     this.sellZone.position.set(PILE_CX, 0.03, PILE_CY);
     this.sellZone.visible = false;
     this.scene.add(this.sellZone);

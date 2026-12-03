@@ -320,7 +320,7 @@ export class Sim {
     // Die Bananen-Base: hier wird verkauft
     // Vulkankrater: die Base steht mitten im Krater, rundherum ragen die Bananenwände auf
     if (map === 'krater') sim.place('base', PILE_CX - 2, PILE_CY - 1, 0, { free: true });
-    else sim.place('base', PILE_CX - 2, PILE_CY + PILE_R + 6, 0, { free: true });
+    else sim.place('base', PILE_CX - 2, PILE_CY + PILE_R + 10, 0, { free: true });
     sim.stats.built = 0;
     return sim;
   }
@@ -902,11 +902,11 @@ export class Sim {
   }
 
   /** Steht ein Teil der Grundfläche innerhalb des gelben Rings um den Berg? */
-  inPileRing(type: string, x: number, y: number, dir: number): boolean {
+  inPileRing(type: string, x: number, y: number, dir: number, extra = 3): boolean {
     const [w, h] = rotatedSize(BUILDINGS[type], dir);
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
       const dx = i + 0.5 - PILE_CX, dy = j + 0.5 - PILE_CY;
-      if (dx * dx + dy * dy <= PILE_RING * PILE_RING) return true;
+      if (dx * dx + dy * dy <= (PILE_RING + extra) * (PILE_RING + extra)) return true; // 3 Felder Abstand zum Ring (Stände sind groß)
     }
     return false;
   }
@@ -2206,10 +2206,10 @@ export class Sim {
     // Alte Spielstände: Verkaufsstände im gelben Ring werden abgerissen (Geld zurück), die Base zieht aus dem Ring
     for (const e of [...sim.ents.values()]) {
       if (e.kind !== 'building' || BUILDINGS[e.type].category !== 'sell') continue;
-      if (!sim.inPileRing(e.type, e.x, e.y, e.dir)) continue;
+      if (!sim.inPileRing(e.type, e.x, e.y, e.dir, BUILDINGS[e.type].fixed ? 0 : 3)) continue;
       if (!BUILDINGS[e.type].fixed) { sim.demolish(e.id); continue; }
       sim.occupy(e, false);
-      e.x = PILE_CX - 2; e.y = PILE_CY + PILE_R + 6;
+      e.x = PILE_CX - 2; e.y = PILE_CY + PILE_R + 10;
       sim.occupy(e, true);
     }
     if (d.win) {
