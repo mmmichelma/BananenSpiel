@@ -1300,17 +1300,7 @@ export class Engine {
     this.toast('Rückgängig gemacht – Geld erstattet.', 'good');
   }
 
-  // Codes (Easter Eggs) – nur in der eigenen Fabrik
   showHelp = false;
-  enterCode(raw: string): { ok: boolean; text: string } {
-    const code = raw.trim().toUpperCase().replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE').replace(/\s+/g, ' ');
-    if (!code) return { ok: false, text: 'Bitte einen Code eingeben.' };
-    const egg = this.easter(code);
-    if (egg) { this.toast(egg, 'good'); return { ok: true, text: egg }; }
-    if (this.mode === 'guest') return { ok: false, text: 'Codes gehen nur in deiner eigenen Fabrik.' };
-    return { ok: false, text: 'Unbekannter Code.' };
-  }
-
 
   sellSalvage() {
     this.run({ k: 'salvage' });
@@ -1747,19 +1737,6 @@ export class Engine {
     sfx.fanfare();
   }
   /** Versteckte Überraschungen */
-  easter(code: string): string | null {
-    switch (code) {
-      case 'BANANA': case 'BANANE': return '🍌 Bananaaa! Schön, dass du da bist.';
-      case 'AFFE': return '🐒 Ein Affe klaut sich eine Banane vom Haufen … und wird von einem Gabelstapler verscheucht.';
-      case '42': return '🌌 Die Antwort auf alles: 42 Bananen.';
-      case 'GOLD': return this.goldFound ? '✨ Du trägst schon den goldenen Helm!' : '✨ Irgendwo in der Fabrik funkelt eine goldene Banane … such in den Ecken!';
-      case 'KONAMI': return '⬆⬆⬇⬇⬅➡⬅➡ B A – probier es auf der Tastatur!';
-      case 'DISCO': this.disco(); return '🪩 Disco-Schicht! Die Fabrik feiert.';
-      case 'PAUSE': return '☕ Pause ist wichtig. Die Bananen laufen nicht weg – nur auf dem Band.';
-      case 'GELB': return '💛 Gelb ist die beste Farbe. Das ist Wissenschaft.';
-      default: return null;
-    }
-  }
   private applyGold() {
     if (this.goldApplied || !this.r) return;
     this.goldApplied = true;

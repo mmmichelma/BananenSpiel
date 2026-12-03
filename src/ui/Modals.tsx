@@ -71,21 +71,6 @@ export function StatsModal({ engine, onClose }: { engine: Engine; onClose: () =>
   );
 }
 
-function CodeBox({ engine }: { engine: Engine }) {
-  const [code, setCode] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  return (
-    <form className="codebox" onSubmit={(e) => { e.preventDefault(); const r = engine.enterCode(code); setMsg(r); if (r.ok) setCode(''); }}>
-      <label>Code eingeben</label>
-      <div>
-        <input value={code} onChange={(e) => { setCode(e.target.value); setMsg(null); }} placeholder="Code" maxLength={40} autoCapitalize="characters" spellCheck={false} />
-        <button className="btn small" type="submit">Einlösen</button>
-      </div>
-      {msg && <small className={msg.ok ? 'ok' : 'bad'}>{msg.text}</small>}
-    </form>
-  );
-}
-
 export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: Engine; onClose: () => void; onLogout: () => void; onSettings: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState(false);
@@ -113,7 +98,6 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
       <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.save(); engine.showTitle(); onClose(); }}>Hauptmenü</button>
       {engine.desktop && <button className="btn ghost wide-btn" onClick={() => { engine.save().finally(() => engine.desktop!.quit()); }}>Spiel beenden</button>}
-      {engine.mode !== 'guest' && <CodeBox engine={engine} />}
       <p className="note">{engine.mode === 'guest' ? 'Der Besitzer der Fabrik speichert automatisch.' : engine.mode === 'host' ? 'Online gespeichert' : 'Automatisch gespeichert'} {engine.mode !== 'guest' && engine.lastSaved ? ` (zuletzt um ${new Date(engine.lastSaved).toLocaleTimeString('de-DE')})` : ''}. Wenn das Spiel geschlossen ist, steht die Fabrik still.</p>
     </Modal>
   );
