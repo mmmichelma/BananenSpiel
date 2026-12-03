@@ -969,6 +969,41 @@ export class Sim {
     return true;
   }
 
+  // ---------------------------------------------------------------- Alle Förderbänder auf einmal verbessern
+  /** Kosten, alle Bänder (und Band-Knoten wie Teiler/Filter) auf mindestens Stufe `to` (0-basiert) zu bringen */
+  beltUpgradeAllCost(to: number): number {
+    if (to < 1 || to >= BELT_TIERS.length) return 0;
+    let c = 0;
+    for (const e of this.ents.values()) {
+      if (e.kind === 'belt') { if (e.tier < to) c += BELT_TIERS[to].price - BELT_TIERS[e.tier].price; }
+      else if (NODE_TYPES.has(e.type)) for (let l = e.level; l <= to; l++) c += nodeTierCost(l - 1);
+    }
+    return c;
+  }
+  /** Anzahl der Teile, die dabei besser werden */
+  beltUpgradeAllCount(to: number): number {
+    let n = 0;
+    for (const e of this.ents.values()) if (e.kind === 'belt' ? e.tier < to : NODE_TYPES.has(e.type) && e.level - 1 < to) n++;
+    return n;
+  }
+  upgradeAllBelts(to: number): boolean {
+    const cost = this.beltUpgradeAllCost(to);
+    if (cost <= 0 || this.money < cost) return false;
+    this.money -= cost;
+    for (const e of this.ents.values()) {
+      if (e.kind === 'belt') {
+        if (e.tier < to) { e.invested += BELT_TIERS[to].price - BELT_TIERS[e.tier].price; e.tier = to; }
+      } else if (NODE_TYPES.has(e.type) && e.level - 1 < to) {
+        let add = 0;
+        for (let l = e.level; l <= to; l++) add += nodeTierCost(l - 1);
+        e.invested += add; e.level = to + 1;
+      }
+    }
+    this.stats.upgrades = (this.stats.upgrades ?? 0) + 1;
+    this.changed();
+    return true;
+  }
+
   toggle(id: number) {
     const e = this.ents.get(id);
     if (e && e.kind === 'building') { e.enabled = !e.enabled; this.structVersion++; }

@@ -50,6 +50,20 @@ export function BuildBar({ engine }: { engine: Engine }) {
 
   return (
     <div className="buildbar">
+      {tab === 'belt' && (
+        <div className="belt-all">
+          <span>Alle Bänder verbessern auf:</span>
+          {BELT_TIERS.map((bt, i) => {
+            if (i === 0) return null;
+            const cost = engine.sim.beltUpgradeAllCost(i), n = engine.sim.beltUpgradeAllCount(i);
+            return (
+              <button key={i} className="btn small" disabled={!n || money < cost} onClick={() => engine.upgradeAllBelts(i)} title={n ? `${n} Teile · ${formatMoney(cost)}` : 'Alle Bänder sind schon so gut oder besser'}>
+                {bt.name}{n ? ` · ${formatMoney(cost)}` : ' ✓'}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {tab && (
         <div className="build-items">
           {items.map((it) => (

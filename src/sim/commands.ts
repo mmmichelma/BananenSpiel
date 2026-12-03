@@ -29,6 +29,7 @@ export type Cmd =
   | { k: 'sellHand'; station: number; peeledOnly?: boolean }
   | { k: 'buyHand'; id: ManualUpgradeId }
   | { k: 'unlockIng'; stage: number }
+  | { k: 'beltsAll'; tier: number }
   ;
 
 const int = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
@@ -63,6 +64,7 @@ export function validCmd(c: unknown): c is Cmd {
     case 'peel': return int(o.strip, 0, 2);
     case 'buyHand': return MANUAL_UPGRADES.some((u) => u.id === o.id);
     case 'unlockIng': return int(o.stage, 0, STAGES.length - 1);
+    case 'beltsAll': return int(o.tier, 1, BELT_TIERS.length - 1);
     default: return false;
   }
 }
@@ -109,6 +111,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'sellHand': return (c.peeledOnly ? sim.sellPeeledManual(pid, c.station) : sim.manualSellAll(pid, c.station)) > 0;
     case 'buyHand': return sim.buyManualUpgrade(c.id, pid);
     case 'unlockIng': return sim.unlockIng(c.stage);
+    case 'beltsAll': return sim.upgradeAllBelts(c.tier);
   }
 }
 

@@ -1387,6 +1387,16 @@ export class Engine {
   }
   setFilter(id: number, stage: number) { this.run({ k: 'filter', id, stage }); }
   nodeCfg(id: number, cfg: { outMask?: number; prio?: boolean; mask?: number }) { this.run({ k: 'nodeCfg', id, ...cfg }); }
+  /** Alle Förderbänder (und Teiler/Filter …) auf eine Stufe bringen – Gebäude bleiben, wie sie sind */
+  upgradeAllBelts(tier: number) {
+    const cost = this.sim.beltUpgradeAllCost(tier);
+    if (cost <= 0) { this.toast('Alle Bänder sind schon mindestens auf dieser Stufe.', 'bad'); return; }
+    if (this.sim.money < cost) { this.toast('Nicht genug Geld für alle Bänder.', 'bad'); return; }
+    const n = this.sim.beltUpgradeAllCount(tier);
+    this.run({ k: 'beltsAll', tier });
+    sfx.upgrade();
+    this.toast(`${n} Bänder auf „${BELT_TIERS[tier].name}“ verbessert.`, 'good');
+  }
   upgradeOne(id: number) {
     const c = this.sim.upgradePrice(id);
     if (c === null || this.sim.money < c) { this.toast('Nicht genug Geld.', 'bad'); return false; }

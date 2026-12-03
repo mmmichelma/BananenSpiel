@@ -235,3 +235,29 @@ describe('Verkaufsstände und der gelbe Ring', () => {
     expect(sim.paste(bp, inside.x, inside.y)).toBe(false);
   });
 });
+
+describe('Alle Förderbänder auf einmal verbessern', () => {
+  it('Bänder und Teiler werden besser, Gebäude bleiben auf ihrer Stufe, Kosten stimmen', () => {
+    const sim = Sim.newGame();
+    sim.money = 1e6;
+    const x = eastEdge(sim) + 3, y = PILE_CY - 5;
+    for (let i = 0; i < 6; i++) sim.placeBelt(x + i, y, 0, 0);
+    const sp = sim.place('splitter', x + 6, y, 0)!;
+    const peeler = sim.place('peeler', x + 8, y - 3, 0)!;
+    const lvl0 = peeler.level;
+    const cost = sim.beltUpgradeAllCost(2);
+    expect(cost).toBeGreaterThan(0);
+    expect(sim.beltUpgradeAllCount(2)).toBe(7);
+    const m0 = sim.money;
+    expect(sim.upgradeAllBelts(2)).toBe(true);
+    expect(m0 - sim.money).toBeCloseTo(cost);
+    for (const e of sim.ents.values()) if (e.kind === 'belt') expect(e.tier).toBe(2);
+    expect(sp.level).toBe(3);
+    expect(peeler.level).toBe(lvl0);
+    expect(sim.beltUpgradeAllCost(2)).toBe(0);      // nichts mehr zu tun
+    expect(sim.upgradeAllBelts(2)).toBe(false);
+    sim.money = 0;
+    expect(sim.upgradeAllBelts(3)).toBe(false);     // zu wenig Geld: nichts passiert
+    expect(sim.audit().total).toBe(TOTAL);
+  });
+});
