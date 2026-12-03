@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildDemoLine, buildMegaFactory, buildEndgame } from './helpers/bigBuilds';
 import { Sim, generatePile, tileIndex } from '../src/sim/sim';
-import { FACTORY_SALE, UPGRADE_GROWTH, TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
+import { DRONE_VALUE, FACTORY_SALE, UPGRADE_GROWTH, TOTAL, MAP_W, PILE_CX, PILE_CY, BUILDINGS, qualityMult, upgradeCost, machineSpeed, SIM_HZ, GOALS } from '../src/sim/defs';
 
 function run(sim: Sim, seconds: number, check = true) {
   for (let i = 0; i < seconds * SIM_HZ; i++) {
@@ -378,7 +378,7 @@ describe('Roboter', () => {
       expect(sim.audit().total).toBe(TOTAL);
     }
     expect(sim.stats.droneSold).toBeGreaterThan(10);
-    expect(sim.money - m0).toBeCloseTo((sim.stats.droneSold ?? 0) * 3, 6);
+    expect(sim.money - m0).toBeCloseTo((sim.stats.droneSold ?? 0) * DRONE_VALUE, 6);
   });
 
   it('Manager-Roboter rüstet arbeitende Gebäude automatisch auf', () => {

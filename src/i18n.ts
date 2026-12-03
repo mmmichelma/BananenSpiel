@@ -163,7 +163,7 @@ const PAIRS: [string, string][] = [
   // Forschung
   ['Forschung', 'Research'], ['Erforschen', 'Research'], ['Sammel-Technik', 'Collection tech'], ['Alle Sammler arbeiten schneller.', 'All collectors work faster.'], ['Verarbeitungs-Technik', 'Processing tech'], ['Alle Produktionsmaschinen arbeiten schneller.', 'All production machines work faster.'], ['Marktforschung', 'Market research'], ['Alle Bananen bringen mehr Geld.', 'Every banana earns more money.'], ['Jetzt', 'Now'], ['Nächste Stufe', 'Next level'], ['Forschung abgeschlossen!', 'Research complete!'], ['Forschung gilt für die ganze Fabrik und bleibt im Spielstand.', 'Research applies to the whole factory and stays in the save.'],
   // Roboter
-  ['Roboter-Zentrale', 'Robot center'], ['Helfer-Drohnen', 'Helper drones'], ['Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane).', 'Fly to the mountain on their own, peel in flight and sell at the base ($3 per banana).'],
+  ['Roboter-Zentrale', 'Robot center'], ['Helfer-Drohnen', 'Helper drones'], ['Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (4 $ pro Banane).', 'Fly to the mountain on their own, peel in flight and sell at the base ($4 per banana).'],
   ['Tempo', 'Speed'], ['Korb', 'Basket'], ['Manager-Roboter', 'Manager robot'],
   ['Rüstet alle 2 Sekunden das günstigste arbeitende Gebäude (Sammler und Maschinen) auf – höchstens 30 % deines Geldes.', 'Every 2 seconds upgrades the cheapest working building (collectors and machines) – at most 30% of your money.'],
   ['Die Roboter gehören allen – bezahlt wird aus der gemeinsamen Kasse.', 'The robots belong to everyone – paid from the shared funds.'], ['Nicht genug Geld.', 'Not enough money.'],

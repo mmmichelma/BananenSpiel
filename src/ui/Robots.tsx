@@ -22,7 +22,7 @@ export function RobotsModal({ engine, onClose }: { engine: Engine; onClose: () =
     <Modal title="Roboter-Zentrale" onClose={onClose}>
       <div className="robots">
         <section className="robot-card">
-          <div className="robot-head"><span className="robot-ico">🤖</span><div><b>Helfer-Drohnen ({n}/{DRONE_MAX})</b><small>Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane).</small></div></div>
+          <div className="robot-head"><span className="robot-ico">🤖</span><div><b>Helfer-Drohnen ({n}/{DRONE_MAX})</b><small>Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base (4 $ pro Banane).</small></div></div>
           <div className="robot-stats">
             <span>Tempo <b>{DRONE_SPEED[sim.droneUp.speed]} Felder/s</b></span>
             <span>Korb <b>{DRONE_CAP[sim.droneUp.cap]} Bananen</b></span>

@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, GoalMetric,
-  HAND_GATE, FACTORY_SALE, DRONE_MAX, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, INGREDIENTS } from './recipes';
 
@@ -578,10 +578,10 @@ export class Sim {
         const tx = (d.tile % MAP_W) + 0.5, tz = ((d.tile / MAP_W) | 0) + 0.5;
         if (this.flyTo(d, tx, tz, speed)) { d.st = 1; d.t = 0; }
       } else if (d.st === 1) {
-        // greifen und dabei schälen: 0,4 s pro Banane
+        // greifen und dabei schälen
         d.t += DT;
-        while (d.load < cap && d.t >= 0.4) {
-          d.t -= 0.4;
+        while (d.load < cap && d.t >= DRONE_GRAB) {
+          d.t -= DRONE_GRAB;
           let t = d.tile;
           if (t < 0 || !this.pile[t]) t = this.nearestPileTile((d.x | 0), (d.z | 0), 4);
           if (t < 0 || !this.takeFromTile(t)) break;
@@ -589,12 +589,12 @@ export class Sim {
           d.load++;
           if (this.events.length < 400) this.events.push({ t: 'droneGrab', tile: t });
         }
-        if (d.load >= cap || (d.t >= 0.4 && d.load > 0)) d.st = 2;
+        if (d.load >= cap || (d.t >= DRONE_GRAB && d.load > 0)) d.st = 2;
         if (d.t >= 2 && d.load === 0) { d.st = 0; d.tile = -1; d.t = 0; }
       } else {
         if (this.flyTo(d, bx, bz, speed)) {
-          for (let i = 0; i < d.load; i++) { this.stats.droneSold = (this.stats.droneSold ?? 0) + 1; this.registerSale(STAGES[1].value); }
-          if (d.load) this.events.push({ t: 'sell', id: base.id, value: d.load * STAGES[1].value });
+          for (let i = 0; i < d.load; i++) { this.stats.droneSold = (this.stats.droneSold ?? 0) + 1; this.registerSale(DRONE_VALUE); }
+          if (d.load) this.events.push({ t: 'sell', id: base.id, value: d.load * DRONE_VALUE });
           d.load = 0;
           d.st = 0;
         }

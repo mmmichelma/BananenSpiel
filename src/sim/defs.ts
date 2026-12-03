@@ -224,11 +224,13 @@ export const PHASES = [
 ];
 
 // ---------------------------------------------------------------- Roboter
-// Helfer-Drohnen fliegen zum Berg, schälen im Flug und verkaufen an der Base (3 $ pro Banane)
+// Helfer-Drohnen fliegen zum Berg, schälen im Flug und verkaufen an der Base (4 $ pro Banane)
 export const DRONE_MAX = 20;
 export const droneCost = (n: number) => Math.round(1000 * ipow(1.8, n));          // Preis der (n+1)-ten Drohne
-export const DRONE_SPEED = [3.5, 5, 7, 10, 14];                                      // Felder pro Sekunde
-export const DRONE_CAP = [2, 4, 7, 12, 20];                                          // Bananen pro Flug
+export const DRONE_SPEED = [6, 9, 13, 19, 28];                                        // Felder pro Sekunde
+export const DRONE_CAP = [4, 8, 14, 24, 40];                                         // Bananen pro Flug
+export const DRONE_VALUE = 4;                                                         // $ pro Banane, die eine Drohne bringt (schon geschält)
+export const DRONE_GRAB = 0.25;                                                       // Sekunden pro Banane am Berg
 export const DRONE_UP_COST = { speed: [400, 2500, 15000, 90000], cap: [600, 4000, 25000, 150000] };
 // Forschung: dauerhafte Verbesserungen für die ganze Fabrik (8 Stufen je Technik)
 export interface ResearchDef { id: string; name: string; desc: string; icon: string; per: number; max: number; base: number }
