@@ -2125,7 +2125,7 @@ function buildAirport(type: string): Model {
     conts.forEach((k, i) => { k.visible = i < nShow; });
     const ph = c.air?.phase ?? 0, T = c.air?.t ?? 0;
     // Lage und Neigung des Flugzeugs je nach Flugphase
-    let x = -8, y = 0, pitch = 0, vis = true, spin = 0.5;
+    let x = -8, y = 0, pitch = 0, vis = true, spin = 0.5, yaw = 0; // yaw: 0 = Nase nach +x (Start), π = Nase nach −x (Landeanflug)
     if (ph === 0) { spin = 0.2; }
     else if (ph === 1) {
       const p = Math.min(1, T / AIRPORT.takeoff);
@@ -2138,10 +2138,13 @@ function buildAirport(type: string): Model {
       x = 62 - 70 * (1 - (1 - p) * (1 - p)); spin = 22;
       y = p < 0.5 ? 20 * Math.pow(1 - p / 0.5, 1.4) : 0;
       pitch = p < 0.5 ? -0.07 : 0;
+      // Landung kommt von Osten: Nase zeigt nach vorn (−x); am Ende dreht sie sich auf dem Vorfeld zurück zur Startrichtung
+      yaw = p < 0.8 ? Math.PI : Math.PI * (1 - (p - 0.8) / 0.2);
     }
     planeRoot.visible = vis;
     planeRoot.position.set(x, 0.2 + y, -2.7);
     plane.g.rotation.z = pitch;
+    plane.g.rotation.y = yaw;
     for (const pr of plane.props) pr.rotation.x += c.dt * spin;
   }, []);
 }
