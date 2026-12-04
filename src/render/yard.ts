@@ -286,9 +286,9 @@ export class Yard {
       // Ring außerhalb der Mauer, nach außen dichter
       let x = 0, z = 0;
       for (let tries = 0; tries < 20; tries++) {
-        x = r() < 0.5 ? -10 - r() * 50 : MAP_W + 10 + r() * 50;
-        z = -50 + r() * (MAP_H + 100);
-        if (r() < 0.4) { x = -20 + r() * (MAP_W + 40); z = r() < 0.5 ? -8 - r() * 50 : MAP_H + 8 + r() * 50; }
+        x = r() < 0.5 ? -10 - r() * 100 : MAP_W + 10 + r() * 100;
+        z = -100 + r() * (MAP_H + 200);
+        if (r() < 0.4) { x = -40 + r() * (MAP_W + 80); z = r() < 0.5 ? -8 - r() * 100 : MAP_H + 8 + r() * 100; }
         if ((x < -4 || x > MAP_W + 4 || z < -4 || z > MAP_H + 4) && !(z > MAP_H && Math.abs(x - GATE_X) < 14) && Math.hypot(x - LAKE.x, (z - LAKE.z) / 0.7) > LAKE.r + 3) break; // nicht auf die Zufahrtsstraße
       }
       const h = 5 + r() * 9, lean = (r() - 0.5) * 0.25;
@@ -310,12 +310,12 @@ export class Yard {
     const outside = (x: number, z: number) => (x < -5 || x > MAP_W + 5 || z < -5 || z > MAP_H + 5) && !(z > MAP_H && Math.abs(x - GATE_X) < 12) && Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + 4;
     const spot = (): [number, number] => {
       for (let k = 0; k < 40; k++) {
-        const x = -60 + r() * (MAP_W + 120), z = -60 + r() * (MAP_H + 120);
+        const x = -110 + r() * (MAP_W + 220), z = -110 + r() * (MAP_H + 220);
         if (outside(x, z)) return [x, z];
       }
       return [-20, -20];
     };
-    const NB = 150, NR = 60, NF = 420;
+    const NB = 380, NR = 110, NF = 900;
     const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), NB);
     const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0).translate(0, 0.35, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), NR);
     const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 6, 4).translate(0, 0.35, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), NF);
@@ -402,23 +402,32 @@ export class Yard {
   }
 
   // ---------------------------------------------------------------- Abholung am Verkaufsstand
-  private pickups: { x: number; z: number; sx: number; tz: number; ph: number; w: number }[] = [];
-  /** Ein LKW fährt von der Südstraße zum Stand (x, z = Südkante), lädt kurz und fährt zurück */
+  private pickups: { x: number; z: number; path: [number, number][]; k: number; ph: number; w: number; dir: number }[] = [];
+  /** Ein LKW kommt durch das Tor, fährt über die Südspur zum Stand (x, z = Südkante), lädt kurz und fährt denselben Weg zurück */
   callTruck(x: number, z: number) {
     if (this.pickups.length >= 14) return;
-    const sz = MAP_H - 6;
-    this.pickups.push({ x, z: sz, sx: x, tz: Math.min(sz, z + 2.5), ph: 0, w: 0 });
+    const gx = MAP_W / 2, lane = MAP_H - 6, tz = Math.min(lane, z + 2.5);
+    const path: [number, number][] = [[gx, MAP_H + 14], [gx, lane], [x, lane], [x, tz]];
+    this.pickups.push({ x: gx, z: MAP_H + 14, path, k: 1, ph: 0, w: 0, dir: Math.PI });
   }
   private stepPickups(dt: number) {
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
-      let dir = Math.PI; // nach Norden (−z)
-      if (p.ph === 0) {
-        const nz = p.z - 6 * dt;
-        if (nz <= p.tz || this.blocked(p.x, nz - 3)) { p.ph = 1; p.w = 1.6; } else p.z = nz;
-      } else if (p.ph === 1) { p.w -= dt; if (p.w <= 0) p.ph = 2; }
-      else { dir = 0; p.z += 7 * dt; if (p.z >= MAP_H - 6) { this.pickups.splice(i, 1); continue; } }
-      this.q.setFromAxisAngle(this.up, dir);
+      if (p.ph === 1) { p.w -= dt; if (p.w <= 0) { p.ph = 2; p.path.reverse(); p.k = 1; } }
+      else {
+        const [tx, tz] = p.path[p.k];
+        const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+        const v = (p.ph === 0 ? 6 : 7) * dt;
+        const blocked = p.ph === 0 && p.k === p.path.length - 1 && this.blocked(p.x, p.z - 3.5);
+        if (d > 0.05) p.dir = Math.atan2(dx, dz);
+        if (blocked) { p.ph = 1; p.w = 1.6; }
+        else if (d <= v) {
+          p.x = tx; p.z = tz;
+          if (p.k === p.path.length - 1) { if (p.ph === 0) { p.ph = 1; p.w = 1.6; } else { this.pickups.splice(i, 1); continue; } }
+          else p.k++;
+        } else { p.x += dx / d * v; p.z += dz / d * v; }
+      }
+      this.q.setFromAxisAngle(this.up, p.dir);
       this.m4.compose(this.v.set(p.x, 0, p.z), this.q, this.s.set(1, 1, 1));
       this.truckCab.setMatrixAt(this.tk, this.m4); this.truckBox.setMatrixAt(this.tk, this.m4); this.tk++;
     }
