@@ -2388,7 +2388,7 @@ export class Sim {
     for (const b of later) {
       if (sim.canPlace(b.type, b.x, b.y, b.dir)) { sim.ents.set(b.id, b); sim.occupyPublic(b); continue; }
       // Passt nicht mehr: Bananen in die Bergungskiste, Geld voll zurück
-      sim.salvage.push(...b.inBuf, ...b.outBuf, ...b.transit.map((t) => t.it), ...b.lanes.flat());
+      for (const it of [...b.inBuf, ...b.outBuf, ...b.transit.map((t) => t.it), ...b.lanes.flat()]) sim.toSalvage(it); // Zutaten werden erstattet, nur Bananen kommen in die Kiste
       sim.money += b.invested;
     }
     // Alte Spielstände: Verkaufsstände im gelben Ring werden abgerissen (Geld zurück), die Base zieht aus dem Ring

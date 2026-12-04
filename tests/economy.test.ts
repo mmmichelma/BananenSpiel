@@ -494,3 +494,19 @@ it('Kombi-Maschinen: Schäl-Schneider macht aus Roh geschnittene Bananen', async
   expect(BUILDINGS.combo4.price).toBeGreaterThan(sum(['pack', 'premium']));
   expect(BUILDINGS.combo1.outStage).toBe(2);
 });
+
+it('Alter Spielstand: Maschinen, die nicht mehr passen, geben Zutaten als Geld zurück (keine Phantom-Bananen)', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const { ING_BASE } = await import('../src/sim/recipes');
+  const sim = Sim.newGame();
+  sim.money = 1e9; sim.stats.skillGate = false as never;
+  const b = sim.place('refiner', 100, 150, 0) as any;
+  expect(b).toBeTruthy();
+  const d = JSON.parse(JSON.stringify(sim.serialize()));
+  const e = d.ents.find((x: any) => x.type === 'refiner');
+  e.inBuf = [ING_BASE, 1, 0, ING_BASE, 1, 0];  // zwei Zutaten im Trichter
+  d.pv = 3;
+  d.ents.push({ k: 'belt', id: 999999, x: e.x + 3, y: e.y + 3, dir: 0, tier: 0, items: [], inv: 1 }); d.nextId = 1e6;
+  const back = Sim.deserialize(d);
+  expect(back.audit().total).toBe(back.total);
+});

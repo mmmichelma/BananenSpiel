@@ -16,7 +16,8 @@ const TOKEN_KEY = 'banana-mountain-token';
 
 export interface Me { token: string; id: string; name: string }
 export interface Friend { id: string; name: string; status: 'friend' | 'incoming' | 'outgoing' }
-export interface OnlineUser { id: string; name: string; world: string | null; ready?: boolean }
+export interface OnlineUser { id: string; name: string; world: string | null; ready?: boolean; host?: boolean }
+export interface Invites { guests: { id: string; name: string }[]; worlds: { id: string; name: string }[] }
 export interface LeaderRow { name: string; sold: number; revenue: number }
 
 function errText(e: unknown): string {
@@ -29,6 +30,7 @@ export class Online {
   sb: SupabaseClient;
   me: Me | null = null;
   friends: Friend[] = [];
+  invites: Invites = { guests: [], worlds: [] }; // Gemeinsame Welten: wen ich eingeladen habe, und wo ich eingeladen bin
   users = new Map<string, OnlineUser>(); // wer gerade online ist
   onChange: () => void = () => {};
   /** Jemand möchte in meine Fabrik (nur wenn ich gerade Gastgeber bin) */
@@ -36,6 +38,7 @@ export class Online {
   private pendingJoin = new Map<string, (ok: boolean) => void>();
   private lobby: RealtimeChannel | null = null;
   private myWorld: string | null = null;
+  private myHost = false;
 
   constructor() {
     this.sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -104,17 +107,31 @@ export class Online {
     await this.refreshFriends();
     this.ping();
   }
+  async refreshInvites() {
+    if (!this.me) return;
+    try { this.invites = await this.rpc<Invites>('bm_invites_list', { p_token: this.me.token }); this.onChange(); } catch { /* später erneut */ }
+  }
+  async invite(id: string) { await this.rpc('bm_invite', { p_token: this.me!.token, p_guest: id }); await this.refreshInvites(); }
+  async uninvite(id: string) { await this.rpc('bm_uninvite', { p_token: this.me!.token, p_guest: id }); await this.refreshInvites(); }
+  worldMembers(owner: string) { return this.rpc<string[]>('bm_world_members', { p_token: this.me!.token, p_owner: owner }); }
+  /** Spielt gerade jemand (online) als Gastgeber in dieser Welt? */
+  findHost(owner: string): OnlineUser | null {
+    for (const u of this.users.values()) if (u.world === owner && u.host && u.id !== this.me?.id) return u;
+    return null;
+  }
   leaderboard() { return this.rpc<LeaderRow[]>('bm_leaderboard'); }
 
   // ---------------------------------------------------------------- Fabriken
   loadWorld(owner: string) { return this.rpc<SaveData | null>('bm_world_load', { p_token: this.me!.token, p_owner: owner }); }
-  saveWorld(data: SaveData) {
+  saveWorld(data: SaveData, owner?: string) {
+    if (owner && owner !== this.me!.id) return this.rpc('bm_world_save_for', { p_token: this.me!.token, p_owner: owner, p_data: data, p_sold: data.stats.sold, p_revenue: data.stats.revenue });
     return this.rpc('bm_world_save', { p_token: this.me!.token, p_data: data, p_sold: data.stats.sold, p_revenue: data.stats.revenue });
   }
 
   // ---------------------------------------------------------------- Lobby (wer ist online?)
-  async joinLobby(world: string | null) {
+  async joinLobby(world: string | null, host = false) {
     this.myWorld = world;
+    this.myHost = host;
     if (this.lobby) { await this.track(); return; }
     const me = this.me!;
     const ch = this.sb.channel('bm-lobby', { config: { presence: { key: me.id } } });
@@ -123,7 +140,7 @@ export class Online {
       const state = ch.presenceState<OnlineUser>();
       for (const [id, metas] of Object.entries(state)) {
         const m = metas[metas.length - 1];
-        if (m) this.users.set(id, { id, name: m.name, world: m.world });
+        if (m) this.users.set(id, { id, name: m.name, world: m.world, host: !!m.host });
       }
       this.onChange();
     });
@@ -143,6 +160,7 @@ export class Online {
     this.lobby = ch;
     ch.subscribe((status) => { if (status === 'SUBSCRIBED') this.track(); });
     await this.refreshFriends();
+    await this.refreshInvites();
   }
 
   /** Beitritt bei einem Gastgeber anfragen: true = erlaubt, false = abgelehnt oder keine Antwort */
@@ -159,13 +177,14 @@ export class Online {
     this.lobby?.send({ type: 'broadcast', event: 'joinans', payload: { to, nonce, ok } });
   }
 
-  async setWorld(world: string | null) {
+  async setWorld(world: string | null, host = false) {
     this.myWorld = world;
+    this.myHost = host;
     await this.track();
   }
 
   private async track() {
-    if (this.lobby && this.me) await this.lobby.track({ id: this.me.id, name: this.me.name, world: this.myWorld }).catch(() => {});
+    if (this.lobby && this.me) await this.lobby.track({ id: this.me.id, name: this.me.name, world: this.myWorld, host: this.myHost }).catch(() => {});
   }
 
   // Andere bitten, ihre Freundesliste neu zu laden
