@@ -29,3 +29,6 @@ Weil die Maschinen größer sind, wächst die Halle auf 320×288 Felder (vorher 
 
 ## Größen-Staffelung (Fläche wächst quadratisch)
 Alle Maschinen sind n×n (Fläche n²) und deutlich gestaffelt: Schäler 2, Schneider 3, Ofen 4, Karamell 4, Schoko 5, Glasur 5, Veredelung 6, Verpackung 6, Premium 7; Mischer 3, Veredler 5, Plasma 7, Synthese 8; Kombi 4/5/7/8; Werke 8/9/10. Spielstandversion `pv` 4.
+
+## Nachjustierung: Sammler teurer, Fusion billiger
+Sammler waren zu billig: Preis je Banane/s jetzt 1.000 (Kleiner Greifarm) / 2.500 / 4.000 / 8.000 (Roboter) / 7.500 (Saugturm) / 9.000 (Bagger) / 12.000 (Kran) / 18.000 (Mega) / 20.000 (Schaufelrad). Fusionsreaktor (Strom) 8 Mio → 5 Mio (Basis), Bananen-Fusionsreaktor 250 Mio → 120 Mio (Basis).

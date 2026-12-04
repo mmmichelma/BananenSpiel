@@ -85,15 +85,15 @@ export interface BuildingDef {
 
 const B: BuildingDef[] = [
   // ---------------------------------------------------------------- Sammelmaschinen
-  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 150, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
-  { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1000, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
-  { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 5000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
-  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 20000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
-  { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 100000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
-  { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 800000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
-  { id: 'tower', name: 'Saugturm', category: 'collector', price: 50000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
-  { id: 'crane', name: 'Portalkran', category: 'collector', price: 300000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
-  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 3000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
+  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 200, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
+  { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1500, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
+  { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 8000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
+  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 40000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
+  { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 180000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
+  { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1800000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
+  { id: 'tower', name: 'Saugturm', category: 'collector', price: 90000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
+  { id: 'crane', name: 'Portalkran', category: 'collector', price: 600000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
+  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 6000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 200, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 3, h: 3, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
@@ -118,7 +118,7 @@ const B: BuildingDef[] = [
   { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 8, h: 8, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
   { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 9, h: 9, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
   { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 10000000, w: 10, h: 10, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
-  { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
+  { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 120000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
   { id: 'sell1', name: 'Standard-Verkauf', category: 'sell', price: 500, w: 2, h: 2, rate: 10, desc: 'Verkauft 10 Bananen/s. Nimmt von allen Seiten an.' },
@@ -135,7 +135,7 @@ const B: BuildingDef[] = [
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 20000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 6000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 500000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
-  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 8000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
+  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 5000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
   // ---------------------------------------------------------------- Zutaten
   { id: 'depot', name: 'Zutaten-Lieferstation', category: 'supply', price: 1500, w: 2, h: 2, rate: 6, desc: 'Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.' },
   // ---------------------------------------------------------------- Lager
