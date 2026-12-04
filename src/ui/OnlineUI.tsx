@@ -81,7 +81,7 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [top, setTop] = useState<LeaderRow[] | null>(null);
 
-  useEffect(() => { net.refreshFriends(); }, [net]);
+  useEffect(() => { net.refreshFriends(); net.refreshInvites(); }, [net]);
   useEffect(() => {
     if (tab === 'top') net.leaderboard().then(setTop).catch(() => setTop([]));
   }, [tab, net]);
@@ -123,6 +123,18 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
                 <button className="btn small ghost" onClick={() => net.answer(f.id, false)}>Ablehnen</button>
               </div>
             ))}
+            {net.invites.worlds.length > 0 && <h4>Gemeinsame Welten</h4>}
+            {net.invites.worlds.map((w) => {
+              const here = engine.worldOwner === w.id;
+              const live = !!net.findHost(w.id) || (net.isOnline(w.id) && net.worldOf(w.id) === w.id);
+              return (
+                <div key={w.id} className="friend">
+                  <span className={'dot' + (live ? ' on' : '')} />
+                  <div className="fname"><b>Welt von {w.name}</b><small>{here ? 'du bist hier' : live ? 'gerade offen – spring rein' : 'niemand drin – du kannst sie starten'}</small></div>
+                  {!here && <button className="btn small" onClick={() => { engine.joinInvited(w.id, w.name); onClose(); }}>Betreten</button>}
+                </div>
+              );
+            })}
             <h4>Deine Freunde</h4>
             {!friends.length && <p className="note">Noch keine Freunde – füge oben jemanden hinzu!</p>}
             {friends.map((f) => {
@@ -137,6 +149,9 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
                     <b>{f.name}</b>
                     <small>{!online ? 'offline' : here ? 'du bist in dieser Fabrik' : hosting ? 'in seiner Fabrik' : world ? 'besucht jemanden' : 'online'}</small>
                   </div>
+                  {net.invites.guests.some((g) => g.id === f.id)
+                    ? <button className="btn small ghost" title="Einladung zurückziehen" onClick={() => net.uninvite(f.id).catch(() => {})}>Eingeladen ✓</button>
+                    : <button className="btn small ghost" title="In deine Welt einladen – auch wenn er offline ist" onClick={() => net.invite(f.id).then(() => engine.toast(`${f.name} ist in deine Welt eingeladen und kann jederzeit beitreten.`, 'good')).catch(() => {})}>Einladen</button>}
                   {hosting && !here && <button className="btn small" onClick={() => { engine.joinFriend(f.id, f.name); onClose(); }}>Beitreten</button>}
                   <button className="btn small ghost" title="Entfernen" onClick={() => { if (confirm(`${f.name} als Freund entfernen?`)) net.removeFriend(f.id); }}>✕</button>
                 </div>

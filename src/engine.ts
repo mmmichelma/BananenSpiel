@@ -116,6 +116,8 @@ export class Engine {
   private lastResync = -1e9;
   private lastSyncServe = 0;
   private ownerMissing = 0;
+  private hostPid: string | null = null;      // wer die Welt gerade betreibt (kann ein eingeladener Freund sein, wenn der Besitzer offline ist)
+  private members = new Set<string>();       // Besitzer + Eingeladene der Welt, die ich betreibe
   private lastCursor = 0;
   private chatId = 0;
 
@@ -196,6 +198,11 @@ export class Engine {
     const me = this.net.me!;
     this.wireJoinRequests();
     await this.leaveWorld();
+    // Betreibt gerade ein eingeladener Freund meine Welt? Dann steige ich bei ihm ein, statt eine zweite Kopie zu starten.
+    await this.net.joinLobby(null);
+    await new Promise((r) => setTimeout(r, 1500));
+    const standIn = this.net.findHost(me.id);
+    if (standIn) { this.net.onChange = () => this.emit(); if (await this.joinAsGuest(standIn.id, standIn.name, me.id, me.name)) return; }
     let sim: Sim;
     const data = await this.net.loadWorld(me.id);
     if (data) {
@@ -213,8 +220,11 @@ export class Engine {
     this.worldOwner = me.id;
     this.worldOwnerName = me.name;
     this.setSim(sim);
+    this.hostPid = me.id;
+    this.members = new Set([me.id, ...this.net.invites.guests.map((g) => g.id)]);
     this.link = this.net.openWorld(me.id, this.hostHandlers(), (p) => this.onPlayers(p), () => {});
-    await this.net.joinLobby(me.id);
+    await this.net.joinLobby(me.id, true);
+    await this.net.setWorld(me.id, true);
     this.net.onChange = () => this.emit();
     await this.save();
     this.loaded = true;
@@ -226,7 +236,8 @@ export class Engine {
   private approved = new Set<string>();
   private wireJoinRequests() {
     this.net.onJoinRequest = (r) => {
-      if (this.mode !== 'host' || !this.worldOwner || this.worldOwner !== this.net.me?.id) { this.net.answerJoin(r.from, r.nonce, false); return; }
+      if (this.mode !== 'host' || !this.worldOwner) { this.net.answerJoin(r.from, r.nonce, false); return; }
+      if (this.members.has(r.from)) { this.approved.add(r.from); this.net.answerJoin(r.from, r.nonce, true); return; } // Eingeladene dürfen immer rein
       if (this.joinRequests.some((x) => x.from === r.from)) return;
       this.joinRequests = [...this.joinRequests, r];
       this.toast(`${r.name} möchte in deine Fabrik.`, 'good');
@@ -246,12 +257,44 @@ export class Engine {
   async joinFriend(id: string, name: string) {
     if (this.worldOwner === id) return;
     this.toast(`Anfrage an ${name} geschickt – warte auf die Antwort …`);
-    const ok = await this.net.requestJoin(id);
-    if (!ok) { this.toast(`${name} hat nicht zugestimmt (oder ist gerade nicht da).`, 'bad'); return; }
+    await this.joinAsGuest(id, name, id, name);
+  }
+
+  /** Gemeinsame Welt: einer eingeladenen Welt beitreten – auch wenn der Besitzer offline ist (dann übernehme ich den Betrieb) */
+  async joinInvited(ownerId: string, ownerName: string) {
+    if (this.worldOwner === ownerId) return;
+    const host = this.net.findHost(ownerId) ?? (this.net.isOnline(ownerId) && this.net.worldOf(ownerId) === ownerId ? this.net.users.get(ownerId)! : null);
+    if (host) { this.toast(`Trete der Welt von ${ownerName} bei …`); await this.joinAsGuest(host.id, host.name, ownerId, ownerName); return; }
+    // Niemand betreibt die Welt: ich lade sie vom Server und halte sie am Laufen, bis der Besitzer zurückkommt
+    await this.leaveWorld();
+    const data = await this.net.loadWorld(ownerId);
+    if (!data) { this.toast(`${ownerName} hat noch keine gespeicherte Welt.`, 'bad'); await this.startOnline(); return; }
+    const sim = Sim.deserialize(data);
+    const me = this.net.me!;
+    this.mode = 'host';
+    this.pid = me.id;
+    this.epoch = Date.now() % 1e9;
+    this.worldOwner = ownerId;
+    this.worldOwnerName = ownerName;
+    this.hostPid = me.id;
+    this.members = new Set(await this.net.worldMembers(ownerId));
+    this.setSim(sim);
+    this.link = this.net.openWorld(ownerId, this.hostHandlers(), (p) => this.onPlayers(p), () => {});
+    await this.net.setWorld(ownerId, true);
+    this.loaded = true;
+    await this.save();
+    this.toast(`Du spielst in der gemeinsamen Welt von ${ownerName}.`, 'good');
+    this.emit();
+  }
+
+  private async joinAsGuest(hostId: string, hostName: string, id: string, name: string): Promise<boolean> {
+    const ok = await this.net.requestJoin(hostId);
+    if (!ok) { this.toast(`${hostName} hat nicht zugestimmt (oder ist gerade nicht da).`, 'bad'); return false; }
     await this.leaveWorld();
     this.mode = 'guest';
     this.pid = this.net.me!.id;
     this.worldOwner = id;
+    this.hostPid = hostId;
     this.worldOwnerName = name;
     this.syncing = true;
     this.epoch = 0;
@@ -264,6 +307,7 @@ export class Engine {
     await this.net.setWorld(id);
     this.toast(`Verbinde mit der Fabrik von ${name} …`);
     this.emit();
+    return true;
   }
 
   // ================================================================ Geräusche in der Nähe
@@ -637,7 +681,7 @@ export class Engine {
         if (!p || p.e !== this.epoch || !validCmd(p.cmd)) return;
         if (!this.players.some((pl) => pl.id === p.pid)) return;
         // Online-Fabriken: nur wer gefragt hat und erlaubt wurde, darf etwas bauen
-        if (!this.roomMode && p.pid !== this.net.me?.id && !this.approved.has(p.pid)) return;
+        if (!this.roomMode && p.pid !== this.net.me?.id && !this.approved.has(p.pid) && !this.members.has(p.pid)) return;
         this.pending.push({ pid: p.pid, cmd: p.cmd });
       },
       sync_req: () => this.serveSync(),
@@ -653,7 +697,7 @@ export class Engine {
     const data = this.sim.serialize();
     if (this.roomMode) { this.link?.send('sync', { e: this.epoch, t: data.tick, d: data }); return; }
     try {
-      await this.net.saveWorld(data);
+      await this.net.saveWorld(data, this.worldOwner ?? undefined);
       this.lastSaved = Date.now();
       this.link?.send('sync', { e: this.epoch, t: data.tick });
     } catch (e) {
@@ -897,7 +941,7 @@ export class Engine {
     if (this.mode === 'guest') {
       this.guestStep(dt);
       // Ist der Besitzer noch da?
-      if (!this.syncing && this.players.length && !this.players.some((p) => p.id === this.worldOwner)) {
+      if (!this.syncing && this.players.length && !this.players.some((p) => p.id === (this.hostPid ?? this.worldOwner))) {
         this.ownerMissing += dt;
         if (this.ownerMissing > 6) { this.ownerMissing = 0; if (!(this.roomMode && this.migrateHost())) this.goHome(`${this.worldOwnerName} ist nicht mehr online – zurück in deine Fabrik.`); }
       } else this.ownerMissing = 0;
@@ -950,7 +994,7 @@ export class Engine {
     this.saving = true;
     try {
       if (this.mode === 'offline' || (this.mode === 'host' && this.roomMode)) { await saveGame(this.sim.serialize()); this.cloudSave(); }
-      else if (this.mode === 'host') await this.net.saveWorld(this.sim.serialize());
+      else if (this.mode === 'host') await this.net.saveWorld(this.sim.serialize(), this.worldOwner ?? undefined);
       if (this.mode !== 'guest') this.lastSaved = Date.now();
     } catch (e) {
       console.warn('Speichern fehlgeschlagen', e);
