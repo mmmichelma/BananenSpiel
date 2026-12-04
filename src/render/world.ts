@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Yard } from './yard';
 import { VISUAL as V } from './visualConfig';
 import { Environment } from './environment';
+import { Victory } from './victory';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
@@ -94,6 +95,7 @@ export class GameRenderer {
   private pile!: PileView;
   private belts = new BeltView();
   private fx = new Effects();
+  private victory = new Victory();
   private views = new Map<number, BView>();
   private version = -1;
   private time = 0;
@@ -154,7 +156,7 @@ export class GameRenderer {
 
     this.buildHall();
     this.pile = new PileView(sim);
-    this.scene.add(this.pile.group, this.belts.group, this.fx.group, this.selLines, this.portGroup, this.player.root, this.drones.group);
+    this.scene.add(this.victory.group, this.pile.group, this.belts.group, this.fx.group, this.selLines, this.portGroup, this.player.root, this.drones.group);
     this.player.root.visible = false;
 
     // Vorschau-Objekte
@@ -314,6 +316,13 @@ export class GameRenderer {
   private inWinter = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); })();
   startDisco(sec: number) { this.discoT = sec; }
   startRain(sec: number) { this.rainT = sec; }
+  /** Siegesfeier: Feuerwerk über der Halle, Kamera fährt zurück und schaut über den Berg */
+  startVictory() {
+    this.victory.start(PILE_CX, PILE_CY + 15);
+    this.shake(0.8);
+    const c = this.cam;
+    c.follow = false; c.tx = PILE_CX; c.tz = PILE_CY + 20; c.dist = 130; c.pitch = 0.5;
+  }
   confettiAt(x: number, z: number) {
     for (let i = 0; i < 60; i++) this.fx.fly(new THREE.Vector3(x, 0.8, z), new THREE.Vector3(x + (Math.random() - 0.5) * 9, 0.1, z + (Math.random() - 0.5) * 9), 0.8 + Math.random() * 0.7, 3 + Math.random() * 4);
   }
@@ -901,6 +910,7 @@ export class GameRenderer {
     this.yard.update(dt, this.time);
     this.env.refresh(this.sim.structVersion, (x, z) => { const tx = Math.floor(x), tz = Math.floor(z); return !!this.sim.entAt(tx, tz); });
     this.updateEggs(dt);
+    this.victory.update(dt);
     this.updateScatter();
     this.belts.update(this.sim, this.time, alpha, this.viewRect);
     this.drones.update(this.sim, dt, this.time, alpha, (x, z) => this.groundHeight(x, z));

@@ -1027,6 +1027,14 @@ export class Engine {
       ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));
       this.showBanner('🌟 Prestige-Ziel erreicht!', '10 Mio $ geschafft – noch mehr dauerhafter Erlösbonus');
     }
+    // Siegesfeier (einmal pro Spiel, auch für Mitspieler)
+    if (this.sim.finished && !this.victoryShown) {
+      this.victoryShown = true;
+      this.setView('build');
+      this.r?.startVictory(); sfx.fanfare();
+      this.showBanner('🎆 Geschafft!', 'Du hast Banana Mountain durchgespielt!');
+    }
+    if (!this.sim.finished) this.victoryShown = false;
     // Franchise: gewonnene Partien zählen (nicht im Kreativmodus)
     if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone && this.mode !== 'guest') {
       this.sim.stats.fcDone = true;
@@ -1036,6 +1044,7 @@ export class Engine {
   }
   private fusionWas = false;
   prestigeOffer = false;
+  private victoryShown = false;
   skillsOpen = false;
   private lvlSeen = 0;
   private ctSeen = 0;

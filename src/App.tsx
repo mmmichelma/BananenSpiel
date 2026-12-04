@@ -47,6 +47,8 @@ export default function App() {
   const [modal, setModal] = useState<'none' | 'stats' | 'menu' | 'friends' | 'settings' | 'room' | 'goals' | 'help' | 'robots' | 'research' | 'analysis' | 'economy' | 'cloud'>('none');
   const [needLogin, setNeedLogin] = useState(false);
   const [endSeen, setEndSeen] = useState(false);
+  const [endReady, setEndReady] = useState(false); // Abschlussbild erst nach der Feuerwerks-Show
+  useEffect(() => { if (!engine.sim.finished) { setEndReady(false); return; } const t = setTimeout(() => setEndReady(true), 9000); return () => clearTimeout(t); }, [engine.sim.finished]);
   const [hideHint, setHideHint] = useState<string | null>(null);
   const [rotateOk, setRotateOk] = useState(false);
   const dev = deviceClasses();
@@ -187,7 +189,7 @@ export default function App() {
               </div>
             </div></div>
           )}
-          {sim.finished && !endSeen && <EndScreen engine={engine} onClose={() => setEndSeen(true)} />}
+          {sim.finished && endReady && !endSeen && <EndScreen engine={engine} onClose={() => setEndSeen(true)} />}
         </>
       )}
     </div>
