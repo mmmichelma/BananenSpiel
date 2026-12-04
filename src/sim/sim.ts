@@ -2307,8 +2307,8 @@ export class Sim {
     const ow = d.mw ?? LEGACY_MAP.w, oh = d.mh ?? LEGACY_MAP.h;
     if (ow === MAP_W && oh === MAP_H) return d;
     if (ow > MAP_W || oh > MAP_H) throw new Error('Spielstand aus einer größeren Halle');
-    // Halle 192×168: Berg bleibt oben, die Halle wächst nach Süden und zu beiden Seiten
-    const ox = Math.floor((MAP_W - ow) / 2), oy = ow === 192 && oh === 168 ? 0 : Math.floor((MAP_H - oh) / 2);
+    // Hallen ab 192×168: Berg bleibt oben, die Halle wächst nach Süden und zu beiden Seiten
+    const ox = Math.floor((MAP_W - ow) / 2), oy = ow >= 192 ? 0 : Math.floor((MAP_H - oh) / 2);
     const pile: number[] = [];
     for (let k = 0; k < d.pile.length; k += 2) {
       const i = d.pile[k], x = i % ow, y = Math.floor(i / ow);

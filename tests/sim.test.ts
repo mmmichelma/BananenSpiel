@@ -443,6 +443,22 @@ describe('Halle 192×168', () => {
   });
 });
 
+describe('Halle 256×224', () => {
+  it('Spielstand aus der vorherigen Halle: Berg bleibt oben, wird mittig eingesetzt', () => {
+    const sim = Sim.newGame();
+    buildDemoLine(sim);
+    for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
+    const d = JSON.parse(JSON.stringify(sim.serialize()));
+    const ox = (MAP_W - 256) / 2;
+    d.mw = 256; d.mh = 224;
+    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : Math.floor(v / MAP_W) * 256 + (v % MAP_W) - ox));
+    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox }));
+    const back = Sim.deserialize(d);
+    expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
+    expect(back.audit().total).toBe(TOTAL);
+  });
+});
+
 describe('Großes Kraftwerk', () => {
   it('Endausbau passt, und ältere Spielstände mit zu wenig Platz bekommen Geld und Bananen zurück', () => {
     const sim = Sim.newGame();

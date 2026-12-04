@@ -9,9 +9,9 @@ export const TOTAL = 3_000_000;
 export const TOTAL_L2 = 10_000_000; // Level 2
 
 // Bauraster (1 Feld = 1 Einheit in der 3D-Welt)
-export const MAP_W = 256;
-export const MAP_H = 224;
-export const PILE_CX = 128;
+export const MAP_W = 320;
+export const MAP_H = 288;
+export const PILE_CX = 160;
 export const PILE_CY = 70;
 // Frühere Hallengröße: alte Spielstände werden beim Laden in die Mitte der neuen Halle verschoben
 export const LEGACY_MAP = { w: 128, h: 112 };

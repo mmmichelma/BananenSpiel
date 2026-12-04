@@ -23,3 +23,6 @@ Vier Maschinen, die mehrere Stufen auf einmal können (Bereich `inStage`…`outS
 
 ## Maschinengrößen und Generator-Modell
 Maschinen wachsen mit der Stufe (Grundfläche, quadratisch): Schäler/Schneider/Mixer/Fritteuse 2, Ofen/Karamell/Schoko 3, Glasur/Veredelung/Verpackung 4, Premium 5; Mischer 3, Veredler 4, Plasma 5, Synthese 6; Kombi-Maschinen 3/4/5/5. Spielstände vor Version 3 (`pv`): betroffene Maschinen werden beim Laden neu gesetzt; passen sie nicht mehr, werden sie abgebaut und das Geld kommt zurück (wie bei Reaktor/Raumhafen). Der Bananen-Generator hat ein eigenes 3D-Modell (Kessel, Bananen-Trichter, Generator mit Rotor, Schornstein).
+
+## Größere Halle
+Weil die Maschinen größer sind, wächst die Halle auf 320×288 Felder (vorher 256×224). Der Berg bleibt oben; ältere Spielstände werden seitlich mittig eingesetzt (`migrateMap`, Test „Halle 256×224“).
