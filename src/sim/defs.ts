@@ -88,12 +88,12 @@ const B: BuildingDef[] = [
   { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 150, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
   { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1000, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
   { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 5000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
-  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 30000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
+  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 20000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
   { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 100000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
-  { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1000000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
-  { id: 'tower', name: 'Saugturm', category: 'collector', price: 40000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
-  { id: 'crane', name: 'Portalkran', category: 'collector', price: 400000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
-  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 5000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
+  { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 800000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
+  { id: 'tower', name: 'Saugturm', category: 'collector', price: 50000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
+  { id: 'crane', name: 'Portalkran', category: 'collector', price: 300000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
+  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 3000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 200, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
@@ -103,16 +103,16 @@ const B: BuildingDef[] = [
   { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 2, h: 2, speed: 2, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
   { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 2, h: 2, speed: 2, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
   { id: 'glaze', name: 'Glasiermaschine', category: 'machine', price: 10000, w: 2, h: 2, speed: 2, inStage: 5, upgradable: true, desc: 'Schokoliert → Glasiert' },
-  { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 25000, w: 2, h: 2, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
-  { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 75000, w: 2, h: 2, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
-  { id: 'premium', name: 'Premium-Produktionsmaschine', category: 'machine', price: 250000, w: 3, h: 3, speed: 5, inStage: 8, upgradable: true, desc: 'Verpackt → Premium' },
+  { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 20000, w: 2, h: 2, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
+  { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 50000, w: 2, h: 2, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
+  { id: 'premium', name: 'Premium-Produktionsmaschine', category: 'machine', price: 75000, w: 3, h: 3, speed: 5, inStage: 8, upgradable: true, desc: 'Verpackt → Premium' },
   { id: 'blender', name: 'Zutaten-Mischer', category: 'machine', price: 3000, w: 2, h: 2, speed: 5, recipes: true, upgradable: true, desc: 'Stufe 1: Banane + Öl / Mehl / Milch → Chips, Brot, Nektar.' },
   { id: 'refiner', name: 'Veredler', category: 'machine', price: 30000, w: 2, h: 2, speed: 8, recipes: true, upgradable: true, desc: 'Stufe 2 (verarbeitet mehrere Stücke gleichzeitig): Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel.' },
   { id: 'plasma', name: 'Plasma-Presse', category: 'machine', price: 400000, w: 3, h: 3, speed: 16, recipes: true, upgradable: true, desc: 'Stufe 3 (Großanlage, viele Stücke gleichzeitig): Veredeltes Produkt + Katalysator → Plasma-Bananenzelle.' },
   { id: 'synth', name: 'Kern-Synthese', category: 'machine', price: 6000000, w: 3, h: 3, speed: 30, recipes: true, upgradable: true, big: true, desc: 'Stufe 4 (Großanlage, viele Stücke gleichzeitig): Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern.' },
-  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 150000, w: 5, h: 5, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
-  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 2000000, w: 5, h: 5, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
-  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 20000000, w: 5, h: 5, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
+  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 5, h: 5, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
+  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 5, h: 5, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
+  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 10000000, w: 5, h: 5, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
@@ -122,20 +122,20 @@ const B: BuildingDef[] = [
   { id: 'sell4', name: 'Globales Vertriebszentrum', category: 'sell', price: 2000000, w: 4, h: 4, rate: 1000, desc: 'Verkauft 1.000 Bananen/s.' },
   // ---------------------------------------------------------------- Strom
   { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 40, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
-  { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 900, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
-  { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 6000, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
-  { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 4000, w: 3, h: 3, store: 10, desc: 'Speichert Überschuss-Strom für die Nacht: 10 kWh.' },
-  { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 30000, w: 5, h: 5, store: 100, desc: 'Große Batteriehalle: speichert 100 kWh für die Nacht.' },
-  { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 30000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
+  { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 600, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
+  { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 2400, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
+  { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 3000, w: 3, h: 3, store: 10, desc: 'Speichert Überschuss-Strom für die Nacht: 10 kWh.' },
+  { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 20000, w: 5, h: 5, store: 100, desc: 'Große Batteriehalle: speichert 100 kWh für die Nacht.' },
+  { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 20000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 6000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete in die ganze Welt (5.000/s).' },
   { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 500000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
   { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 8000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
   // ---------------------------------------------------------------- Zutaten
   { id: 'depot', name: 'Zutaten-Lieferstation', category: 'supply', price: 1500, w: 2, h: 2, rate: 6, desc: 'Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.' },
   // ---------------------------------------------------------------- Lager
-  { id: 'buffer', name: 'Puffer', category: 'storage', price: 100, w: 1, h: 1, capacity: 50, rate: 20, desc: 'Kleiner Zwischenspeicher (50).' },
-  { id: 'storage', name: 'Lager', category: 'storage', price: 1500, w: 2, h: 2, capacity: 1000, rate: 60, desc: 'Großes Lager (1.000).' },
-  { id: 'silo', name: 'Bananensilo', category: 'storage', price: 40000, w: 3, h: 3, capacity: 20000, rate: 400, desc: 'Riesiges Silo (20.000).' },
+  { id: 'buffer', name: 'Puffer', category: 'storage', hidden: true, price: 100, w: 1, h: 1, capacity: 50, rate: 20, desc: 'Kleiner Zwischenspeicher (50).' },
+  { id: 'storage', name: 'Lager', category: 'storage', hidden: true, price: 1500, w: 2, h: 2, capacity: 1000, rate: 60, desc: 'Großes Lager (1.000).' },
+  { id: 'silo', name: 'Bananensilo', category: 'storage', hidden: true, price: 40000, w: 3, h: 3, capacity: 20000, rate: 400, desc: 'Riesiges Silo (20.000).' },
   // ---------------------------------------------------------------- Logistik
   { id: 'splitter', name: 'Förderbandteiler', category: 'logistic', price: 20, w: 1, h: 1, desc: 'Teilt ein Band auf vorne, rechts und links – gleichmäßig oder mit Vorfahrt. Auch direkt auf ein Band setzbar.' },
   { id: 'merger', name: 'Förderbandverbinder', category: 'logistic', price: 20, w: 1, h: 1, desc: 'Führt bis zu drei Bänder fair zu einem zusammen.' },
@@ -190,8 +190,11 @@ export function ipow(base: number, exp: number): number {
 }
 export const machineSpeed = (def: BuildingDef, level: number) => (def.speed || 0) * ipow(1.5, level - 1);
 export const qualityMult = (level: number) => 1 + 0.15 * (level - 1);
-export const UPGRADE_GROWTH = 2.4;
-export const upgradeCost = (def: BuildingDef, level: number) => def.price * ipow(UPGRADE_GROWTH, level);
+// Ausbau: erste Stufe kostet 40 % des Neupreises (gibt +50 % Tempo, also fast die Hälfte einer neuen Maschine),
+// danach wächst der Preis schneller als der Nutzen – später lohnt sich eher eine zweite Maschine.
+export const UPGRADE_BASE = 0.4;
+export const UPGRADE_GROWTH = 1.7;
+export const upgradeCost = (def: BuildingDef, level: number) => def.price * UPGRADE_BASE * ipow(UPGRADE_GROWTH, level - 1);
 export const collectorRadius = (def: BuildingDef, level: number) => (def.radius || 0) + (level - 1);
 // Zwischenspeicher: höchstens 120 – sonst „horten“ sehr schnelle Maschinen tausende Bananen
 export const bufferCap = (speed: number) => Math.min(120, Math.max(4, Math.ceil(speed * 0.6)));
@@ -384,7 +387,7 @@ export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [
   { id: 'power', name: 'Strom', icon: '⚡' }, { id: 'logi', name: 'Logistik', icon: '📦' },
 ];
 /** Von Anfang an baubar (neue Spiele) */
-export const START_BUILDINGS = ['base', 'grab1', 'peeler', 'sell1', 'solarmini', 'buffer', 'splitter', 'merger'];
+export const START_BUILDINGS = ['base', 'grab1', 'peeler', 'sell1', 'solarmini', 'splitter', 'merger'];
 export const SKILLS: SkillNode[] = [
   { id: 'grab2', name: 'Doppelgreifarm', branch: 'collect', cost: 3, unlocks: ['grab2'], desc: 'Schneller sammeln.' },
   { id: 'vacuum', name: 'Bananensauger', branch: 'collect', cost: 6, req: 'grab2', unlocks: ['vacuum'], desc: 'Saugt Bananen im Radius.' },
@@ -429,7 +432,5 @@ export const SKILLS: SkillNode[] = [
   { id: 'filter', name: 'Filter', branch: 'logi', cost: 2, unlocks: ['filter'], desc: 'Sortiert nach Stufe.' },
   { id: 'crossing', name: 'Kreuzung', branch: 'logi', cost: 3, unlocks: ['crossing'], desc: 'Bänder kreuzen.' },
   { id: 'tunnel', name: 'Tunnel', branch: 'logi', cost: 4, req: 'crossing', unlocks: ['tunnelIn', 'tunnelOut'], desc: 'Unter Gebäuden hindurch.' },
-  { id: 'storage', name: 'Lager', branch: 'logi', cost: 3, unlocks: ['storage'], desc: 'Zwischenlager.' },
-  { id: 'silo', name: 'Bananensilo', branch: 'logi', cost: 10, req: 'storage', unlocks: ['silo'], desc: 'Riesiges Lager.' },
   { id: 'depot', name: 'Zutaten-Lieferstation', branch: 'logi', cost: 5, req: 'blender', unlocks: ['depot'], desc: 'Liefert Zutaten.' },
 ];

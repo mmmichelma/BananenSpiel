@@ -205,7 +205,7 @@ describe('Fabrik', () => {
     expect(machineSpeed(def, 1)).toBe(3);
     expect(machineSpeed(def, 3)).toBeCloseTo(6.75);
     expect(qualityMult(3)).toBeCloseTo(1.3);
-    expect(upgradeCost(def, 1)).toBeCloseTo(def.price * UPGRADE_GROWTH);
+    expect(upgradeCost(def, 1)).toBeCloseTo(def.price * 0.4);
     const sim = Sim.newGame();
     sim.marketOn = false;
     sim.money = 1e6;
@@ -213,7 +213,7 @@ describe('Fabrik', () => {
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(sim.upgrade(line.peeler.id)).toBe(true);
     expect(line.peeler.level).toBe(3);
-    expect(line.peeler.invested).toBeCloseTo(def.price * (1 + UPGRADE_GROWTH + UPGRADE_GROWTH * UPGRADE_GROWTH));
+    expect(line.peeler.invested).toBeCloseTo(def.price * (1 + 0.4 + 0.4 * UPGRADE_GROWTH));
     sim.stats.goals = (1 << GOALS.length) - 1; // Aufgaben-Belohnungen hier ausblenden
     const m0 = sim.money;
     run(sim, 30);

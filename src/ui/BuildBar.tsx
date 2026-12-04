@@ -12,7 +12,6 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'belt', name: 'Förderbänder' },
   { id: 'machine', name: 'Produktion' },
   { id: 'logistic', name: 'Logistik' },
-  { id: 'storage', name: 'Lager' },
   { id: 'sell', name: 'Verkauf' },
   { id: 'power', name: 'Strom' },
   { id: 'accu', name: 'Akku' },

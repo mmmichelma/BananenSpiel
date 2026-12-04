@@ -1,0 +1,16 @@
+# 0009 – Wirtschaft einbalanciert, Lager entfernt
+
+**Status:** angenommen
+
+## Entscheidung
+- **Lager/Puffer/Silo** sind nicht mehr baubar (nur `hidden`, damit alte Spielstände laden). Der Start-Akku (50 kWh) bleibt.
+- **Ausbau-Preis**: `Neupreis × 0,4 × 1,7^(Stufe−1)`. Vorher 2,4× – eine neue Maschine war immer billiger als ein Ausbau. Jetzt lohnt Ausbau früh, später lohnt eine zweite Maschine.
+- **Amortisationszeit** (Preis ÷ Mehrertrag/s) wurde je Gebäudeklasse angeglichen, Ziel ca. 300–600 s bei den Maschinen:
+  Schäler ~170 s, Schneider ~330 s, Ofen ~500 s, Karamell ~290 s, Schoko ~400 s, Glasur ~500 s, Veredler 500 s, Verpackung ~560 s, Premium ~1000 s.
+- **Sammler** (Preis je Banane/s): 750 / 1.667 / 2.500 / 4.000 (Roboter) / 4.200 (Turm) / 5.000 (Bagger) / 6.000 (Kran) / 8.000 (Mega) / 10.000 (Schaufelrad) – vorher nicht monoton.
+- **Strom**: Solarfeld 50 €/kW, Solarpark 60 €/kW (vorher 75/150), Akkus 750 / 500 €/kWh, Schalenkraftwerk 125 €/kW.
+- **Werke** 1–3 ca. 2× billiger (Amortisation 1.500 / 2.300 / 6.250 s).
+- Rezepte (Mischer → Veredler → Plasma → Synthese) bleiben: Amortisation 150–1.100 s, das ist gewollt der schnellere Weg.
+
+## Konfetti
+Siegesfeier: zusätzlich zum Feuerwerk regnet bunter Konfetti 28 s lang über die Halle.
