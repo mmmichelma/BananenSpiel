@@ -286,7 +286,7 @@ export class Sim {
   manuals: Record<string, Manual> = {};
   stats: Stats = {
     time: 0, revenue: 0, sold: 0, soldValue: 0, manualPeeledSold: 0, manualRawSold: 0, factorySold: 0,
-    autoProcessedSold: 0, grabbed: 0, built: 0, maxMoney: 0, maxSoldRate: 0, maxGrabRate: 0, maxIncomeRate: 0, finishedAt: 0, freeStore: 50, // eingebauter Start-Speicher (kWh) – auch für ältere Spielstände
+    autoProcessedSold: 0, grabbed: 0, built: 0, maxMoney: 0, maxSoldRate: 0, maxGrabRate: 0, maxIncomeRate: 0, finishedAt: 0, freeStore: 0, // eingebauter Start-Speicher (kWh) – auch für ältere Spielstände
   };
   tick = 0;
   finished = false;
@@ -523,6 +523,7 @@ export class Sim {
       const def = BUILDINGS[b.type];
       if (!b.enabled) continue;
       if (b.type === 'fusion') { if (b.progress > 0) { supply += FUSION.kw; fusion = true; } }
+      else if (b.type === 'biogen') { if (b.progress > 0) supply += def.kw!; }
       else if (def.store) cap += def.store;
       else if (def.kw) supply += b.type.startsWith('solar') ? def.kw * sun : def.kw;
       else demand += powerDemand(def, b.level);
@@ -1589,6 +1590,7 @@ export class Sim {
       }
       case 'power': {
         // Fusionsreaktor: nimmt nur Fusions-Kerne an (von jeder Seite)
+        if (b.type === 'biogen') { if (it.s !== 0 || b.inBuf.length >= 20) return false; b.inBuf.push(it); return true; }
         if (b.type !== 'fusion' || !STAGES[it.s].fuel || b.inBuf.length >= FUSION.hopper) return false;
         b.inBuf.push(it);
         return true;
@@ -1855,6 +1857,17 @@ export class Sim {
         break;
       }
       case 'power': {
+        if (b.type === 'biogen') {
+          if (b.enabled) {
+            if (b.progress > 0) b.progress = Math.max(0, b.progress - DT);
+            if (b.progress <= 0 && b.inBuf.length) {
+              b.inBuf.shift(); this.inFactory--; this.registerSale(0); b.progress = 4; // Banane verbrannt (Bilanz bleibt exakt)
+            }
+            b.status = b.progress > 0 ? 'working' : 'blocked';
+          } else b.status = 'off';
+          worked = b.progress > 0;
+          break;
+        }
         if (b.type === 'fusion') {
           // Ein Kern brennt FUSION.coreSecs lang (progress = Restzeit). Ist er verbraucht, kommt der nächste aus dem Trichter.
           if (b.enabled) {

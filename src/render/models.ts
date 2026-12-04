@@ -2221,7 +2221,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
-  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner, battery: buildBattery, bigbattery: buildBattery,
+  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner, biogen: buildBurner, battery: buildBattery, bigbattery: buildBattery,
   tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
   blender: buildBlender, refiner: buildRefiner, plasma: buildPlasma, synth: buildSynth, depot: buildDepot, airport: buildAirport, fusion: buildFusion,
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),

@@ -14,3 +14,6 @@
 
 ## Konfetti
 Siegesfeier: zusätzlich zum Feuerwerk regnet bunter Konfetti 28 s lang über die Halle.
+
+## Strom am Anfang: Bananen-Generator statt Start-Akku
+Neue Spiele haben keinen 50-kWh-Gratis-Akku mehr (`freeStore` = 0; alte Spielstände behalten ihn). Stattdessen gibt es von Anfang an den **Bananen-Generator** (2×2, 120 $): Er nimmt rohe Bananen per Band an (Trichter 20), verbrennt eine alle 4 s und liefert dann 12 kW. In den ersten Nächten füttert man ihn mit Bananen.

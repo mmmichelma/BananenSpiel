@@ -8,6 +8,7 @@ import { INGREDIENTS, RECIPES, ING_BASE, AIRPORT, FUSION } from '../sim/recipes'
 
 const STATUS_TEXT = { working: 'Arbeitet', idle: 'Keine Bananen', blocked: 'Ausgang blockiert', off: 'Deaktiviert', nopower: 'Kein Strom – Solarmodul bauen!' };
 const STATUS_FOR: Record<string, Partial<typeof STATUS_TEXT>> = {
+  biogen: { blocked: 'Aus – Bananen fehlen', working: 'Brennt' },
   fusion: { blocked: 'Heruntergefahren – Kern fehlt', working: 'Brennt' },
   airport: { idle: 'Wartet auf Fracht', blocked: 'Terminal voll' },
   depot: { idle: 'Wartet', blocked: 'Band voll' },

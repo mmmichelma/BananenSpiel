@@ -124,6 +124,7 @@ const B: BuildingDef[] = [
   { id: 'solarmini', name: 'Solarmodul (klein)', category: 'power', price: 40, w: 1, h: 1, kw: 2, desc: 'Ohne Strom läuft keine Maschine! Liefert 2 kW.' },
   { id: 'solar', name: 'Solarfeld (mittel)', category: 'power', price: 600, w: 3, h: 3, kw: 30, desc: 'Sechs Module: liefert 30 kW Strom.' },
   { id: 'solarpark', name: 'Solarpark (groß)', category: 'power', price: 2400, w: 5, h: 5, kw: 100, desc: 'Nachgeführte Modulreihen: liefert 100 kW Strom.' },
+  { id: 'biogen', name: 'Bananen-Generator', category: 'power', price: 120, w: 2, h: 2, kw: 12, desc: 'Verbrennt rohe Bananen (1 alle 4 s) und liefert 12 kW – für die ersten Nächte. Bananen per Band zuführen.' },
   { id: 'battery', name: 'Akku-Speicher', category: 'accu', price: 3000, w: 3, h: 3, store: 10, desc: 'Speichert Überschuss-Strom für die Nacht: 10 kWh.' },
   { id: 'bigbattery', name: 'Großspeicher', category: 'accu', price: 20000, w: 5, h: 5, store: 100, desc: 'Große Batteriehalle: speichert 100 kWh für die Nacht.' },
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 20000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
@@ -387,7 +388,7 @@ export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [
   { id: 'power', name: 'Strom', icon: '⚡' }, { id: 'logi', name: 'Logistik', icon: '📦' },
 ];
 /** Von Anfang an baubar (neue Spiele) */
-export const START_BUILDINGS = ['base', 'grab1', 'peeler', 'sell1', 'solarmini', 'splitter', 'merger'];
+export const START_BUILDINGS = ['base','biogen', 'grab1', 'peeler', 'sell1', 'solarmini', 'splitter', 'merger'];
 export const SKILLS: SkillNode[] = [
   { id: 'grab2', name: 'Doppelgreifarm', branch: 'collect', cost: 3, unlocks: ['grab2'], desc: 'Schneller sammeln.' },
   { id: 'vacuum', name: 'Bananensauger', branch: 'collect', cost: 6, req: 'grab2', unlocks: ['vacuum'], desc: 'Saugt Bananen im Radius.' },
