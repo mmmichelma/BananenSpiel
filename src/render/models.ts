@@ -2285,6 +2285,41 @@ for (const t of ['sell1', 'sell2', 'sell3', 'sell4', 'storage', 'silo']) GROW[t]
 GROW.sell1 = [1.7, 2.3]; GROW.sell2 = [1.5, 2.2]; GROW.sell3 = [1.45, 2.2]; GROW.sell4 = [1.4, 2.2]; // Verkaufsstände: neben den LKW (≈ 2×5 Felder) realistisch groß
 
 // Dachaufbauten: jede Verarbeitungsstufe bekommt ihre eigene Silhouette (Glasdach, Sägedach, Schornstein, Tanks, Antenne …)
+/** Große Maschinen: Namensschild auf dem Dach, Eckpfeiler mit Leuchten und ein Farbband in der Farbe des Erzeugnisses */
+function beautifyMachine(type: string, wrap: THREE.Group, top: number) {
+  const def = BUILDINGS[type];
+  if (def.category !== 'machine' || def.w < 3 || type === 'reactor') return;
+  const m = mats();
+  const w = def.w, h = def.h;
+  const out = def.outStage ?? (def.inStage ?? 0) + 1;
+  const tier = STAGES[Math.min(STAGES.length - 1, out)]?.color ?? '#ffd21f';
+  const accent = std(tier, 0.5, 0.2);
+  const g = new THREE.Group();
+  // Farbband rund um den Sockel
+  for (const [bw, bd, x, z] of [[w - 0.3, 0.1, 0, h / 2 - 0.2], [w - 0.3, 0.1, 0, -h / 2 + 0.2], [0.1, h - 0.3, w / 2 - 0.2, 0], [0.1, h - 0.3, -w / 2 + 0.2, 0]] as const) box(g, bw, 0.07, bd, accent, x, 0.17, z);
+  // Eckpfeiler
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * (w / 2 - 0.32), z = sz * (h / 2 - 0.32);
+    cyl(g, 0.08, 0.1, 1.5, m.steel, x, 0.85, z, 10);
+    cyl(g, 0.11, 0.11, 0.12, accent, x, 1.6, z, 10);
+    sphere(g, 0.09, LAMP_MATS.working, x, 1.72, z).castShadow = false;
+  }
+  // Namensschild auf zwei Stützen
+  const sw = Math.min(w - 0.8, 1.2 + w * 0.5), sh = 0.55;
+  const tex = canvasTexture(512, 128, (ctx) => {
+    ctx.fillStyle = '#1b2230'; ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = tier; ctx.fillRect(0, 0, 512, 12); ctx.fillRect(0, 116, 512, 12);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(def.name.toUpperCase().slice(0, 22), 256, 66, 488);
+  }, false);
+  const y = top + 0.9, z = -h / 2 + 0.5;
+  for (const sx of [-1, 1]) box(g, 0.07, 0.9, 0.07, m.steel, sx * (sw / 2 - 0.1), top + 0.45, z);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  board.position.set(0, y, z); board.castShadow = false;
+  g.add(board);
+  wrap.add(g);
+}
+
 function decorate(type: string, wrap: THREE.Group, T: number) {
   const m = mats();
   const d = new THREE.Group();
@@ -2393,6 +2428,7 @@ export function createModel(type: string): Model {
   decorate(type, wrap, m.height * sy - 0.15 * (sy - 1));
   m.lod.scale.y = sy;
   m.lod.position.y *= sy;
+  beautifyMachine(type, wrap, m.height * sy);
   if (BUILDINGS[type].category === 'machine' && BUILDINGS[type].w <= 3) addMachineLife(type, wrap, m, m.height * sy - 0.15 * (sy - 1));
   return m;
 }
