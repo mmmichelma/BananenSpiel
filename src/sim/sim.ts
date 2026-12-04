@@ -2296,7 +2296,7 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 3,
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 4,
       drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager }, rs: { ...this.research },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
@@ -2380,7 +2380,7 @@ export class Sim {
         b.truckT = s.tt || 0;
         b.processed = s.n || 0;
         for (let k = 0; k < s.tr.length; k += 3) b.transit.push({ it: { s: s.tr[k], q: s.tr[k + 1], p: 0, dp: 0 }, t: s.tr[k + 2] });
-        if (((d.pv ?? 0) < 2 && (b.type === 'reactor' || b.type === 'port')) || ((d.pv ?? 0) < 3 && RESIZED.has(b.type))) { later.push(b); continue; }
+        if (((d.pv ?? 0) < 2 && (b.type === 'reactor' || b.type === 'port')) || ((d.pv ?? 0) < 4 && RESIZED.has(b.type))) { later.push(b); continue; }
         sim.ents.set(b.id, b);
         sim.occupyPublic(b);
       }

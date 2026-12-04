@@ -26,3 +26,6 @@ Maschinen wachsen mit der Stufe (Grundfläche, quadratisch): Schäler/Schneider/
 
 ## Größere Halle
 Weil die Maschinen größer sind, wächst die Halle auf 320×288 Felder (vorher 256×224). Der Berg bleibt oben; ältere Spielstände werden seitlich mittig eingesetzt (`migrateMap`, Test „Halle 256×224“).
+
+## Größen-Staffelung (Fläche wächst quadratisch)
+Alle Maschinen sind n×n (Fläche n²) und deutlich gestaffelt: Schäler 2, Schneider 3, Ofen 4, Karamell 4, Schoko 5, Glasur 5, Veredelung 6, Verpackung 6, Premium 7; Mischer 3, Veredler 5, Plasma 7, Synthese 8; Kombi 4/5/7/8; Werke 8/9/10. Spielstandversion `pv` 4.

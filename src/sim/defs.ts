@@ -96,28 +96,28 @@ const B: BuildingDef[] = [
   { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 3000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 200, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
-  { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 2, h: 2, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
+  { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 3, h: 3, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
   { id: 'mixer', name: 'Smoothie-Mixer', category: 'machine', price: 800, w: 2, h: 2, speed: 3, inStage: 1, outStage: 11, only: true, upgradable: true, desc: 'Geschält → Smoothie (schnelles Geld)' },
-  { id: 'fryer', name: 'Chips-Fritteuse', category: 'machine', price: 1500, w: 2, h: 2, speed: 3, inStage: 2, outStage: 10, only: true, upgradable: true, desc: 'Geschnitten → Chips (schnelles Geld)' },
-  { id: 'oven', name: 'Backofen', category: 'machine', price: 1200, w: 3, h: 3, speed: 2, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
-  { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 3, h: 3, speed: 2, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
-  { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 3, h: 3, speed: 2, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
-  { id: 'glaze', name: 'Glasiermaschine', category: 'machine', price: 10000, w: 4, h: 4, speed: 2, inStage: 5, upgradable: true, desc: 'Schokoliert → Glasiert' },
-  { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 20000, w: 4, h: 4, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
-  { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 50000, w: 4, h: 4, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
-  { id: 'premium', name: 'Premium-Produktionsmaschine', category: 'machine', price: 75000, w: 5, h: 5, speed: 5, inStage: 8, upgradable: true, desc: 'Verpackt → Premium' },
+  { id: 'fryer', name: 'Chips-Fritteuse', category: 'machine', price: 1500, w: 3, h: 3, speed: 3, inStage: 2, outStage: 10, only: true, upgradable: true, desc: 'Geschnitten → Chips (schnelles Geld)' },
+  { id: 'oven', name: 'Backofen', category: 'machine', price: 1200, w: 4, h: 4, speed: 2, inStage: 2, upgradable: true, desc: 'Geschnitten → Gebacken' },
+  { id: 'caramel', name: 'Karamellisierer', category: 'machine', price: 1500, w: 4, h: 4, speed: 2, inStage: 3, upgradable: true, desc: 'Gebacken → Karamellisiert' },
+  { id: 'choco', name: 'Schokoladenmaschine', category: 'machine', price: 4000, w: 5, h: 5, speed: 2, inStage: 4, upgradable: true, desc: 'Karamellisiert → Schokoliert' },
+  { id: 'glaze', name: 'Glasiermaschine', category: 'machine', price: 10000, w: 5, h: 5, speed: 2, inStage: 5, upgradable: true, desc: 'Schokoliert → Glasiert' },
+  { id: 'refine', name: 'Veredelungsmaschine', category: 'machine', price: 20000, w: 6, h: 6, speed: 2, inStage: 6, upgradable: true, desc: 'Glasiert → Veredelt' },
+  { id: 'pack', name: 'Verpackungsmaschine', category: 'machine', price: 50000, w: 6, h: 6, speed: 3, inStage: 7, upgradable: true, desc: 'Veredelt → Verpackt' },
+  { id: 'premium', name: 'Premium-Produktionsmaschine', category: 'machine', price: 75000, w: 7, h: 7, speed: 5, inStage: 8, upgradable: true, desc: 'Verpackt → Premium' },
   // Kombi-Maschinen: können, was mehrere Maschinen hintereinander können – ca. 30 % teurer als die Einzelmaschinen zusammen, dafür Platz und Bänder gespart
-  { id: 'combo1', name: 'Schäl-Schneider', category: 'machine', price: 1050, w: 3, h: 3, speed: 3, inStage: 0, outStage: 2, upgradable: true, desc: 'Kombi: Roh → Geschält → Geschnitten in einer Maschine.' },
-  { id: 'combo2', name: 'Back-Straße', category: 'machine', price: 3500, w: 4, h: 4, speed: 2, inStage: 2, outStage: 4, upgradable: true, desc: 'Kombi: Geschnitten → Gebacken → Karamell.' },
-  { id: 'combo3', name: 'Edel-Straße', category: 'machine', price: 50000, w: 5, h: 5, speed: 2, inStage: 4, outStage: 7, upgradable: true, desc: 'Kombi: Karamell → Schoko → Glasiert → Veredelt.' },
-  { id: 'combo4', name: 'Premium-Straße', category: 'machine', price: 160000, w: 5, h: 5, speed: 3, inStage: 7, outStage: 9, upgradable: true, desc: 'Kombi: Veredelt → Verpackt → Premium.' },
+  { id: 'combo1', name: 'Schäl-Schneider', category: 'machine', price: 1050, w: 4, h: 4, speed: 3, inStage: 0, outStage: 2, upgradable: true, desc: 'Kombi: Roh → Geschält → Geschnitten in einer Maschine.' },
+  { id: 'combo2', name: 'Back-Straße', category: 'machine', price: 3500, w: 5, h: 5, speed: 2, inStage: 2, outStage: 4, upgradable: true, desc: 'Kombi: Geschnitten → Gebacken → Karamell.' },
+  { id: 'combo3', name: 'Edel-Straße', category: 'machine', price: 50000, w: 7, h: 7, speed: 2, inStage: 4, outStage: 7, upgradable: true, desc: 'Kombi: Karamell → Schoko → Glasiert → Veredelt.' },
+  { id: 'combo4', name: 'Premium-Straße', category: 'machine', price: 160000, w: 8, h: 8, speed: 3, inStage: 7, outStage: 9, upgradable: true, desc: 'Kombi: Veredelt → Verpackt → Premium.' },
   { id: 'blender', name: 'Zutaten-Mischer', category: 'machine', price: 3000, w: 3, h: 3, speed: 5, recipes: true, upgradable: true, desc: 'Stufe 1: Banane + Öl / Mehl / Milch → Chips, Brot, Nektar.' },
-  { id: 'refiner', name: 'Veredler', category: 'machine', price: 30000, w: 4, h: 4, speed: 8, recipes: true, upgradable: true, desc: 'Stufe 2 (verarbeitet mehrere Stücke gleichzeitig): Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel.' },
-  { id: 'plasma', name: 'Plasma-Presse', category: 'machine', price: 400000, w: 5, h: 5, speed: 16, recipes: true, upgradable: true, desc: 'Stufe 3 (Großanlage, viele Stücke gleichzeitig): Veredeltes Produkt + Katalysator → Plasma-Bananenzelle.' },
-  { id: 'synth', name: 'Kern-Synthese', category: 'machine', price: 6000000, w: 6, h: 6, speed: 30, recipes: true, upgradable: true, big: true, desc: 'Stufe 4 (Großanlage, viele Stücke gleichzeitig): Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern.' },
-  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 5, h: 5, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
-  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 5, h: 5, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
-  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 10000000, w: 5, h: 5, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
+  { id: 'refiner', name: 'Veredler', category: 'machine', price: 30000, w: 5, h: 5, speed: 8, recipes: true, upgradable: true, desc: 'Stufe 2 (verarbeitet mehrere Stücke gleichzeitig): Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel.' },
+  { id: 'plasma', name: 'Plasma-Presse', category: 'machine', price: 400000, w: 7, h: 7, speed: 16, recipes: true, upgradable: true, desc: 'Stufe 3 (Großanlage, viele Stücke gleichzeitig): Veredeltes Produkt + Katalysator → Plasma-Bananenzelle.' },
+  { id: 'synth', name: 'Kern-Synthese', category: 'machine', price: 6000000, w: 8, h: 8, speed: 30, recipes: true, upgradable: true, big: true, desc: 'Stufe 4 (Großanlage, viele Stücke gleichzeitig): Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern.' },
+  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 8, h: 8, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
+  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 9, h: 9, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
+  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 10000000, w: 10, h: 10, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 250000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
@@ -163,7 +163,7 @@ for (const b of B) {
 }
 export const BUILDING_LIST = B;
 // Maschinen wachsen mit der Stufe (ältere Spielstände: Gebäude, die jetzt nicht mehr passen, werden mit Geld zurück abgebaut)
-export const RESIZED = new Set(Object.keys({"oven": 3, "caramel": 3, "choco": 3, "glaze": 4, "refine": 4, "pack": 4, "premium": 5, "blender": 3, "refiner": 4, "plasma": 5, "synth": 6, "combo1": 3, "combo2": 4, "combo3": 5, "combo4": 5}));
+export const RESIZED = new Set(["cutter", "fryer", "oven", "caramel", "choco", "glaze", "refine", "pack", "premium", "blender", "refiner", "plasma", "synth", "combo1", "combo2", "combo3", "combo4", "works1", "works2", "works3"]);
 
 export interface BeltTier {
   name: string;

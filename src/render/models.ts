@@ -2275,9 +2275,9 @@ GROW.glaze = [1.0, 1.75]; GROW.refine = [1.0, 2.05]; GROW.pack = [1.0, 1.6]; GRO
 GROW.premium = [1.0, 2.25];
 GROW.blender = [1.0, 1.5]; GROW.refiner = [1.0, 1.75]; GROW.plasma = [1.0, 2.0]; GROW.synth = [1.0, 2.2]; GROW.depot = [1.0, 1.0];
 // Maschinen füllen jetzt ihre (je Stufe größere) Grundfläche: horizontal auf Footprint ÷ Modellgröße skaliert
-const NATIVE: Record<string, number> = { premium: 3, plasma: 3, synth: 3, combo4: 3 };
+const NATIVE: Record<string, number> = { premium: 3, plasma: 3, synth: 3, combo4: 3, works1: 5, works2: 5, works3: 5 };
 GROW.combo1 = [1.0, 1.6]; GROW.combo2 = [1.0, 1.9]; GROW.combo3 = [1.0, 2.1]; GROW.combo4 = [1.0, 2.2];
-for (const t of RESIZED) GROW[t][0] = BUILDINGS[t].w / (NATIVE[t] ?? 2);
+for (const t of RESIZED) { const k = BUILDINGS[t].w / (NATIVE[t] ?? 2); if (t.startsWith('works')) GROW[t] = [k, k]; else GROW[t][0] = k; }
 // Kraftwerk und Raumhafen: ganzer Aufbau maßstäblich auf die große Grundfläche (15×15 bzw. 11×11)
 GROW.reactor = [15 / 9, 15 / 9];
 GROW.port = [11 / 6, 11 / 6];
