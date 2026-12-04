@@ -20,3 +20,6 @@ Neue Spiele haben keinen 50-kWh-Gratis-Akku mehr (`freeStore` = 0; alte Spielst�
 
 ## Kombi-Maschinen
 Vier Maschinen, die mehrere Stufen auf einmal können (Bereich `inStage`…`outStage`, wie die Werke): Schäl-Schneider (0→2), Back-Straße (2→4), Edel-Straße (4→7), Premium-Straße (7→9). Preis ca. 30 % über der Summe der Einzelmaschinen – man zahlt für gesparten Platz und Förderbänder. Freischaltung im Skilltree (Zweig „Herstellen“) nach der jeweils ersten Teil-Maschine.
+
+## Maschinengrößen und Generator-Modell
+Maschinen wachsen mit der Stufe (Grundfläche, quadratisch): Schäler/Schneider/Mixer/Fritteuse 2, Ofen/Karamell/Schoko 3, Glasur/Veredelung/Verpackung 4, Premium 5; Mischer 3, Veredler 4, Plasma 5, Synthese 6; Kombi-Maschinen 3/4/5/5. Spielstände vor Version 3 (`pv`): betroffene Maschinen werden beim Laden neu gesetzt; passen sie nicht mehr, werden sie abgebaut und das Geld kommt zurück (wie bei Reaktor/Raumhafen). Der Bananen-Generator hat ein eigenes 3D-Modell (Kessel, Bananen-Trichter, Generator mit Rotor, Schornstein).

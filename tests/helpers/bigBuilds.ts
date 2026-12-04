@@ -112,7 +112,7 @@ export function buildMegaFactory(sim: any): { cost: number } | { error: string }
     y = chainTop;
     for (const t of chain) {
       const w = BUILDINGS[t].w;
-      parts.push({ type: t, x: w === 3 ? col - 1 : col, y, dir: 1, level: MAX_LEVEL });
+      parts.push({ type: t, x: col - (w - 1 - Math.floor(w / 2)), y, dir: 1, level: MAX_LEVEL });
       y += w;
       belts.push([col, y, 1]);
       y += 1;

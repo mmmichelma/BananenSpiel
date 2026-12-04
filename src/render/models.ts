@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { t } from '../i18n';
-import { BUILDINGS, STAGES, BELT_TIERS } from '../sim/defs';
+import { BUILDINGS, STAGES, BELT_TIERS, RESIZED } from '../sim/defs';
 import { INGREDIENTS, RECIPES, ING_BASE, FUSION, AIRPORT } from '../sim/recipes';
 import type { Status } from '../sim/sim';
 import { bananaGeometry, gearGeometry, hazardTexture, dripTexture, labelTexture, canvasTexture, rbox, paintTexture, brushedTexture, treadTexture, ventTexture } from './assets';
@@ -1749,6 +1749,42 @@ function buildBurner(type: string): Model {
   return finish(type, d, lamp, 6.0, (c) => { const w = c.status === 'working'; rotor.rotation.x += c.dt * (w ? 8 : 0.3); }, [em]);
 }
 
+function buildBiogen(type: string): Model {
+  const m = mats();
+  const d = new THREE.Group();
+  basePlate(d, 2, 2, m.tread);
+  // Liegender Kessel mit Kupferbändern
+  const boiler = cyl(d, 0.42, 0.42, 1.45, m.steel, 0, 0.78, -0.4, 28); boiler.rotation.z = Math.PI / 2;
+  for (const bx of [-0.5, 0, 0.5]) { const band = cyl(d, 0.44, 0.44, 0.08, m.copper, bx, 0.78, -0.4, 28); band.rotation.z = Math.PI / 2; }
+  for (const bx of [-0.78, 0.78]) { const cap = cyl(d, 0.3, 0.42, 0.1, m.dark, bx, 0.78, -0.4, 24); cap.rotation.z = Math.PI / 2; }
+  // Füllschacht vorn links: Trichter voller Bananen
+  box(d, 0.7, 0.55, 0.7, m.green, -0.45, 0.4, 0.5);
+  cyl(d, 0.5, 0.22, 0.5, m.yellow, -0.45, 0.95, 0.5, 24);
+  const fruit: THREE.Mesh[] = [];
+  for (let i = 0; i < 6; i++) {
+    const b = add(d, new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 8), m.banana), -0.45 + Math.cos(i * 1.05) * 0.22, 1.28 + (i % 2) * 0.05, 0.5 + Math.sin(i * 1.05) * 0.22);
+    b.rotation.set(Math.PI / 2, 0, i * 1.1); fruit.push(b);
+  }
+  rod(d, new THREE.Vector3(-0.45, 0.75, 0.3), new THREE.Vector3(-0.3, 0.8, -0.2), 0.09, m.steel);
+  // Generator-Block mit goldenem Rotor
+  box(d, 0.75, 0.62, 0.75, m.panelBlue, 0.5, 0.43, 0.5);
+  box(d, 0.8, 0.07, 0.8, m.dark, 0.5, 0.76, 0.5);
+  const rotor = gear(d, 0.28, m.gold, 0.5, 0.8, 0.5); rotor.rotation.x = Math.PI / 2;
+  const bolt = box(d, 0.14, 0.34, 0.03, m.yellow, 0.5, 0.45, 0.89);
+  void bolt;
+  // Schornstein mit Warnband
+  cyl(d, 0.17, 0.2, 1.3, m.white, 0.7, 1.45, -0.55, 20);
+  add(d, new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.16, 20, 1, true), m.red), 0.7, 2.0, -0.55);
+  const em = group(d, 0.7, 2.15, -0.55);
+  const lamp = lampAt(d, -0.85, 0.5, -0.85);
+  flatten(d, [lamp, em, rotor, ...fruit]);
+  return finish(type, d, lamp, 2.2, (c) => {
+    const w = c.status === 'working';
+    rotor.rotation.z += c.dt * (w ? 9 : 0.2);
+    fruit.forEach((f, i) => { f.position.y = 1.28 + (i % 2) * 0.05 + (w ? Math.sin(c.t * 6 + i) * 0.025 : 0); });
+  }, [em]);
+}
+
 function buildBattery(type: string): Model {
   const m = mats();
   const d = new THREE.Group();
@@ -2221,7 +2257,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
   splitter: buildSplitter, merger: buildMerger, filter: buildFilter, crossing: buildCrossing,
   tunnelIn: (t) => buildTunnel(t, true), tunnelOut: (t) => buildTunnel(t, false),
-  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner, biogen: buildBurner, battery: buildBattery, bigbattery: buildBattery,
+  solarmini: buildSolarMini, solar: buildSolar, solarpark: buildSolarPark, burner: buildBurner, biogen: buildBiogen, battery: buildBattery, bigbattery: buildBattery,
   tower: buildTower, crane: buildCrane, wheel: buildWheel, reactor: buildReactor, port: buildPort,
   blender: buildBlender, refiner: buildRefiner, plasma: buildPlasma, synth: buildSynth, depot: buildDepot, airport: buildAirport, fusion: buildFusion,
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),
@@ -2238,6 +2274,10 @@ GROW.peeler = [1.0, 1.25]; GROW.cutter = [1.0, 1.45]; GROW.oven = [1.0, 1.7]; GR
 GROW.glaze = [1.0, 1.75]; GROW.refine = [1.0, 2.05]; GROW.pack = [1.0, 1.6]; GROW.mixer = [1.0, 1.5]; GROW.fryer = [1.0, 1.4];
 GROW.premium = [1.0, 2.25];
 GROW.blender = [1.0, 1.5]; GROW.refiner = [1.0, 1.75]; GROW.plasma = [1.0, 2.0]; GROW.synth = [1.0, 2.2]; GROW.depot = [1.0, 1.0];
+// Maschinen füllen jetzt ihre (je Stufe größere) Grundfläche: horizontal auf Footprint ÷ Modellgröße skaliert
+const NATIVE: Record<string, number> = { premium: 3, plasma: 3, synth: 3, combo4: 3 };
+GROW.combo1 = [1.0, 1.6]; GROW.combo2 = [1.0, 1.9]; GROW.combo3 = [1.0, 2.1]; GROW.combo4 = [1.0, 2.2];
+for (const t of RESIZED) GROW[t][0] = BUILDINGS[t].w / (NATIVE[t] ?? 2);
 // Kraftwerk und Raumhafen: ganzer Aufbau maßstäblich auf die große Grundfläche (15×15 bzw. 11×11)
 GROW.reactor = [15 / 9, 15 / 9];
 GROW.port = [11 / 6, 11 / 6];
@@ -2341,6 +2381,7 @@ export function createModel(type: string): Model {
   let m: Model;
   try { m = BUILDERS[type](type); } finally { PLATE_TARGET = null; }
   const [sx, sy] = grow;
+  if (RESIZED.has(type)) plate.scale.set(sx, 1, sx);
   const d = m.detail;
   m.group.remove(d);
   d.scale.set(sx, sy, sx);
