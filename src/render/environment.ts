@@ -147,7 +147,7 @@ export class Environment {
       hills.setColorAt(i, col.setHSL(0.27 + r() * 0.05, 0.38, 0.2 + r() * 0.1 + (dist - 190) / 900));
     }
     hills.frustumCulled = false;
-    this.group.add(hills);
+    if (V.props.hills > 0) this.group.add(hills);
   }
 
   refresh(version: number, occupied: (x: number, z: number) => boolean) {

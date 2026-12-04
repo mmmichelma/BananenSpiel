@@ -45,7 +45,7 @@ export const VISUAL = {
   props: {
     density: 1,              // Fässer, Paletten, Container, Poller, Rohre … (0 = keine, 2 = doppelt)
     trees: 300,              // Palmen hinter der Mauer
-    hills: 26,               // ferne Hügel und Berge am Horizont
+    hills: 0,                // keine großen grünen Hügel mehr
     birds: 9,
     workers: 24,
     forklifts: 3,
