@@ -2288,15 +2288,17 @@ GROW.sell1 = [1.7, 2.3]; GROW.sell2 = [1.5, 2.2]; GROW.sell3 = [1.45, 2.2]; GROW
 /** Große Maschinen: Namensschild auf dem Dach, Eckpfeiler mit Leuchten und ein Farbband in der Farbe des Erzeugnisses */
 function beautifyMachine(type: string, wrap: THREE.Group, top: number) {
   const def = BUILDINGS[type];
-  if (def.category !== 'machine' || def.w < 3 || type === 'reactor') return;
+  const cat = def.category;
+  if ((cat !== 'machine' && cat !== 'sell' && cat !== 'collector') || def.w < 2 || type === 'reactor' || type === 'port' || type === 'base' || type === 'wheel') return;
   const m = mats();
   const w = def.w, h = def.h;
   const out = def.outStage ?? (def.inStage ?? 0) + 1;
-  const tier = STAGES[Math.min(STAGES.length - 1, out)]?.color ?? '#ffd21f';
+  const tier = cat === 'sell' ? '#3fbf6a' : cat === 'collector' ? '#ff9f1a' : (STAGES[Math.min(STAGES.length - 1, out)]?.color ?? '#ffd21f');
   const accent = std(tier, 0.5, 0.2);
   const g = new THREE.Group();
   // Farbband rund um den Sockel
   for (const [bw, bd, x, z] of [[w - 0.3, 0.1, 0, h / 2 - 0.2], [w - 0.3, 0.1, 0, -h / 2 + 0.2], [0.1, h - 0.3, w / 2 - 0.2, 0], [0.1, h - 0.3, -w / 2 + 0.2, 0]] as const) box(g, bw, 0.07, bd, accent, x, 0.17, z);
+  if (w < 3) { wrap.add(g); return; }
   // Eckpfeiler
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * (w / 2 - 0.32), z = sz * (h / 2 - 0.32);
@@ -2310,7 +2312,7 @@ function beautifyMachine(type: string, wrap: THREE.Group, top: number) {
     ctx.fillStyle = '#1b2230'; ctx.fillRect(0, 0, 512, 128);
     ctx.fillStyle = tier; ctx.fillRect(0, 0, 512, 12); ctx.fillRect(0, 116, 512, 12);
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(def.name.toUpperCase().slice(0, 22), 256, 66, 488);
+    ctx.fillText(def.name.toUpperCase().slice(0, 32), 256, 66, 488);
   }, false);
   const y = top + 0.9, z = -h / 2 + 0.5;
   for (const sx of [-1, 1]) box(g, 0.07, 0.9, 0.07, m.steel, sx * (sw / 2 - 0.1), top + 0.45, z);
