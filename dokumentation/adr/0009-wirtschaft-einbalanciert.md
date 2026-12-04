@@ -17,3 +17,6 @@ Siegesfeier: zusätzlich zum Feuerwerk regnet bunter Konfetti 28 s lang über di
 
 ## Strom am Anfang: Bananen-Generator statt Start-Akku
 Neue Spiele haben keinen 50-kWh-Gratis-Akku mehr (`freeStore` = 0; alte Spielstände behalten ihn). Stattdessen gibt es von Anfang an den **Bananen-Generator** (2×2, 120 $): Er nimmt rohe Bananen per Band an (Trichter 20), verbrennt eine alle 4 s und liefert dann 12 kW. In den ersten Nächten füttert man ihn mit Bananen.
+
+## Kombi-Maschinen
+Vier Maschinen, die mehrere Stufen auf einmal können (Bereich `inStage`…`outStage`, wie die Werke): Schäl-Schneider (0→2), Back-Straße (2→4), Edel-Straße (4→7), Premium-Straße (7→9). Preis ca. 30 % über der Summe der Einzelmaschinen – man zahlt für gesparten Platz und Förderbänder. Freischaltung im Skilltree (Zweig „Herstellen“) nach der jeweils ersten Teil-Maschine.

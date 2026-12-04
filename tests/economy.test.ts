@@ -484,3 +484,13 @@ it('Bau-Manager: baut nichts Neues, schiebt aber leergeräumte Sammler samt Band
   const nb = sim.buildingList().find((b) => b.type === 'grab1')!;
   expect(Math.hypot(nb.x - PILE_CX, nb.y - PILE_CY)).toBeLessThan(Math.hypot(col.x - PILE_CX, col.y - PILE_CY));
 });
+
+it('Kombi-Maschinen: Schäl-Schneider macht aus Roh geschnittene Bananen', async () => {
+  const { BUILDINGS } = await import('../src/sim/defs');
+  const sum = (ids: string[]) => ids.reduce((a, i) => a + BUILDINGS[i].price, 0);
+  expect(BUILDINGS.combo1.price).toBeGreaterThan(sum(['peeler', 'cutter']));
+  expect(BUILDINGS.combo2.price).toBeGreaterThan(sum(['oven', 'caramel']));
+  expect(BUILDINGS.combo3.price).toBeGreaterThan(sum(['choco', 'glaze', 'refine']));
+  expect(BUILDINGS.combo4.price).toBeGreaterThan(sum(['pack', 'premium']));
+  expect(BUILDINGS.combo1.outStage).toBe(2);
+});

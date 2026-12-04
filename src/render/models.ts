@@ -2215,7 +2215,7 @@ void FUSION;
 
 const BUILDERS: Record<string, (type: string) => Model> = {
   grab1: buildGrab1, grab2: buildGrab2, vacuum: buildVacuum, robot: buildRobot, digger: buildDigger, mega: buildMega,
-  peeler: buildPeeler, cutter: buildCutter, oven: buildOven, caramel: buildCaramel, choco: buildChoco,
+  combo1: buildPeeler, combo2: buildOven, combo3: buildRefine, combo4: buildPremium, peeler: buildPeeler, cutter: buildCutter, oven: buildOven, caramel: buildCaramel, choco: buildChoco,
   mixer: buildGlaze, fryer: buildOven, glaze: buildGlaze, refine: buildRefine, pack: buildPack, premium: buildPremium,
   base: buildBase, sell1: buildSell1, sell2: buildSell2, sell3: buildSell3, sell4: buildSell4,
   buffer: buildBuffer, storage: buildStorage, silo: buildSilo,
