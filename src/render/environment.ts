@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { MAP_W, MAP_H } from '../sim/defs';
-import { canvasTexture } from './assets';
+import { canvasTexture, rbox } from './assets';
 import { t } from '../i18n';
 import { VISUAL as V } from './visualConfig';
 
@@ -94,13 +94,74 @@ export class Environment {
 
     // ---- Verladetor mit Schild an der Südwand und Zufahrtsstraße nach draußen
     const gate = new THREE.Group();
-    const stripe = canvasTexture(64, 256, (ctx) => { ctx.fillStyle = '#f2c21b'; ctx.fillRect(0, 0, 64, 256); ctx.fillStyle = '#222'; for (let y = 0; y < 256; y += 64) ctx.fillRect(0, y, 64, 32); });
+    const GX = MAP_W / 2, GZ = MAP_H + 0.4;
+    const shadowed = (o: THREE.Mesh) => { o.castShadow = true; o.receiveShadow = true; return o; };
+    const put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0) => { const o = shadowed(new THREE.Mesh(geo, mat)); o.position.set(x, y, z); o.rotation.y = ry; gate.add(o); return o; };
+    const stripe = canvasTexture(64, 256, (ctx) => { ctx.fillStyle = '#f2c21b'; ctx.fillRect(0, 0, 64, 256); ctx.fillStyle = '#23262c'; for (let y = 0; y < 256; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(64, y + 24); ctx.lineTo(64, y + 52); ctx.lineTo(0, y + 28); ctx.fill(); } });
+    const stripeMat = new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.45, metalness: 0.25 });
+    const concrete = std('#b9b4aa', 0.9, 0);
+    const steelM = std('#9aa3ad', 0.35, 0.75);
+    const darkM = std('#2b2f36', 0.6, 0.4);
+    const goldM = std('#e0a91c', 0.35, 0.55);
+    const lampM = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffd27a', emissiveIntensity: 1.6, roughness: 0.3 });
+    const beaconM = new THREE.MeshStandardMaterial({ color: '#ff8a1f', emissive: '#ff6a00', emissiveIntensity: 1.4, roughness: 0.3 });
     for (const sx of [-9, 9]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(1.5, 10, 1.5), new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.5, metalness: 0.2 }));
-      p.position.set(MAP_W / 2 + sx, 5, MAP_H + 0.4); p.castShadow = true; gate.add(p);
+      const x = GX + sx;
+      put(rbox(2.4, 0.9, 2.4, 0.12), concrete, x, 0.45, GZ);                    // Betonfuß
+      put(rbox(2.0, 0.25, 2.0, 0.06), darkM, x, 1.0, GZ);                      // Stahlflansch
+      put(rbox(1.5, 9.0, 1.5, 0.14), stripeMat, x, 5.6, GZ);                   // Säule mit Schrägstreifen
+      put(rbox(1.9, 0.35, 1.9, 0.08), darkM, x, 10.25, GZ);                    // Kopfplatte
+      for (const sz of [-1, 1]) { put(rbox(0.5, 0.22, 0.3, 0.05), darkM, x, 9.4, GZ + sz * 0.9); const l = put(new THREE.BoxGeometry(0.42, 0.06, 0.24), lampM, x, 9.28, GZ + sz * 0.9); l.castShadow = false; }
+      for (let k = 0; k < 4; k++) put(rbox(0.12, 0.6, 0.12, 0.03), steelM, x + (k < 2 ? -0.65 : 0.65), 1.4, GZ + (k % 2 ? -0.65 : 0.65)); // Ankerbolzen
     }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(21, 1.4, 1.2), new THREE.MeshStandardMaterial({ color: '#d9a21b', roughness: 0.45, metalness: 0.4 }));
-    beam.position.set(MAP_W / 2, 10.2, MAP_H + 0.4); beam.castShadow = true; gate.add(beam);
+    // Fachwerk-Krone über dem Schild: zwei Gurte, Pfosten und Diagonalen
+    for (const y of [13.75, 15.35]) for (const sz of [-0.35, 0.35]) put(new THREE.CylinderGeometry(0.12, 0.12, 19.6, 12).rotateZ(Math.PI / 2), steelM, GX, y, GZ + sz);
+    for (let i = 0; i <= 8; i++) {
+      const x = GX - 9.6 + i * 2.4;
+      for (const sz of [-0.35, 0.35]) {
+        put(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), steelM, x, 14.55, GZ + sz);
+        if (i < 8) { const d = put(new THREE.CylinderGeometry(0.05, 0.05, Math.hypot(2.4, 1.6), 8), steelM, x + 1.2, 14.55, GZ + sz); d.rotation.z = (i % 2 ? 1 : -1) * Math.atan2(2.4, 1.6); }
+      }
+    }
+    for (const sx of [-9.6, 9.6]) { put(new THREE.CylinderGeometry(0.32, 0.36, 0.22, 20), darkM, GX + sx, 15.55, GZ); const bc = put(new THREE.SphereGeometry(0.28, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), beaconM, GX + sx, 15.65, GZ); bc.castShadow = false; }
+    put(rbox(19.6, 3.2, 0.6, 0.14), goldM, GX, 12.0, GZ);                         // Schildwanne
+    // Pförtnerhaus mit Fensterband, Vordach und Klimagerät
+    const BX = GX + 13, BZ = MAP_H + 4.5;
+    put(rbox(3.6, 0.3, 3.0, 0.08), concrete, BX, 0.15, BZ);
+    put(rbox(3.2, 2.4, 2.6, 0.1), std('#e9e4da', 0.75, 0.05), BX, 1.5, BZ);
+    put(new THREE.BoxGeometry(3.24, 0.8, 2.64), std('#3a5f7d', 0.08, 0.3), BX, 1.9, BZ);   // Fensterband
+    put(rbox(4.0, 0.22, 3.4, 0.06), darkM, BX, 2.85, BZ);                       // Dach mit Überstand
+    put(rbox(0.9, 0.5, 0.7, 0.05), steelM, BX + 0.8, 3.2, BZ);                  // Klimagerät
+    put(rbox(1.0, 2.0, 0.08, 0.03), darkM, BX - 0.9, 1.3, BZ - 1.32);           // Tür
+    // Schranken (offen, damit LKW durchfahren) mit Pfosten
+    const armTex = canvasTexture(256, 16, (ctx) => { for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : '#d8312a'; ctx.fillRect(i * 32, 0, 32, 16); } }, false);
+    const armM = new THREE.MeshStandardMaterial({ map: armTex, roughness: 0.5 });
+    for (const sx of [-1, 1]) {
+      const px = GX + sx * 7.6, pz = MAP_H + 3.2;
+      put(rbox(0.6, 1.2, 0.6, 0.06), std('#d8312a', 0.5, 0.2), px, 0.6, pz);
+      const A = 1.48; // fast senkrecht = offen
+      const arm = put(new THREE.BoxGeometry(6.5, 0.16, 0.16), armM, px - sx * 3.2 * Math.cos(A), 1.2 + 3.2 * Math.sin(A), pz);
+      arm.rotation.z = -sx * A;
+    }
+    // Fahnenmasten mit Bananen-Fahnen
+    const flagTex = canvasTexture(128, 80, (ctx) => { ctx.fillStyle = '#ffd21f'; ctx.fillRect(0, 0, 128, 80); ctx.fillStyle = '#1b1f27'; ctx.fillRect(0, 60, 128, 20); ctx.font = '900 44px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🍌', 64, 48); }, false);
+    const flagM = new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.8 });
+    for (let i = 0; i < 3; i++) {
+      const fx = GX - 14 - i * 2.4, fz = MAP_H + 3;
+      put(new THREE.CylinderGeometry(0.06, 0.09, 8, 10), steelM, fx, 4, fz);
+      put(new THREE.SphereGeometry(0.12, 12, 8), goldM, fx, 8.05, fz);
+      const f = put(new THREE.PlaneGeometry(2.0, 1.25, 8, 1), flagM, fx + 1.05, 7.2, fz); f.castShadow = false;
+      const pos = f.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for (let k = 0; k < pos.count; k++) pos.setZ(k, Math.sin((pos.getX(k) + 1) * 2.2 + i) * 0.12 * (pos.getX(k) + 1));
+      f.geometry.computeVertexNormals();
+    }
+    // Pflanzkübel mit Büschen links und rechts der Einfahrt
+    const potM = std('#6d717a', 0.8, 0.1), bushM = std('#4f9a3a', 0.9, 0);
+    for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) {
+      const x = GX + sx * (11 + k * 2.2), z = MAP_H + 1.6;
+      put(rbox(1.5, 0.8, 1.5, 0.1), potM, x, 0.4, z);
+      put(new THREE.IcosahedronGeometry(0.85, 1), bushM, x, 1.25, z);
+    }
     const signTex = canvasTexture(1024, 160, (ctx) => {
       ctx.fillStyle = '#1b1f27'; ctx.fillRect(0, 0, 1024, 160);
       ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 1008, 144);
@@ -108,8 +169,8 @@ export class Environment {
       ctx.fillText(t('BANANA MOUNTAIN'), 512, 88);
     }, false);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.5), new THREE.MeshBasicMaterial({ map: signTex }));
-    sign.position.set(MAP_W / 2, 12.2, MAP_H + 0.4 + 0.65); gate.add(sign);
-    const signBack = sign.clone(); signBack.rotation.y = Math.PI; signBack.position.z = MAP_H + 0.4 - 0.65; gate.add(signBack);
+    sign.position.set(MAP_W / 2, 12.0, MAP_H + 0.4 + 0.32); gate.add(sign);
+    const signBack = sign.clone(); signBack.rotation.y = Math.PI; signBack.position.z = MAP_H + 0.4 - 0.32; gate.add(signBack);
     // Straße hinaus mit gestrichelter Mittellinie
     const roadTex = canvasTexture(128, 512, (ctx) => {
       ctx.fillStyle = '#4a4d52'; ctx.fillRect(0, 0, 128, 512);

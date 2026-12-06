@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { BUILDINGS, STAGES, BELT_TIERS, RESIZED } from '../sim/defs';
 import { INGREDIENTS, RECIPES, ING_BASE, FUSION, AIRPORT } from '../sim/recipes';
 import type { Status } from '../sim/sim';
-import { bananaGeometry, gearGeometry, hazardTexture, dripTexture, labelTexture, canvasTexture, rbox, paintTexture, brushedTexture, treadTexture, ventTexture } from './assets';
+import { bananaGeometry, gearGeometry, hazardTexture, dripTexture, labelTexture, canvasTexture, rbox, rboxCopy, paintTexture, brushedTexture, treadTexture, ventTexture } from './assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export interface ModelCtx {
@@ -158,7 +158,18 @@ function basePlate(p: THREE.Object3D, w: number, h: number, mat?: THREE.Material
   // Rundum bleibt ein schmaler Spalt, damit Nachbargebäude klar getrennt wirken.
   const G = 0.14;
   box(p, w - G, 0.1, h - G, m.darker, 0, 0.05, 0);
-  box(p, w - G - 0.16, 0.06, h - G - 0.16, mat || m.tread, 0, 0.12, 0);
+  {
+    // Riffelblech: Muster maßstabsgetreu kacheln (sonst wird es auf großen Gebäuden riesig)
+    const geo = rboxCopy(w - G - 0.16, 0.06, h - G - 0.16);
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+    const kx = Math.max(1, (w - G) * 0.75), kz = Math.max(1, (h - G) * 0.75);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * kx, uv.getY(i) * kz);
+    add(p, new THREE.Mesh(geo, mat || m.tread), 0, 0.12, 0);
+    // Umlaufende Stahlkante (sauberer Übergang Platte -> Rahmen)
+    const lip = 0.05;
+    for (const sz of [-1, 1]) box(p, w - G - 0.1, 0.03, lip, m.steel, 0, 0.16, sz * ((h - G - 0.16) / 2 - lip / 2));
+    for (const sx of [-1, 1]) box(p, lip, 0.03, h - G - 0.2, m.steel, sx * ((w - G - 0.16) / 2 - lip / 2), 0.16, 0);
+  }
   const t = 0.07, e = G / 2;
   box(p, w - e * 2 - 0.02, 0.035, t, m.hazard, 0, 0.12, h / 2 - e - t / 2);
   box(p, w - e * 2 - 0.02, 0.035, t, m.hazard, 0, 0.12, -h / 2 + e + t / 2);
@@ -2120,24 +2131,65 @@ function buildAirport(type: string): Model {
   // Vorfeld
   box(d, 14, 0.04, 3.2, std('#505459', 0.9, 0.05), -2.5, 0.19, 1.15);
   for (let i = 0; i < 7; i++) box(d, 0.5, 0.012, 0.1, m.yellow, -8.2 + i * 2, 0.215, 1.15);
-  // Terminal mit Glasfront, Förderbandhalle, Rolltoren
-  box(d, 5.4, 1.5, 2.2, m.panel, -6.2, 0.95, 3.3);
-  box(d, 5.5, 0.15, 2.3, m.dark, -6.2, 1.75, 3.3);
-  box(d, 4.6, 0.8, 0.05, m.glass, -6.2, 1.1, 2.18);
-  for (let i = 0; i < 4; i++) box(d, 0.05, 1.5, 0.06, m.steel, -8.0 + i * 1.2, 0.95, 2.19);
+  // Terminal: Sockel, Fassade mit Lisenen, durchgehendes Fensterband, Attika, Vordach über dem Eingang, Dachtechnik
+  box(d, 5.7, 0.14, 2.5, m.darker, -6.2, 0.25, 3.3);
+  box(d, 5.4, 1.6, 2.2, m.panel, -6.2, 1.0, 3.3);
+  const termGlass = std('#2d5576', 0.06, 0.35, { emissive: '#ffcf7a', emissiveIntensity: 0.12 });
+  box(d, 5.0, 0.62, 0.04, termGlass, -6.2, 1.25, 2.19);
+  box(d, 5.0, 0.5, 0.04, termGlass, -6.2, 1.3, 4.41);
+  for (let i = 0; i < 6; i++) box(d, 0.08, 1.6, 0.08, m.steel, -8.75 + i * 1.02, 1.0, 4.4);
+  box(d, 5.6, 0.12, 0.08, m.yellow, -6.2, 1.98, 4.48);
+  for (let i = 0; i < 6; i++) box(d, 0.08, 1.6, 0.08, m.steel, -8.75 + i * 1.02, 1.0, 2.2);
+  box(d, 5.6, 0.18, 2.4, m.dark, -6.2, 1.88, 3.3);
+  box(d, 5.6, 0.12, 0.08, m.yellow, -6.2, 1.98, 2.12);
+  box(d, 2.2, 0.08, 0.9, m.dark, -6.2, 0.95, 1.75);
+  for (const sx of [-1, 1]) cyl(d, 0.035, 0.035, 0.75, m.steel, -6.2 + sx * 1.0, 0.58, 1.38, 8);
+  box(d, 0.9, 0.36, 0.7, m.steel, -7.6, 2.15, 3.6); box(d, 0.7, 0.28, 0.5, m.steel, -4.9, 2.1, 3.8);
   if (!worksLabel.has('FRACHT')) worksLabel.set('FRACHT', labelTexture('BANANA AIR CARGO', '#ffd21f', '#1b1f27', 'bold 46px Inter, Arial, sans-serif', 512, 72));
-  add(d, new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.55), std('#ffffff', 0.5, 0, { map: worksLabel.get('FRACHT')!, emissive: '#332200', emissiveIntensity: 0.35 })), -6.2, 1.55, 2.17);
-  // Lagerhalle mit Sägedach
-  box(d, 5.0, 1.8, 2.2, m.panelBlue, 0.4, 1.1, 3.3);
-  for (let i = 0; i < 4; i++) { const r = box(d, 1.2, 0.08, 2.2, m.yellow, -1.4 + i * 1.3 + 1.6, 2.2, 3.3); r.rotation.z = 0.55; }
-  for (let i = 0; i < 3; i++) box(d, 1.0, 1.3, 0.05, m.darker, -1.0 + i * 1.5 + 1.1, 0.85, 2.18);
-  // Tower mit drehender Radarantenne
+  add(d, new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.5), std('#ffffff', 0.5, 0, { map: worksLabel.get('FRACHT')!, emissive: '#332200', emissiveIntensity: 0.35 })), -6.2, 1.7, 2.1);
+  // Frachthalle: Wände, echtes Sägezahndach (dunkle Flächen + Glasbänder), Rolltore mit Lamellen und Rammschutz
+  box(d, 5.0, 0.14, 2.5, m.darker, 0.4, 0.25, 3.3);
+  box(d, 4.8, 1.7, 2.2, m.panelBlue, 0.4, 1.05, 3.3);
+  for (let i = 0; i < 4; i++) {
+    const x = -1.4 + i * 1.2;
+    const r = box(d, 1.25, 0.06, 2.2, m.dark, x + 0.3, 2.2, 3.3); r.rotation.z = 0.42;
+    const gl = box(d, 0.05, 0.52, 2.1, std('#bfe4ff', 0.05, 0.2, { emissive: '#ffe2a0', emissiveIntensity: 0.15 }), x + 0.88, 2.16, 3.3); void gl;
+  }
+  for (let i = 0; i < 5; i++) box(d, 0.7, 0.35, 0.04, std('#bfe4ff', 0.05, 0.2, { emissive: '#ffe2a0', emissiveIntensity: 0.15 }), -1.5 + i * 0.95, 1.45, 4.41);
+  box(d, 4.8, 0.1, 0.06, m.yellow, 0.4, 0.95, 4.42);
+  for (let i = 0; i < 3; i++) {
+    const x = -0.9 + i * 1.5;
+    box(d, 1.08, 1.32, 0.06, m.dark, x, 0.82, 2.18);
+    for (let k = 0; k < 6; k++) box(d, 1.02, 0.025, 0.04, m.steel, x, 0.24 + k * 0.22, 2.14);
+    for (const sx of [-1, 1]) cyl(d, 0.05, 0.05, 0.6, m.yellow, x + sx * 0.6, 0.48, 2.0, 8);
+  }
+  // Tower: Sockel, Schaft mit Fensterstreifen, Kanzel mit Balkon und Geländer, Antennenmast
+  cyl(d, 0.7, 0.8, 0.4, m.dark, 8.3, 0.4, 3.4, 20);
   cyl(d, 0.35, 0.5, 4.2, m.white, 8.3, 2.2, 3.4, 20);
-  cyl(d, 0.8, 0.5, 0.9, m.glass, 8.3, 4.6, 3.4, 20);
+  for (let k = 0; k < 4; k++) box(d, 0.12, 0.35, 0.05, m.glass, 8.3, 1.2 + k * 0.85, 2.96);
+  cyl(d, 1.05, 1.05, 0.08, m.dark, 8.3, 4.18, 3.4, 24);
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; cyl(d, 0.02, 0.02, 0.3, m.steel, 8.3 + Math.cos(a) * 1.0, 4.36, 3.4 + Math.sin(a) * 1.0, 6); }
+  add(d, new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.025, 6, 32).rotateX(Math.PI / 2), m.steel), 8.3, 4.5, 3.4);
+  cyl(d, 0.8, 0.5, 0.9, std('#4a86b8', 0.05, 0.3, { emissive: '#9fd4ff', emissiveIntensity: 0.25, transparent: true, opacity: 0.75 }), 8.3, 4.65, 3.4, 20);
   cyl(d, 0.88, 0.88, 0.12, m.dark, 8.3, 5.12, 3.4, 20);
+  cyl(d, 0.03, 0.03, 1.2, m.steel, 8.6, 5.8, 3.6, 6);
   const radar = group(d, 8.3, 5.4, 3.4);
   box(radar, 1.1, 0.05, 0.2, m.steel, 0, 0.1, 0); box(radar, 0.05, 0.25, 0.05, m.steel, 0, 0, 0);
   const beacon = sphere(d, 0.1, LAMP_MATS.blocked, 8.3, 5.9, 3.4); beacon.castShadow = false;
+  // Vorfeld: Abstellposition (T-Markierung), Gepäckwagen-Zug, Tankwagen, Leitkegel
+  box(d, 0.12, 0.012, 1.6, m.yellow, -8, 0.225, -1.9);
+  box(d, 1.2, 0.012, 0.12, m.yellow, -8, 0.225, -1.1);
+  for (let k = 0; k < 3; k++) {
+    const x = 4.0 + k * 0.95;
+    box(d, 0.8, 0.08, 0.5, m.dark, x, 0.32, 1.1);
+    box(d, 0.6, 0.3, 0.38, k % 2 ? m.cardboard : m.yellow, x, 0.52, 1.1);
+    for (const wx of [-0.28, 0.28]) cyl(d, 0.07, 0.07, 0.56, m.rubber, x + wx, 0.28, 1.1, 10).rotation.x = Math.PI / 2;
+  }
+  box(d, 0.6, 0.35, 0.5, m.orange, 3.25, 0.42, 1.1);
+  box(d, 1.9, 0.28, 0.7, m.dark, 7.6, 0.36, 0.5);
+  cyl(d, 0.32, 0.32, 1.3, m.white, 7.85, 0.78, 0.5, 18).rotation.z = Math.PI / 2;
+  box(d, 0.5, 0.5, 0.66, m.red, 6.85, 0.72, 0.5);
+  for (const [x, z] of [[-9.2, -0.8], [-6.8, -0.8], [-9.2, -4.6]] as const) { cyl(d, 0.02, 0.1, 0.28, m.orange, x, 0.34, z, 10); }
   // Frachtcontainer (werden mit dem Lagerstand mehr)
   const conts: THREE.Mesh[] = [];
   const cols = [m.red, m.blue, m.green, m.orange, m.yellow, m.purple];
@@ -2233,6 +2285,21 @@ function buildFusion(type: string): Model {
   rod(d, new THREE.Vector3(-3.4, 1.2, -3.4), new THREE.Vector3(CX - 0.6, 2.2, -0.4), 0.16, m.steel);
   if (!worksLabel.has('FUSION')) worksLabel.set('FUSION', labelTexture('FUSIONSREAKTOR', '#b48cff', '#10121c', 'bold 48px Inter, Arial, sans-serif', 512, 72));
   add(d, new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.42), std('#ffffff', 0.4, 0, { map: worksLabel.get('FUSION')!, emissive: '#2a1a5a', emissiveIntensity: 0.7 })), -4.2, 1.75, -2.72);
+  // Leitstand: Fensterband, Dachkante, Lüfter; Geländer und Leuchtring um die Plattform; Kühlrohre; Trafo mit Isolatoren
+  box(d, 1.62, 0.3, 0.04, std('#2d5576', 0.06, 0.35, { emissive: '#7fd4ff', emissiveIntensity: 0.35 }), -4.2, 1.15, -2.74);
+  box(d, 1.75, 0.06, 1.42, m.yellow, -4.2, 1.52, -3.4);
+  cyl(d, 0.22, 0.22, 0.12, m.steel, -4.6, 1.58, -3.6, 14); cyl(d, 0.22, 0.22, 0.12, m.steel, -3.8, 1.58, -3.6, 14);
+  const glowRing = add(d, new THREE.Mesh(new THREE.RingGeometry(3.15, 3.45, 64).rotateX(-Math.PI / 2), std('#1a1030', 0.4, 0, { emissive: '#7a4dff', emissiveIntensity: 0.4 })), 0.3, 0.765, 0);
+  glowRing.castShadow = false;
+  for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; cyl(d, 0.025, 0.025, 0.42, m.yellow, 0.3 + Math.cos(a) * 4.5, 0.96, Math.sin(a) * 4.5, 6); }
+  add(d, new THREE.Mesh(new THREE.TorusGeometry(4.5, 0.03, 6, 72).rotateX(Math.PI / 2), m.yellow), 0.3, 1.17, 0);
+  for (const z of [3.9, -3.9]) {
+    rod(d, new THREE.Vector3(3.2, 0.9, z * 0.85), new THREE.Vector3(1.6, 2.6, z * 0.42), 0.12, m.steel);
+    cyl(d, 0.17, 0.17, 0.1, m.dark, 3.2, 0.9, z * 0.85, 12);
+  }
+  box(d, 1.1, 0.9, 0.8, std('#5d6b5a', 0.6, 0.3), -3.2, 0.65, 4.3);
+  for (let k = 0; k < 3; k++) { cyl(d, 0.06, 0.09, 0.42, std('#c9d6e3', 0.25, 0.1), -3.55 + k * 0.35, 1.3, 4.3, 10); for (let r = 0; r < 3; r++) cyl(d, 0.11, 0.11, 0.03, std('#c9d6e3', 0.25, 0.1), -3.55 + k * 0.35, 1.16 + r * 0.12, 4.3, 10); }
+  for (let k = 0; k < 4; k++) box(d, 0.04, 0.6, 0.7, m.dark, -3.8 + k * 0.4, 0.6, 4.3);
   // Kühltürme (klein) und Hochspannungsmast
   const emitters: THREE.Object3D[] = [];
   if (!concreteMat) concreteMat = std('#c8c4bb', 0.9, 0, { map: (m.panel as THREE.MeshStandardMaterial).map, side: THREE.DoubleSide });
@@ -2255,7 +2322,7 @@ function buildFusion(type: string): Model {
   const tri = add(alarm, new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.9, 3), alarmMat), 0, 0, 0); tri.rotation.x = Math.PI;
   sphere(alarm, 0.09, std('#ffffff', 0.3, 0, { emissive: '#ffffff', emissiveIntensity: 1 }), 0, 0.08, 0.34).castShadow = false;
   alarm.visible = false;
-  const rest = [lamp, plasma, ringA, ringB, ...coils, ...gauge, ...warn, ...emitters, ...sparks, alarm];
+  const rest = [lamp, plasma, ringA, ringB, ...coils, ...gauge, ...warn, ...emitters, ...sparks, alarm, glowRing];
   flatten(d, rest);
   return finish(type, d, lamp, 8, (c) => {
     const on = c.status === 'working';
@@ -2273,6 +2340,7 @@ function buildFusion(type: string): Model {
       sp.position.set(CX + Math.cos(a) * 2.0, CY + Math.sin(a * 3 + i) * 0.5, Math.sin(a) * 2.0);
     });
     alarm.visible = c.status === 'blocked' && Math.floor(c.t * 2.5) % 2 === 0;
+    { const gm = glowRing.material as THREE.MeshStandardMaterial; gm.emissiveIntensity = on ? 1.0 + Math.sin(c.t * 3) * 0.35 : c.status === 'blocked' ? 0.6 : 0.15; gm.emissive.set(c.status === 'blocked' ? '#ff3b2a' : '#7a4dff'); }
     alarm.rotation.y += c.dt * 2;
     const lit = Math.round((c.fill || 0) * gauge.length);
     gauge.forEach((g, i) => { g.material = i < lit ? (i < 2 ? LAMP_MATS.blocked : i < 4 ? LAMP_MATS.idle : LAMP_MATS.working) : LAMP_MATS.off; });

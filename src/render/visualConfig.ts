@@ -22,7 +22,7 @@ export const VISUAL = {
   exposure: 1.08,            // Gesamthelligkeit (ACES Filmic Tonemapping)
   // ---------------------------------------------------------------- Himmel & Nebel
   sky: '#dca978',            // Horizontfarbe
-  fog: { color: '#dca978', near: 120, far: 340 },
+  fog: { color: '#dca978', near: 170, far: 430 },
   // ---------------------------------------------------------------- Nachbearbeitung (ab Qualität „Hoch“)
   post: {
     bloomStrength: 0.34,     // Leuchten von Lampen, LEDs, Sonne auf Metall
