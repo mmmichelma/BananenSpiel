@@ -523,7 +523,7 @@ describe('LKW-Zufahrtsstraßen', () => {
     expect(sim.onRoad(cx, st.y + st.h + 3)).toBe(true);          // Straße nach Süden
     expect(sim.onRoad(cx + 20, MAP_H - 6)).toBe(true);          // LKW-Spur zum Tor
     expect(sim.place('solar', cx - 1, st.y + st.h + 4, 0)).toBeNull(); // darauf bauen geht nicht
-    expect(sim.placeBelt(cx, st.y + st.h + 1, 0, 0)).toBeNull();
+    expect(sim.place("splitter", cx, st.y + st.h + 1, 0)).toBeNull(); // auch kein Knoten (Bänder dürfen als Brücke drüber)
     expect(sim.place('solar', cx + 5, st.y + st.h + 4, 0)).toBeTruthy(); // daneben schon
   });
   it('Stand ohne freie Zufahrt kann nicht gebaut werden; Laden alter Stände bleibt möglich', async () => {
@@ -535,5 +535,33 @@ describe('LKW-Zufahrtsstraßen', () => {
     const before = sim.buildingList().length;
     const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
     expect(copy.buildingList().length).toBe(before);
+  });
+});
+
+describe('Bandbrücken über LKW-Straßen', () => {
+  it('Förderband darf über eine Straße – als teurere Brücke – und transportiert normal', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const { BELT_TIERS } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const st = sim.place('sell1', 60, 150, 0)!;
+    const cx = st.x + Math.floor(st.w / 2), y = st.y + st.h + 10;
+    expect(sim.onRoad(cx, y)).toBe(true);
+    const m0 = sim.money;
+    const bridge = sim.placeBelt(cx, y, 0, 0);
+    expect(bridge).toBeTruthy();
+    expect(m0 - sim.money).toBe(BELT_TIERS[0].price * Sim.BRIDGE_MULT);
+    const m1 = sim.money;
+    expect(sim.placeBelt(cx + 4, y, 0, 0)).toBeTruthy();           // daneben: normaler Preis
+    expect(m1 - sim.money).toBe(BELT_TIERS[0].price);
+    expect(sim.place('splitter', cx - 1, y, 0)).toBeNull();          // Gebäude/Knoten weiterhin nicht auf der Straße
+    expect(sim.beltPathCost([{ x: cx + 1, y }, { x: cx + 5, y }], 0)).toBe(BELT_TIERS[0].price * (Sim.BRIDGE_MULT + 1));
+  });
+  it('neue Straße darf unter vorhandenen Bändern durchführen', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    for (let x = 90; x < 110; x++) expect(sim.placeBelt(x, 200, 0, 0)).toBeTruthy();
+    expect(sim.place('sell1', 99, 170, 0)).toBeTruthy();
   });
 });

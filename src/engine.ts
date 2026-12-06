@@ -1538,7 +1538,7 @@ export class Engine {
         if (into >= 0) dir = into;
       }
       const e = this.sim.entAt(c.x, c.y);
-      return { x: c.x, y: c.y, dir, ok: this.sim.cellBuildable(c.x, c.y) || (!!e && e.kind === 'belt' && !this.sim.onRoad(c.x, c.y)) };
+      return { x: c.x, y: c.y, dir, ok: this.sim.cellFree(c.x, c.y) || (!!e && e.kind === 'belt') };
     });
   }
 
@@ -1577,7 +1577,7 @@ export class Engine {
         const o = this.placementOrigin(e.type, t.dir, h);
         r.preview = { kind: 'building', type: e.type, x: o.x, y: o.y, dir: t.dir, valid: this.sim.canPlace(e.type, o.x, o.y, t.dir, e.id) };
       } else if (e) {
-        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellBuildable(h.x, h.y, e.id) }] };
+        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellFree(h.x, h.y, e.id) && (!this.sim.onRoad(h.x, h.y) || this.sim.onRoad(e.x, e.y)) }] };
       }
     } else if (t.kind === 'belt') {
       if (this.gesture === 'beltDrag' && this.path.length) {
@@ -1586,7 +1586,7 @@ export class Engine {
         const cost = this.sim.beltPathCost(cells, t.tier);
         if (at) this.tooltip = { x: at.x, y: at.y, ok: cost <= this.sim.money, text: `${cells.length} Felder – ${formatMoney(cost)}` };
       } else if (h) {
-        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellBuildable(h.x, h.y) }] };
+        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellFree(h.x, h.y) }] };
       }
     } else if (t.kind === 'paste' && h) {
       const valid = this.sim.blueprintValid(t.bp, h.x, h.y) && this.sim.money >= this.sim.blueprintCost(t.bp);
@@ -1796,7 +1796,7 @@ export class Engine {
       const e = this.sim.get(t.id);
       if (!e) return;
       const o = e.kind === 'building' ? this.placementOrigin(e.type, t.dir, tile) : tile;
-      const free = e.kind === 'building' ? this.sim.canPlace(e.type, o.x, o.y, t.dir, e.id) : this.sim.cellBuildable(o.x, o.y, e.id);
+      const free = e.kind === 'building' ? this.sim.canPlace(e.type, o.x, o.y, t.dir, e.id) : this.sim.cellFree(o.x, o.y, e.id) && (!this.sim.onRoad(o.x, o.y) || this.sim.onRoad(e.x, e.y));
       if (!free) { this.toast('Hier ist kein Platz.', 'bad'); return; }
       this.run({ k: 'move', id: t.id, x: o.x, y: o.y, dir: t.dir });
       this.setTool({ kind: 'select' });

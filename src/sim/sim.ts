@@ -1023,6 +1023,8 @@ export class Sim {
   // Die Straßen werden nur aus den Gebäuden abgeleitet (nicht gespeichert) – alte Spielstände bleiben unverändert.
   /** Nur für Tests, die reine Band-Mechanik prüfen: Straßenregel aus (wird nicht gespeichert) */
   noRoads = false;
+  /** Förderband als Brücke über eine LKW-Straße: kostet so viel wie mehrere normale Bandfelder (Fundament + Stützen) */
+  static readonly BRIDGE_MULT = 4;
   static readonly LANE_Y0 = MAP_H - 7;
   static readonly LANE_Y1 = MAP_H - 5;
   /** Straßen-Rechtecke eines Stands an der Stelle (x, y) mit Größe w×h (inklusive Endpunkte) */
@@ -1072,6 +1074,8 @@ export class Sim {
     for (const r of rects) if (x <= r.x1 && x + w - 1 >= r.x0 && y <= r.y1 && y + h - 1 >= r.y0 && !(r.y0 === y + h)) return false;
     for (const r of rects) for (let yy = r.y0; yy <= r.y1; yy++) for (let xx = r.x0; xx <= r.x1; xx++) {
       if (!inBounds(xx, yy)) return false;
+      const be = this.entAt(xx, yy);
+      if (be && be.kind === 'belt') continue; // vorhandene Bänder werden zur Brücke über die neue Straße
       if (!this.cellFree(xx, yy, ignore)) return false;
     }
     return true;
@@ -1232,8 +1236,8 @@ export class Sim {
       if (existing.dir !== dir) { existing.dir = dir; this.changed(); }
       return existing;
     }
-    if (!this.cellBuildable(x, y)) return null;
-    const price = BELT_TIERS[tier].price;
+    if (!this.cellFree(x, y)) return null; // auf Straßen erlaubt: dort wird das Band zur Brücke
+    const price = BELT_TIERS[tier].price * (this.onRoad(x, y) ? Sim.BRIDGE_MULT : 1);
     if (this.money < price) return null;
     this.money -= price;
     const belt: Belt = { kind: 'belt', id: this.nextId++, x, y, dir, tier, items: [], invested: price, curve: 0 };
@@ -1253,7 +1257,7 @@ export class Sim {
     let c = 0;
     for (const cell of cells) {
       const e = this.entAt(cell.x, cell.y);
-      if (!(e && e.kind === 'belt')) c += BELT_TIERS[tier].price;
+      if (!(e && e.kind === 'belt')) c += BELT_TIERS[tier].price * (this.onRoad(cell.x, cell.y) ? Sim.BRIDGE_MULT : 1);
     }
     return c;
   }
@@ -1297,7 +1301,8 @@ export class Sim {
     const e = this.ents.get(id);
     if (!e) return false;
     if (e.kind === 'belt') {
-      if (!this.cellBuildable(x, y, id)) return false;
+      // Brücken bleiben Brücken: ein normales Band darf nicht ohne Brückenpreis auf eine Straße geschoben werden
+      if (!this.cellFree(x, y, id) || (this.onRoad(x, y) && !this.onRoad(e.x, e.y))) return false;
       this.occupy(e, false);
       e.x = x; e.y = y; e.dir = dir;
       this.occupy(e, true);
