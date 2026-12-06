@@ -2347,9 +2347,13 @@ function beautifyMachine(type: string, wrap: THREE.Group, top: number) {
   }, false);
   const y = top + 0.9, z = -h / 2 + 0.5;
   for (const sx of [-1, 1]) box(g, 0.07, 0.9, 0.07, m.steel, sx * (sw / 2 - 0.1), top + 0.45, z);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-  board.position.set(0, y, z); board.castShadow = false;
-  g.add(board);
+  // Zwei einseitige Tafeln Rücken an Rücken: Schrift ist von beiden Seiten lesbar (nicht spiegelverkehrt)
+  const bmat = new THREE.MeshBasicMaterial({ map: tex });
+  for (const ry of [0, Math.PI]) {
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), bmat);
+    board.position.set(0, y, z + (ry ? -0.01 : 0.01)); board.rotation.y = ry; board.castShadow = false;
+    g.add(board);
+  }
   wrap.add(g);
 }
 
