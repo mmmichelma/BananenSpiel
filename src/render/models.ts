@@ -2150,7 +2150,12 @@ function buildAirport(type: string): Model {
   const planeRoot = group(d, -8, 0.2, -2.7);
   planeRoot.add(plane.g);
   const lamp = lampAt(d, -10.2, 2.0, 3.9);
-  flatten(d, [lamp, radar, beacon, ...edge, ...conts, planeRoot, sock]);
+  // Verladewagen: pendelt mit Fracht zwischen Containerlager und Flugzeug, solange Ware wartet
+  const cart = group(d, -3, 0.25, 1.15);
+  box(cart, 0.9, 0.22, 0.5, m.orange, 0, 0.18, 0); box(cart, 0.5, 0.3, 0.45, m.glass, 0.25, 0.4, 0);
+  const load = box(cart, 0.55, 0.28, 0.4, m.yellow, -0.2, 0.43, 0);
+  for (const wx of [-0.3, 0.3]) for (const wz of [-0.27, 0.27]) cyl(cart, 0.1, 0.1, 0.08, m.dark, wx, 0.1, wz, 10).rotation.x = Math.PI / 2;
+  flatten(d, [lamp, radar, beacon, ...edge, ...conts, planeRoot, sock, cart]);
   const ease2 = (t: number) => t * t * (3 - 2 * t);
   return finish(type, d, lamp, 5, (c) => {
     const w = c.status !== 'off';
@@ -2176,6 +2181,15 @@ function buildAirport(type: string): Model {
       pitch = p < 0.5 ? -0.07 : 0;
       // Landung kommt von Osten: Nase zeigt nach vorn (−x); am Ende dreht sie sich auf dem Vorfeld zurück zur Startrichtung
       yaw = p < 0.8 ? Math.PI : Math.PI * (1 - (p - 0.8) / 0.2);
+    }
+    // Verladewagen fährt hin (beladen) und zurück (leer)
+    const shuttle = w && ph === 0 && nShow > 0;
+    cart.visible = shuttle;
+    if (shuttle) {
+      const u = (c.t * 0.22) % 2, f = u < 1 ? u : 2 - u;
+      cart.position.x = -3 - f * 5;
+      cart.rotation.y = u < 1 ? Math.PI : 0;
+      load.visible = u < 1;
     }
     planeRoot.visible = vis;
     planeRoot.position.set(x, 0.2 + y, -2.7);
@@ -2231,7 +2245,17 @@ function buildFusion(type: string): Model {
   const warn: THREE.Mesh[] = [];
   for (const [x, z] of [[-4.8, -4.8], [4.8, -4.8], [-4.8, 4.8], [4.8, 4.8]] as const) { const l = sphere(d, 0.13, LAMP_MATS.off, x, 1.1, z); l.castShadow = false; cyl(d, 0.03, 0.03, 0.9, m.dark, x, 0.65, z, 6); warn.push(l); }
   const lamp = lampAt(d, -4.8, 2.4, 4.8);
-  const rest = [lamp, plasma, ringA, ringB, ...coils, ...gauge, ...warn, ...emitters];
+  // Plasma-Funken: kreisen im Takt um den Ring, solange der Reaktor brennt
+  const sparkMat = std('#bfeaff', 0.3, 0, { emissive: '#7fe0ff', emissiveIntensity: 2.2 });
+  const sparks: THREE.Mesh[] = [];
+  for (let i = 0; i < 10; i++) { const sp = sphere(d, 0.1, sparkMat, CX, CY, 0); sp.castShadow = false; sparks.push(sp); }
+  // Warnsignal: rotes Dreieck über dem Reaktor, blinkt wenn der Kern fehlt
+  const alarmMat = std('#ff3b2a', 0.4, 0, { emissive: '#ff2a1a', emissiveIntensity: 1.8 });
+  const alarm = group(d, CX, 7.0, 0);
+  const tri = add(alarm, new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.9, 3), alarmMat), 0, 0, 0); tri.rotation.x = Math.PI;
+  sphere(alarm, 0.09, std('#ffffff', 0.3, 0, { emissive: '#ffffff', emissiveIntensity: 1 }), 0, 0.08, 0.34).castShadow = false;
+  alarm.visible = false;
+  const rest = [lamp, plasma, ringA, ringB, ...coils, ...gauge, ...warn, ...emitters, ...sparks, alarm];
   flatten(d, rest);
   return finish(type, d, lamp, 8, (c) => {
     const on = c.status === 'working';
@@ -2243,6 +2267,13 @@ function buildFusion(type: string): Model {
     ringB.rotation.x -= c.dt * (on ? 2.0 : 0.1); ringB.rotation.z -= c.dt * (on ? 1.8 : 0);
     // Warn-LEDs: blinken rot, wenn der Fusions-Kern fehlt
     warn.forEach((l, i) => { l.material = c.status === 'blocked' ? (Math.floor(c.t * 2 + i) % 2 ? LAMP_MATS.blocked : LAMP_MATS.off) : on ? LAMP_MATS.working : LAMP_MATS.off; });
+    sparks.forEach((sp, i) => {
+      sp.visible = on;
+      const a = c.t * (1.8 + burn) + (i / sparks.length) * Math.PI * 2;
+      sp.position.set(CX + Math.cos(a) * 2.0, CY + Math.sin(a * 3 + i) * 0.5, Math.sin(a) * 2.0);
+    });
+    alarm.visible = c.status === 'blocked' && Math.floor(c.t * 2.5) % 2 === 0;
+    alarm.rotation.y += c.dt * 2;
     const lit = Math.round((c.fill || 0) * gauge.length);
     gauge.forEach((g, i) => { g.material = i < lit ? (i < 2 ? LAMP_MATS.blocked : i < 4 ? LAMP_MATS.idle : LAMP_MATS.working) : LAMP_MATS.off; });
   }, emitters);
