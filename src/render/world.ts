@@ -7,7 +7,9 @@ import { AIRPORT, FUSION } from '../sim/recipes';
 import { Sim, Building, Ent, outputCell, inputCells, hasInput, hasOutput, rotatedSize, tileIndex, Blueprint } from '../sim/sim';
 import { PileView } from './pileView';
 import { BeltView } from './beltView';
-import { Effects } from './effects';
+import { Effects, formatMoney } from './effects';
+import { isEn } from './../i18n';
+const L = (de: string, en: string) => (isEn() ? en : de);
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
 import { hallMarkingsTexture, floorTexture, floorRelief, wallTexture, hazardTexture, canvasTexture, bananaGeometry, bananaBunchGeometry, gridTexture } from './assets';
 import { DroneView } from './droneView';
@@ -108,6 +110,9 @@ export class GameRenderer {
   private hoverBox: THREE.Mesh;
   private rectMesh: THREE.Mesh;
   private moneyAcc = new Map<number, number>();
+  private itemAcc = new Map<number, number>();
+  private popT = new Map<number, { t: number; prev: number; amp?: number }>();
+  private warnAt = new Map<number, number>();
   private moneyTimer = 0;
   private raycaster = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -304,6 +309,30 @@ export class GameRenderer {
   setGoldFound(found: boolean) { this.goldFound = found; this.gold.visible = !found; }
   nearGold(x: number, z: number) { return !this.goldFound && Math.hypot(x - this.goldPos.x, z - this.goldPos.z) < 1.8; }
   /** Boden-Ring an einer Stelle (Bauen, Aufrüsten, Auswählen) */
+  /** Gebäude wippt kurz (amp 1 = voll, kleiner = dezent) */
+  popBuilding(id: number, amp = 1) { if (!this.popT.has(id)) this.popT.set(id, { t: 0, prev: 0, amp }); }
+  /** Feier-Effekt an einem Ort: Ring, Zahl/Text und Wippen des Gebäudes dort */
+  celebrate(x: number, z: number, text: string, kind: 'money' | 'bonus' | 'power' | 'warn' | 'info' | 'items' = 'bonus', color = '#ffd21f') {
+    this.fx.pulse(new THREE.Vector3(x, this.groundHeight(x, z) + 0.1, z), color, 2);
+    this.celebQ.push({ x, z, text, kind, ttl: 0.6 });
+  }
+  private celebQ: { x: number; z: number; text: string; kind: 'money' | 'bonus' | 'power' | 'warn' | 'info' | 'items'; ttl: number }[] = [];
+  private runCelebrations(dt: number) {
+    for (let i = this.celebQ.length - 1; i >= 0; i--) {
+      const c = this.celebQ[i];
+      let hit = false;
+      for (const v of this.views.values()) {
+        if (c.x >= v.ent.x && c.x <= v.ent.x + v.ent.w && c.z >= v.ent.y && c.z <= v.ent.y + v.ent.h) {
+          this.fx.text(new THREE.Vector3(v.center.x, v.height + 1.6, v.center.z), c.text, c.kind);
+          this.popT.set(v.ent.id, { t: 0, prev: this.popT.get(v.ent.id)?.prev ?? 0 });
+          hit = true;
+          break;
+        }
+      }
+      c.ttl -= dt;
+      if (hit || c.ttl <= 0) this.celebQ.splice(i, 1);
+    }
+  }
   pulse(x: number, z: number, color = '#ffe14a', size = 1.6) { this.fx.pulse(new THREE.Vector3(x, this.groundHeight(x, z) + 0.1, z), color, size); }
   // Zielmarke der Maussteuerung: Ring am Boden unter dem Mauszeiger
   private aimMark: THREE.Mesh | null = null;
@@ -792,8 +821,8 @@ export class GameRenderer {
   }
 
   private addPorts(b: { type: string; x: number; y: number; dir: number }) {
-    const inMat = new THREE.MeshBasicMaterial({ color: '#46ff7a' });          // Haupt-Einlass: große grüne Pfeilspitze
-    const sideMat = new THREE.MeshBasicMaterial({ color: '#38c8ff' });        // Neben-Einlass (Trichter): kleiner blauer Rhombus
+    const inMat = new THREE.MeshBasicMaterial({ color: V.accent.input });          // Haupt-Einlass: große grüne Pfeilspitze
+    const sideMat = new THREE.MeshBasicMaterial({ color: V.accent.sideInput });        // Neben-Einlass (Trichter): kleiner blauer Rhombus
     const outMat = new THREE.MeshBasicMaterial({ color: '#ffa31a' });         // Ausgang: orange
     const cone = new THREE.ConeGeometry(0.22, 0.45, 4).rotateZ(-Math.PI / 2);
     const diamond = new THREE.OctahedronGeometry(0.17).scale(1, 0.7, 1);
@@ -972,6 +1001,17 @@ export class GameRenderer {
       }
     }
 
+    this.runCelebrations(dt);
+    // Wippen: Gebäude „poppen“ beim Platzieren, Upgraden und bei Verkäufen
+    for (const [id, pp] of this.popT) {
+      const v = this.views.get(id);
+      pp.t += dt;
+      const k = pp.t / 0.45;
+      const b = k >= 1 || !v ? 0 : 0.1 * Math.sin(Math.PI * k) * (1 - k * 0.4) * (pp.amp ?? 1);
+      if (v) { v.model.group.scale.x = v.model.group.scale.z = 1 + b; v.model.group.scale.y += b - pp.prev; }
+      pp.prev = b;
+      if (k >= 1 || !v) this.popT.delete(id);
+    }
     // Ereignisse aus der Simulation -> Effekte
     let flyBudget = 24;
     for (const ev of this.sim.events) {
@@ -1011,6 +1051,28 @@ export class GameRenderer {
         if (v && v.model.group.visible) this.fx.money(v.center.clone().setY(v.height + 1.2), ev.value || 0);
       } else if ((ev.t === 'sell' || ev.t === 'flight') && ev.id) {
         this.moneyAcc.set(ev.id, (this.moneyAcc.get(ev.id) || 0) + (ev.value || 0));
+        this.itemAcc.set(ev.id, (this.itemAcc.get(ev.id) || 0) + (ev.n || 1));
+        if (ev.t === 'flight') {
+          const v = this.views.get(ev.id);
+          if (v) {
+            const top = v.center.clone().setY(v.height + 2.2);
+            if ((ev.bonus || 0) > 0.5) this.fx.text(top, L('✈ Bonus +', '✈ Bonus +') + formatMoney(ev.bonus || 0), 'bonus');
+            this.fx.pulse(v.center.clone().setY(0.2), '#ffd21f', Math.max(v.ent.w, v.ent.h) * 0.8);
+            this.popBuilding(ev.id);
+          }
+        }
+      } else if (ev.t === 'contract') {
+        const b = [...this.views.values()].find((x) => x.ent.type === 'base');
+        const at = b ? b.center.clone().setY(b.height + 2.6) : this.player.root.position.clone().setY(3);
+        this.fx.text(at, L('★ Auftrag +', '★ Contract +') + formatMoney(ev.value || 0), 'bonus');
+        this.fx.pulse(at.clone().setY(0.2), '#ffd21f', 5);
+      } else if (ev.t === 'fusionOut' && ev.id) {
+        const v = this.views.get(ev.id);
+        if (v && this.time - (this.warnAt.get(ev.id) ?? -9) > 5) {
+          this.warnAt.set(ev.id, this.time);
+          this.fx.text(v.center.clone().setY(v.height + 2.4), L('⚠ Brennstoff fehlt', '⚠ Fuel missing'), 'warn');
+          this.fx.pulse(v.center.clone().setY(0.2), '#ff5a4a', Math.max(v.ent.w, v.ent.h) * 0.9);
+        }
       }
     }
     this.sim.events.length = 0;
@@ -1019,9 +1081,15 @@ export class GameRenderer {
       this.moneyTimer = 1.4;
       for (const [id, val] of this.moneyAcc) {
         const v = this.views.get(id);
-        if (v && v.model.group.visible) this.fx.money(v.center.clone().setY(v.height + 0.6), val);
+        if (v && v.model.group.visible) {
+          this.fx.money(v.center.clone().setY(v.height + 0.6), val);
+          const n = this.itemAcc.get(id) || 0;
+          if (n > 1) this.fx.text(v.center.clone().setY(v.height + 1.3), '×' + n + L(' verarbeitet', ' processed'), 'items');
+          this.popBuilding(id, 0.5);
+        }
       }
       this.moneyAcc.clear();
+      this.itemAcc.clear();
     }
     if (this.heldGroup.visible && this.time > this.heldUntil) this.clearHeldView();
     this.fx.update(dt, this.cam.dist);

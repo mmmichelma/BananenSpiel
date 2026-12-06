@@ -33,6 +33,15 @@ export const VISUAL = {
     saturation: 1.12,
     contrast: 1.07,
   },
+  // ---------------------------------------------------------------- Akzentfarben (Status, Eingänge, Energie, Boni)
+  accent: {
+    input: '#46ff7a',        // Haupt-Einlass (Band) – grün
+    sideInput: '#38c8ff',    // Neben-Einlass / Zutaten-Trichter – blau
+    energy: '#7fd4ff',       // Strom
+    bonus: '#ffd21f',        // Bananengold: Boni, Aufträge, Upgrades
+    warn: '#ff6b5a',         // Warnung (z. B. Reaktor ohne Brennstoff)
+    build: '#6dff9a',        // frisch gebaut
+  },
   // ---------------------------------------------------------------- Partikel
   particles: {
     steamDensity: 1,         // Dampf der Kühltürme (0 = aus, 2 = doppelt)

@@ -14,6 +14,7 @@ import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
+import { isEn, t as tr } from './i18n';
 import type { IconMap } from './render/icons';
 
 export type Tool =
@@ -1387,7 +1388,7 @@ export class Engine {
     if (!prices.length) { this.toast('Schon auf dem höchsten Level.', 'bad'); return; }
     if (this.sim.money < Math.min(...prices)) { this.toast('Nicht genug Geld.', 'bad'); return; }
     this.run({ k: 'upgrade', ids: [...this.selection] });
-    for (const id of this.selection) { const e = this.sim.get(id); if (e && e.kind === 'building') this.r?.pulse(e.x + e.w / 2, e.y + e.h / 2, '#ffd21f', Math.max(e.w, e.h) * 0.9 + 1.2); }
+    for (const id of this.selection) { const e = this.sim.get(id); if (e && e.kind === 'building') { this.r?.pulse(e.x + e.w / 2, e.y + e.h / 2, '#ffd21f', Math.max(e.w, e.h) * 0.9 + 1.2); this.r?.celebrate(e.x + e.w / 2, e.y + e.h / 2, '▲ ' + (isEn() ? 'Level ' : 'Stufe ') + e.level, 'bonus'); } }
   }
 
   upgradeSelectionCost(): number {
@@ -1512,6 +1513,7 @@ export class Engine {
     const c = this.sim.upgradePrice(id);
     if (c === null || this.sim.money < c) { this.toast('Nicht genug Geld.', 'bad'); return false; }
     this.run({ k: 'upgrade', ids: [id] });
+    { const e = this.sim.get(id); if (e && e.kind === 'building') { this.r?.pulse(e.x + e.w / 2, e.y + e.h / 2, '#ffd21f', Math.max(e.w, e.h) * 0.9 + 1.2); this.r?.celebrate(e.x + e.w / 2, e.y + e.h / 2, '▲ ' + (isEn() ? 'Level ' : 'Stufe ') + e.level, 'bonus'); } }
     return true;
   }
 
@@ -1789,7 +1791,7 @@ export class Engine {
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
       if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, t.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
       this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: t.dir });
-      { const [pw, ph] = rotatedSize(def, t.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); }
+      { const [pw, ph] = rotatedSize(def, t.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); this.r?.celebrate(o.x + pw / 2, o.y + ph / 2, def.kw ? '⚡ +' + def.kw + ' kW' : '✔ ' + tr(def.name), def.kw ? 'power' : 'info', def.kw ? '#7fd4ff' : '#6dff9a'); }
     } else if (t.kind === 'move') {
       const e = this.sim.get(t.id);
       if (!e) return;
