@@ -227,6 +227,21 @@ describe('Maschine direkt ins Förderband bauen', () => {
     expect(p.processed).toBeGreaterThan(20);
     expect(s.processed).toBeGreaterThan(20);
   });
+  it('versetzt aufs Band gesetzt: Band wird automatisch zum Ausgang umgelegt', () => {
+    const sim = Sim.newGame();
+    sim.noRoads = true;
+    sim.money = 1e7;
+    const X = eastEdge(sim), Y = PILE_CY - 1;
+    sim.place('vacuum', X, Y, 0);
+    line(sim, X + 2, X + 14, Y + 1, 0, 1);
+    const s = sim.place('sell1', X + 15, Y, 0)!;
+    // Band läuft durch die OBERE Reihe der Maschine, der Ausgang liegt eine Reihe tiefer
+    const p = sim.place('peeler', X + 7, Y + 1, 0)!;
+    expect(p).toBeTruthy();
+    run(sim, 40);
+    expect(p.processed).toBeGreaterThan(20);
+    expect(s.processed).toBeGreaterThan(20);
+  });
   it('nicht auf andere Gebäude und nur mit Bandfeldern als Untergrund', () => {
     const sim = Sim.newGame();
     sim.noRoads = true; sim.money = 1e7;

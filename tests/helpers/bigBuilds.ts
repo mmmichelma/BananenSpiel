@@ -148,7 +148,9 @@ export function buildMegaFactory(sim: any): { cost: number } | { error: string }
   // Geschenk: genau so viel, wie alles kostet (danach exakt der alte Kontostand – ohne Rundungsfehler)
   const before = sim.money;
   sim.money += cost + 1;
-  for (const p of parts) sim.place(p.type, p.x, p.y, p.dir, { level: p.level });
+  // Verkaufs-Anlagen zuletzt: ihre LKW-Straßen sollen um die übrigen Gebäude herum führen
+  const isSell = (t: string) => BUILDINGS[t].category === 'sell';
+  for (const p of [...parts.filter((q) => !isSell(q.type)), ...parts.filter((q) => isSell(q.type))]) sim.place(p.type, p.x, p.y, p.dir, { level: p.level });
   for (const [bx, by, d] of belts) sim.placeBelt(bx, by, d, TIER);
   sim.money = before;
   sim.grantPower();
@@ -215,7 +217,9 @@ export function buildEndgame(sim: any): { cost: number } | { error: string } {
   const cost = belts.length * BELT_TIERS[TIER].price + parts.reduce((a, p) => a + buildCost(p.type, p.level), 0);
   const before = sim.money;
   sim.money += cost + 1;
-  for (const p of parts) sim.place(p.type, p.x, p.y, p.dir, { level: p.level });
+  // Verkaufs-Anlagen zuletzt: ihre LKW-Straßen sollen um die übrigen Gebäude herum führen
+  const isSell = (t: string) => BUILDINGS[t].category === 'sell';
+  for (const p of [...parts.filter((q) => !isSell(q.type)), ...parts.filter((q) => isSell(q.type))]) sim.place(p.type, p.x, p.y, p.dir, { level: p.level });
   for (const [bx, by, d] of belts) sim.placeBelt(bx, by, d, TIER);
   sim.money = before;
   sim.grantPower();

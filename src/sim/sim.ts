@@ -1074,6 +1074,9 @@ export class Sim {
     const push = (st: number, c: number) => { (buckets[c] ??= []).push(st); };
     // Start: Mitte jeder Seite, 2 Felder vor der Kante, Blick vom Stand weg
     const cx = fx + Math.floor(fw / 2), cy = fy + Math.floor(fh / 2);
+    // Hauptstraße: Spalte vom Tor nach Norden, so weit sie frei ist – Zufahrten münden dort mit einer Kreuzung ein
+    let mainTop = H - 2;
+    while (mainTop - 1 > 1 && !blocked[(mainTop - 1) * W + gx0]) mainTop--;
     const starts: [number, number, number][] = [[cx, fy + fh + 1, 1], [fx + fw + 1, cy, 0], [fx - 2, cy, 2], [cx, fy - 2, 3]];
     starts.forEach(([x, y, d], k) => {
       if (x < 0 || y < 0 || x >= W || y >= H) return;
@@ -1090,10 +1093,14 @@ export class Sim {
         const i = st >> 2, d = st & 3;
         const g = dist.get(st);
         if (g + hh(i) !== c) continue;
-        if (i === gate || roadCenters.has(i)) {
+        const onMain = i % W === gx0 && ((i / W) | 0) >= mainTop;
+        if (i === gate || roadCenters.has(i) || onMain) {
           const path: number[] = [];
           for (let s2 = st; s2 >= 0; s2 = P[s2]) path.push(s2 >> 2);
-          return path.reverse();
+          path.reverse();
+          // Auf der Hauptstraße angekommen: geradeaus bis zum Tor weiter (wird Teil dieser Straße)
+          if (onMain && !roadCenters.has(i)) for (let y = ((i / W) | 0) + 1; y <= H - 2; y++) path.push(y * W + gx0);
+          return path;
         }
         const x = i % W, y = (i / W) | 0;
         for (let nd = 0; nd < 4; nd++) {
@@ -1351,15 +1358,30 @@ export class Sim {
     if (this.money < cost) return null;
     // Knoten direkt auf ein Band gesetzt? Band ersetzen, Bananen übernehmen
     let replaced: Belt | null = null;
-    const under = this.entAt(x, y);
+    const under = NODE_TYPES.has(type) ? this.entAt(x, y) : undefined;
     if (under && under.kind === 'belt') {
       replaced = under;
       this.occupy(under, false);
       this.ents.delete(under.id);
       this.money += under.invested;
     }
-    // Gebäude ins Förderband gebaut: Bandfelder unter der Grundfläche abbauen (voll erstattet), Bananen in die Bergungskiste
-    if (!NODE_TYPES.has(type)) for (const [cx, cy] of this.footprint(type, x, y, dir)) {
+    // Gebäude ins Förderband gebaut: Bandfelder unter der Grundfläche abbauen (voll erstattet), Bananen in die Bergungskiste.
+    // Vorher merken, welche Bänder hinein- und herausliefen – danach werden sie an Eingang und Ausgang angeschlossen.
+    const fpCells = this.footprint(type, x, y, dir);
+    const fpSet = new Set(fpCells.map(([cx, cy]) => tileIndex(cx, cy)));
+    const feedIn: Belt[] = [], feedOut: Belt[] = [];
+    if (!NODE_TYPES.has(type)) for (const [cx, cy] of fpCells) {
+      const r = this.entAt(cx, cy);
+      if (!r || r.kind !== 'belt') continue;
+      for (let k = 0; k < 4; k++) {
+        const u = this.entAt(cx - DX[k], cy - DY[k]);
+        if (u && u.kind === 'belt' && u.dir === k && !fpSet.has(tileIndex(u.x, u.y)) && !feedIn.includes(u)) feedIn.push(u);
+      }
+      const nx = cx + DX[r.dir], ny = cy + DY[r.dir];
+      const d = inBounds(nx, ny) && !fpSet.has(tileIndex(nx, ny)) ? this.entAt(nx, ny) : undefined;
+      if (d && d.kind === 'belt' && !feedOut.includes(d)) feedOut.push(d);
+    }
+    if (!NODE_TYPES.has(type)) for (const [cx, cy] of fpCells) {
       const e = this.entAt(cx, cy);
       if (!e || e.kind !== 'belt') continue;
       this.occupy(e, false);
@@ -1384,10 +1406,95 @@ export class Sim {
     }
     this.ents.set(b.id, b);
     this.occupy(b, true);
+    if (feedIn.length || feedOut.length) this.linkBelts(b, feedIn.filter((u) => this.ents.has(u.id)), feedOut.filter((u) => this.ents.has(u.id) && !feedIn.includes(u)));
     if (def.category === 'sell' && !def.fixed) this.ensureRoads(); // LKW-Straße verlegen
     this.stats.built++;
     this.changed();
     return b;
+  }
+
+  /** Nach dem Bau auf ein Band: ankommende Bänder zum Eingang, den Ausgang zum weiterführenden Band verlegen (kurze Wege) */
+  private linkBelts(b: Building, ins: Belt[], outs: Belt[]) {
+    const W = MAP_W;
+    const inCells = hasInput(b.type) ? inputCells(b) : [];
+    const inSet = new Set(inCells.map(([cx, cy]) => tileIndex(cx, cy)));
+    const [ox, oy] = outputCell(b);
+    const oIdx = tileIndex(ox, oy);
+    // Breitensuche über freie Felder (keine Straßen, nicht ins Gebäude); deterministisch. pass: zusätzlich begehbare Felder
+    const bfs = (sx: number, sy: number, goal: (i: number) => boolean, avoid: Set<number>, pass: Set<number> = new Set(), max = 40): number[] | null => {
+      const start = tileIndex(sx, sy);
+      if (goal(start)) return [start];
+      const prev = new Map<number, number>([[start, -1]]);
+      let front = [start];
+      for (let depth = 0; depth < max && front.length; depth++) {
+        const next: number[] = [];
+        for (const i of front) for (let k = 0; k < 4; k++) {
+          const nx = (i % W) + DX[k], ny = ((i / W) | 0) + DY[k];
+          if (!inBounds(nx, ny)) continue;
+          const ni = tileIndex(nx, ny);
+          if (prev.has(ni) || avoid.has(ni) || !(pass.has(ni) || this.cellBuildable(nx, ny))) continue;
+          prev.set(ni, i);
+          if (goal(ni)) { const path = [ni]; for (let c = i; c >= 0; c = prev.get(c)!) path.push(c); return path.reverse(); }
+          next.push(ni);
+        }
+        front = next;
+      }
+      return null;
+    };
+    const dirTo = (a: number, c: number) => { const dx = (c % W) - (a % W), dy = ((c / W) | 0) - ((a / W) | 0); return dx === 1 ? 0 : dy === 1 ? 1 : dx === -1 ? 2 : 3; };
+    const beltAt = (i: number) => { const e = this.entAt(i % W, (i / W) | 0); return e && e.kind === 'belt' ? e : null; };
+    // Legt Bänder entlang path (path[0] ist ein vorhandenes Band oder ein freies Feld); last = Richtung am Ende
+    const lay = (path: number[], tier: number, last: number) => {
+      for (let k = 0; k < path.length; k++) {
+        const d = k + 1 < path.length ? dirTo(path[k], path[k + 1]) : last;
+        this.placeBelt(path[k] % W, (path[k] / W) | 0, d, tier);
+      }
+    };
+    const removeBelt = (e: Belt) => { this.occupy(e, false); this.ents.delete(e.id); this.money += e.invested; for (const it of e.items) this.toSalvage(it); this.changed(); };
+    // Eingang: jedes ankommende Band auf kürzestem Weg zu einem Eingangsfeld führen – notfalls schon weiter vorne abzweigen
+    if (inCells.length) for (const u of ins.slice(0, 3)) {
+      const ui = tileIndex(u.x, u.y);
+      if (inSet.has(ui)) { if (u.dir !== b.dir) { u.dir = b.dir; this.changed(); } continue; }
+      // Kette rückwärts: welches Band läuft in dieses hinein (gerade von hinten bevorzugt)?
+      const chain: Belt[] = [u];
+      for (let c = u; chain.length < 16;) {
+        let p: Belt | null = null;
+        for (const k of [c.dir, (c.dir + 1) % 4, (c.dir + 3) % 4]) { const q = beltAt(tileIndex(c.x - DX[k], c.y - DY[k])); if (q && q.dir === k && !chain.includes(q)) { p = q; break; } }
+        if (!p) break;
+        chain.push(p); c = p;
+      }
+      for (let k = 0; k < chain.length; k++) {
+        const pass = new Set(chain.slice(0, k).map((e) => tileIndex(e.x, e.y)));
+        const goal = (i: number) => inSet.has(i) && (pass.has(i) || i === tileIndex(chain[k].x, chain[k].y) || !this.entAt(i % W, (i / W) | 0));
+        const path = bfs(chain[k].x, chain[k].y, goal, new Set([oIdx]), pass);
+        if (!path) continue;
+        const tier = u.tier;
+        for (const e of chain.slice(0, k)) removeBelt(e); // abgekoppelte Reststücke abbauen (erstattet)
+        lay(path, tier, b.dir);
+        break;
+      }
+    }
+    // Ausgang: vom Ausgangsfeld zum weiterführenden Band – mündet seitlich oder von hinten ein (nie frontal)
+    if (hasOutput(b.type) && outs.length) {
+      const o = this.entAt(ox, oy);
+      if (o && o.kind === 'belt') { if (o.dir === (b.dir + 2) % 4) { o.dir = b.dir; this.changed(); } return; }
+      if (!this.cellBuildable(ox, oy)) return;
+      // Kette vorwärts ab dem weiterführenden Band
+      const down = new Map<number, Belt>();
+      for (let c: Belt | null = outs[0], n = 0; c && n < 24 && !down.has(tileIndex(c.x, c.y)); n++) { down.set(tileIndex(c.x, c.y), c); c = beltAt(tileIndex(c.x + DX[c.dir], c.y + DY[c.dir])); }
+      let target = -1;
+      const enters = (i: number) => {
+        for (let k = 0; k < 4; k++) {
+          const nx = (i % W) + DX[k], ny = ((i / W) | 0) + DY[k];
+          if (!inBounds(nx, ny)) continue;
+          const c = down.get(tileIndex(nx, ny));
+          if (c && k !== (c.dir + 2) % 4) { target = tileIndex(nx, ny); return true; }
+        }
+        return false;
+      };
+      const path = bfs(ox, oy, enters, inSet);
+      if (path) lay(path, outs[0].tier, dirTo(path[path.length - 1], target));
+    }
   }
 
   // Ein Bandfeld bauen. Liegt dort schon ein Band, wird nur die Richtung geändert (kostenlos)
@@ -2525,7 +2632,7 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 4,
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 4, rv: 2,
       drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager }, rs: { ...this.research },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
@@ -2659,6 +2766,7 @@ export class Sim {
     if (a.total !== T) throw new Error(`Spielstand ungültig: ${a.total} statt ${T} Bananen`);
     sim.netDirty = true;
     sim.recalcPower();
+    if ((d.rv ?? 1) < 2) for (const e of sim.ents.values()) if (e.kind === 'building') { e.road = undefined; e.roadJoin = undefined; } // einmal neu planen (Kreuzungen)
     sim.ensureRoads(); // Straßen alter Spielstände (oder ungültige) verlegen; gespeicherte bleiben, wie sie sind
     return sim;
   }
@@ -2696,6 +2804,7 @@ export interface SaveData {
   manual?: Manual;
   undo?: Record<string, number[][]>;
   mw?: number; mh?: number; // Hallengröße beim Speichern
+  rv?: number;              // Straßen-Version (2: Zufahrten münden mit Kreuzung in die Hauptstraße)
   pv?: number; // 2 = Kraftwerk 15×15 und Raumhafen 11×11
   drones?: Drone[];
   droneUp?: { speed: number; cap: number };

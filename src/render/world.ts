@@ -158,17 +158,53 @@ export class GameRenderer {
         edges.setMatrixAt(edges.count++, m4);
       }
     }
-    // Gelbe, gestrichelte Mittellinie entlang jedes Wegs (folgt den Kurven)
+    // Kreuzungen: Ende einer Zufahrt, das auf einer anderen Straße liegt (Einmündung)
     const paths = this.sim.roadPaths();
+    const centerOf = new Set<number>();
+    for (const p of paths) for (let k = 0; k < p.path.length - 1; k++) centerOf.add(p.path[k]);
+    const junctions: { j: number; p1: number; p2: number; p3: number }[] = [];
+    for (const p of paths) {
+      const n = p.path.length;
+      if (n < 4) continue;
+      const j = p.path[n - 1];
+      // mündet in eine andere Straße (deren Mittelfeld) – das Tor selbst ist keine Kreuzung
+      if (!paths.some((o) => o !== p && o.path.includes(j))) continue;
+      junctions.push({ j, p1: p.path[n - 2], p2: p.path[n - 3], p3: p.path[n - 4] });
+    }
+    const nearJ = (x: number, z: number) => junctions.some(({ j }) => Math.max(Math.abs((j % W) + 0.5 - x), Math.abs(((j / W) | 0) + 0.5 - z)) < 1.6);
+    // Gelbe, gestrichelte Mittellinie entlang jedes Wegs (folgt den Kurven) – auf Kreuzungen frei
     let nd = 0; for (const p of paths) nd += p.path.length;
     const dash = mk(flat(0.55, 0.1), new THREE.MeshStandardMaterial({ color: '#f2c21b', roughness: 0.5, ...po, polygonOffsetFactor: -3 }), nd);
     for (const p of paths) for (let k = 0; k + 1 < p.path.length; k++) {
       if (k % 2) continue;
       const a = p.path[k], b = p.path[k + 1];
       const ax = (a % W) + 0.5, az = ((a / W) | 0) + 0.5, bx = (b % W) + 0.5, bz = ((b / W) | 0) + 0.5;
+      if (nearJ((ax + bx) / 2, (az + bz) / 2)) continue;
       q.setFromAxisAngle(up, Math.atan2(-(bz - az), bx - ax));
       m4.compose(v.set((ax + bx) / 2, 0.013, (az + bz) / 2), q, sc);
       dash.setMatrixAt(dash.count++, m4);
+    }
+    // Haltelinie + Zebrastreifen an jeder Einmündung
+    const white = new THREE.MeshStandardMaterial({ color: '#f1efe8', roughness: 0.55, ...po, polygonOffsetFactor: -4 });
+    const stop = mk(flat(0.2, 2.7), white, junctions.length);
+    const zebra = mk(flat(0.62, 0.26), white, junctions.length * 5);
+    const box = mk(flat(2.9, 2.9), new THREE.MeshStandardMaterial({ color: '#34373d', roughness: 0.9, ...po, polygonOffsetFactor: -3 }), junctions.length);
+    for (const { j, p1, p2, p3 } of junctions) {
+      const c = (i: number) => [(i % W) + 0.5, ((i / W) | 0) + 0.5];
+      const [jx, jz] = c(j), [x1, z1] = c(p1), [x2, z2] = c(p2), [x3, z3] = c(p3);
+      // Kreuzungsfläche (etwas dunkler, frisch asphaltiert)
+      m4.compose(v.set(jx, 0.0115, jz), q.identity(), sc); box.setMatrixAt(box.count++, m4);
+      // Haltelinie am Rand der Kreuzung (zwischen p2 und p1), quer zur Fahrtrichtung
+      const ux = x1 - x2, uz = z1 - z2;
+      q.setFromAxisAngle(up, Math.atan2(-uz, ux));
+      m4.compose(v.set(x1 - ux * 0.5, 0.014, z1 - uz * 0.5), q, sc); stop.setMatrixAt(stop.count++, m4);
+      // Zebrastreifen davor (zwischen p3 und p2), Streifen in Fahrtrichtung
+      const wx = x2 - x3, wz = z2 - z3;
+      q.setFromAxisAngle(up, Math.atan2(-wz, wx));
+      for (let k = -2; k <= 2; k++) {
+        m4.compose(v.set(x2 - wx * 0.45 - wz * k * 0.5, 0.014, z2 - wz * 0.45 + wx * k * 0.5), q, sc);
+        zebra.setMatrixAt(zebra.count++, m4);
+      }
     }
     for (const m of this.roadMeshes) m.instanceMatrix.needsUpdate = true;
   }

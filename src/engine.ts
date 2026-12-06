@@ -1535,11 +1535,11 @@ export class Engine {
     let best: { x: number; y: number; dir: number; snap: boolean; fix?: [number, number, number] } | null = null, bestScore = -1e9;
     for (let d = 0; d < 4; d++) {
       const [w, h] = rotatedSize(def, d);
-      for (let oy = tile.y - h - 1; oy <= tile.y + 2; oy++) for (let ox = tile.x - w - 1; ox <= tile.x + 2; ox++) {
+      // Die Maschine bleibt genau dort, wo man sie hinsetzt – nur die Drehung wird passend gewählt;
+      // das Band legt die Simulation danach selbst um, sodass es hinein- und herausläuft
+      { const po = this.placementOrigin(type, d, tile); const oy = po.y, ox = po.x;
         const fp = sim.footprint(type, ox, oy, d);
         const inFp = (x: number, y: number) => x >= ox && y >= oy && x < ox + w && y < oy + h;
-        // Maschine muss in der Nähe der Maus bleiben (± 2 Felder)
-        if (tile.x < ox - 2 || tile.y < oy - 2 || tile.x > ox + w + 1 || tile.y > oy + h + 1) continue;
         const under = fp.map(([fx, fy]) => beltAt(fx, fy)).filter((e) => !!e);
         if (!under.length || !sim.canPlace(type, ox, oy, d, 0, true, true)) continue;
         const b = { x: ox, y: oy, dir: d, type };
@@ -1563,8 +1563,10 @@ export class Engine {
         const o = beltAt(px, py);
         const outOk = !!o && o.dir !== (d + 2) % 4;
         const dist = Math.abs(ox + w / 2 - 0.5 - tile.x) + Math.abs(oy + h / 2 - 0.5 - tile.y);
-        const score = (inOk ? 10 : 0) + (outOk ? 10 : 0) - bad * 6 - (fix ? 1 : 0) - dist * 0.3 - (d === dir ? 0 : 0.05);
-        if (score > bestScore) { bestScore = score; best = { x: ox, y: oy, dir: d, snap: inOk || outOk, fix: inOk ? fix : undefined }; }
+        // Bevorzugt: Drehung in Laufrichtung des Bandes unter der Maschine
+        const along = under.filter((e) => e!.dir === d).length;
+        const score = (inOk ? 10 : 0) + (outOk ? 10 : 0) - bad * 6 - (fix ? 1 : 0) - dist * 0.3 + along * 0.5 - (d === dir ? 0 : 0.05);
+        if (score > bestScore) { bestScore = score; best = { x: ox, y: oy, dir: d, snap: true }; }
       }
     }
     return best && best.snap ? best : plain;
@@ -1841,9 +1843,7 @@ export class Engine {
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
       if (!this.sim.canPlace(t.type, o.x, o.y, o.dir, 0, true, !NODE_TYPES.has(t.type))) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, o.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, o.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : this.sim.footprint(t.type, o.x, o.y, o.dir).some(([fx, fy]) => this.sim.onRoad(fx, fy)) ? 'Hier ist eine LKW-Straße – darauf kann nichts gebaut werden.' : def.category === 'sell' && !def.fixed && !this.sim.roadFits(t.type, o.x, o.y, o.dir) ? 'Kein Platz für die LKW-Zufahrt: Die Straße vom Stand nach Süden zum Tor muss frei sein.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
       this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: o.dir });
-      // Bandstück vor dem Eingang zur Maschine drehen (kostenlos), damit die Bananen hineinlaufen
-      if (o.snap && o.fix) { const u = this.sim.entAt(o.fix[0], o.fix[1]); if (u && u.kind === 'belt') this.run({ k: 'belts', tier: u.tier, cells: [o.fix] }); }
-      if (o.snap) this.toast(isEn() ? `${tr(def.name)} built into the belt.` : `${def.name} ins Förderband eingebaut.`, 'good');
+      if (o.snap) this.toast(isEn() ? `${tr(def.name)} built into the belt – belt rerouted.` : `${def.name} ins Förderband eingebaut – Band angepasst.`, 'good');
       { const [pw, ph] = rotatedSize(def, o.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); this.r?.celebrate(o.x + pw / 2, o.y + ph / 2, def.kw ? '⚡ +' + def.kw + ' kW' : '✔ ' + tr(def.name), def.kw ? 'power' : 'info', def.kw ? '#7fd4ff' : '#6dff9a'); }
     } else if (t.kind === 'move') {
       const e = this.sim.get(t.id);
