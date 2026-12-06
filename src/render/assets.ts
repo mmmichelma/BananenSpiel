@@ -569,7 +569,7 @@ export function hallMarkingsTexture(mapW: number, mapH: number, gateX: number, p
       ctx.fillRect(zx * 16, zy * 16, 16, 16);
     }
     // Hauptfahrspur vom Tor zum Berg: dunkler Asphalt, gelbe Mittellinie, Pfeile
-    const laneW = 10;
+    const laneW = 5;
     ctx.fillStyle = 'rgba(18,22,30,0.30)';
     ctx.fillRect(gateX - laneW / 2, pileY + pileR, laneW, mapH - (pileY + pileR));
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -579,7 +579,7 @@ export function hallMarkingsTexture(mapW: number, mapH: number, gateX: number, p
     for (let y = pileY + pileR + 2; y < mapH - 4; y += 4) ctx.fillRect(gateX - 0.15, y, 0.3, 2);
     ctx.fillStyle = 'rgba(255,255,255,0.65)';
     for (let y = mapH - 18; y > pileY + pileR + 10; y -= 26) {
-      ctx.beginPath(); ctx.moveTo(gateX, y - 3); ctx.lineTo(gateX + 2.2, y + 0.4); ctx.lineTo(gateX + 0.8, y + 0.4); ctx.lineTo(gateX + 0.8, y + 3); ctx.lineTo(gateX - 0.8, y + 3); ctx.lineTo(gateX - 0.8, y + 0.4); ctx.lineTo(gateX - 2.2, y + 0.4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(gateX, y - 1.6); ctx.lineTo(gateX + 1.2, y + 0.2); ctx.lineTo(gateX + 0.45, y + 0.2); ctx.lineTo(gateX + 0.45, y + 1.6); ctx.lineTo(gateX - 0.45, y + 1.6); ctx.lineTo(gateX - 0.45, y + 0.2); ctx.lineTo(gateX - 1.2, y + 0.2); ctx.closePath(); ctx.fill();
     }
     // Ladebuchten entlang der Südwand
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
