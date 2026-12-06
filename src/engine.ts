@@ -1523,15 +1523,35 @@ export class Engine {
   /** Maschine über ein Förderband gehalten: automatisch in Bandrichtung drehen und so ausrichten,
    *  dass das Band genau in den Eingang läuft und am Ausgang weitergeht */
   private beltSnap(type: string, dir: number, tile: { x: number; y: number }): { x: number; y: number; dir: number; snap: boolean } {
-    const e = this.sim.entAt(tile.x, tile.y);
-    if (e && e.kind === 'belt' && !NODE_TYPES.has(type) && hasInput(type) && hasOutput(type)) {
-      const def = BUILDINGS[type], d = e.dir;
+    const plain = { ...this.placementOrigin(type, dir, tile), dir, snap: false };
+    if (NODE_TYPES.has(type) || !hasInput(type) || !hasOutput(type)) return plain;
+    const def = BUILDINGS[type];
+    // Bandfelder unter der Grundfläche, wo die Maschine gerade hingesetzt würde – das nächste zur Maus gewinnt
+    const cands: { x: number; y: number; d: number; dist: number }[] = [];
+    for (const [fx, fy] of this.sim.footprint(type, plain.x, plain.y, dir)) {
+      const e = this.sim.entAt(fx, fy);
+      if (e && e.kind === 'belt') cands.push({ x: e.x, y: e.y, d: e.dir, dist: Math.abs(fx - tile.x) + Math.abs(fy - tile.y) });
+    }
+    cands.sort((p, q) => p.dist - q.dist);
+    const tried = new Set<string>();
+    for (const c of cands) {
+      const d = c.d;
       const [w, h] = rotatedSize(def, d);
       const [ox, oy] = localToWorld(0, 0, d, w, h, Math.floor((def.w - 1) / 2), Math.floor(def.h / 2));
-      const o = { x: tile.x - ox, y: tile.y - oy, dir: d, snap: true };
-      if (this.sim.canPlace(type, o.x, o.y, d, 0, true, true)) return o;
+      // Quer zum Band auf die Bandlinie, entlang des Bandes dort, wo die Maus ist (sonst genau auf dem Bandfeld)
+      for (const at of [d % 2 === 0 ? { x: tile.x, y: c.y } : { x: c.x, y: tile.y }, { x: c.x, y: c.y }]) {
+        const o = { x: at.x - ox, y: at.y - oy, dir: d, snap: true };
+        const key = o.x + ',' + o.y + ',' + d;
+        if (tried.has(key)) continue;
+        tried.add(key);
+        if (!this.sim.canPlace(type, o.x, o.y, d, 0, true, true)) continue;
+        // Nur wenn wirklich Band unter der Maschine liegt, und nur Bandfelder dieser einen Linie
+        const under = this.sim.footprint(type, o.x, o.y, d).map(([fx, fy]) => this.sim.entAt(fx, fy)).filter((e) => e && e.kind === 'belt');
+        if (!under.length || under.some((e) => (d % 2 === 0 ? e!.y !== c.y : e!.x !== c.x))) continue;
+        return o;
+      }
     }
-    return { ...this.placementOrigin(type, dir, tile), dir, snap: false };
+    return plain;
   }
 
   private placementOrigin(type: string, dir: number, tile: { x: number; y: number }) {
