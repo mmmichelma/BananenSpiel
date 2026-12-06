@@ -568,16 +568,6 @@ export function hallMarkingsTexture(mapW: number, mapH: number, gateX: number, p
       ctx.fillStyle = 'rgba(70,110,170,0.07)';
       ctx.fillRect(zx * 16, zy * 16, 16, 16);
     }
-    // Zonen-Kennung auf dem Boden (wie in echten Hallen): Buchstabe + Zahl je 32×32-Feld, dezent gemalt
-    ctx.font = '900 2.4px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let zy = 0; zy < Math.floor(mapH / 32); zy++) for (let zx = 0; zx < Math.floor(mapW / 32); zx++) {
-      const cx = zx * 32 + 6, cy = zy * 32 + 5;
-      if (Math.hypot(cx - pileX, cy - pileY) < pileR + 4 || Math.abs(cx - gateX) < 8) continue;
-      ctx.fillStyle = 'rgba(255,210,31,0.28)'; ctx.fillRect(cx - 2.6, cy - 1.5, 5.2, 3);
-      ctx.fillStyle = 'rgba(20,24,30,0.6)'; ctx.fillText(String.fromCharCode(65 + zy) + (zx + 1), cx, cy + 0.15);
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 0.2;
-      ctx.beginPath(); ctx.moveTo(zx * 32, zy * 32 + 1); ctx.lineTo(zx * 32 + 2, zy * 32 + 1); ctx.moveTo(zx * 32 + 1, zy * 32); ctx.lineTo(zx * 32 + 1, zy * 32 + 2); ctx.stroke();
-    }
     // Hauptfahrspur vom Tor zum Berg: dunkler Asphalt, gelbe Mittellinie, Pfeile
     const laneW = 10;
     ctx.fillStyle = 'rgba(18,22,30,0.30)';
