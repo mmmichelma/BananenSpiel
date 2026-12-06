@@ -512,29 +512,56 @@ it('Alter Spielstand: Maschinen, die nicht mehr passen, geben Zutaten als Geld z
 });
 
 describe('LKW-Zufahrtsstraßen', () => {
-  it('neuer Verkaufsstand legt eine Straße an, auf der nichts gebaut werden kann', async () => {
+  it('neuer Verkaufsstand bekommt eine Straße bis zum Tor, auf der nichts gebaut werden kann', async () => {
     const { Sim } = await import('../src/sim/sim');
-    const { MAP_H } = await import('../src/sim/defs');
+    const { MAP_W, MAP_H } = await import('../src/sim/defs');
     const sim = Sim.newGame();
     sim.money = 1e9;
-    const st = sim.place('sell1', 60, 150, 0)!;
+    const st = sim.place('sell1', 60, 330, 0)!;
     expect(st).toBeTruthy();
-    const cx = st.x + Math.floor(st.w / 2);
-    expect(sim.onRoad(cx, st.y + st.h + 3)).toBe(true);          // Straße nach Süden
-    expect(sim.onRoad(cx + 20, MAP_H - 6)).toBe(true);          // LKW-Spur zum Tor
-    expect(sim.place('solar', cx - 1, st.y + st.h + 4, 0)).toBeNull(); // darauf bauen geht nicht
-    expect(sim.place("splitter", cx, st.y + st.h + 1, 0)).toBeNull(); // auch kein Knoten (Bänder dürfen als Brücke drüber)
-    expect(sim.place('solar', cx + 5, st.y + st.h + 4, 0)).toBeTruthy(); // daneben schon
+    const route = sim.roadRoute(st.id)!;
+    expect(route).toBeTruthy();
+    const [gx, gy] = route[route.length - 1];
+    expect(gx).toBe(Math.floor(MAP_W / 2)); expect(gy).toBe(MAP_H - 2); // endet am Tor
+    const [sx, sy] = route[0];
+    expect(sim.onRoad(sx, sy)).toBe(true);
+    expect(sim.place('solar', sx - 1, sy, 0)).toBeNull();               // auf der Straße nicht bauen
+    expect(sim.place('splitter', sx, sy, 0)).toBeNull();
   });
-  it('Stand ohne freie Zufahrt kann nicht gebaut werden; Laden alter Stände bleibt möglich', async () => {
+  it('zweiter Stand mündet mit einer Kreuzung in die vorhandene Straße', async () => {
     const { Sim } = await import('../src/sim/sim');
     const sim = Sim.newGame();
     sim.money = 1e9;
-    expect(sim.place('solar', 100, 180, 0)).toBeTruthy();
-    expect(sim.place('sell1', 99, 160, 0)).toBeNull();           // Straße würde durch das Solarfeld führen
-    const before = sim.buildingList().length;
+    const a = sim.place('sell1', 60, 330, 0)!;
+    const ra = sim.roadRoute(a.id)!;
+    const b = sim.place('sell1', 30, 380, 0)!;
+    expect(b).toBeTruthy();
+    const pb = sim.roadPaths().find((p) => p.id === b.id)!.path;
+    const end = pb[pb.length - 1];
+    const onA = ra.some(([x, y]) => y * 320 + x === end);
+    expect(onA).toBe(true);                                               // endet auf der Straße von A
+    const rb = sim.roadRoute(b.id)!;
+    expect(rb[rb.length - 1]).toEqual(ra[ra.length - 1]);                 // LKW fahren über A weiter zum Tor
+  });
+  it('Straße fährt in einer Kurve um ein Hindernis herum', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    expect(sim.place('solarpark', 58, 345, 0)).toBeTruthy();              // direkt südlich des späteren Stands
+    const st = sim.place('sell1', 58, 330, 0)!;
+    expect(st).toBeTruthy();
+    const route = sim.roadRoute(st.id)!;
+    const xs = new Set(route.map(([x]) => x));
+    expect(xs.size).toBeGreaterThan(1);                                   // nicht nur geradeaus
+    for (const [x, y] of route) expect(sim.entAt(x, y)?.kind === 'building').toBe(false);
+  });
+  it('Spielstand laden: Straßen sind danach dieselben', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    sim.place('sell1', 60, 330, 0); sim.place('sell2', 240, 300, 0);
     const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
-    expect(copy.buildingList().length).toBe(before);
+    expect([...copy.roadCellSet()].sort()).toEqual([...sim.roadCellSet()].sort());
   });
 });
 
@@ -544,8 +571,10 @@ describe('Bandbrücken über LKW-Straßen', () => {
     const { BELT_TIERS } = await import('../src/sim/defs');
     const sim = Sim.newGame();
     sim.money = 1e9;
-    const st = sim.place('sell1', 60, 150, 0)!;
-    const cx = st.x + Math.floor(st.w / 2), y = st.y + st.h + 10;
+    const st = sim.place('sell1', 60, 330, 0)!;
+    const route = sim.roadRoute(st.id)!;
+    // ein gerades Stück der Straße in Nord-Süd-Richtung suchen und quer (Ost-West) ein Band darüber legen
+    const [cx, y] = route.find(([x, yy], k) => k > 2 && route[k - 1][0] === x && route[k + 1]?.[0] === x && route[k - 1][1] !== yy)!;
     expect(sim.onRoad(cx, y)).toBe(true);
     const m0 = sim.money;
     const bridge = sim.placeBelt(cx, y, 0, 0);
@@ -555,13 +584,13 @@ describe('Bandbrücken über LKW-Straßen', () => {
     expect(sim.placeBelt(cx + 4, y, 0, 0)).toBeTruthy();           // daneben: normaler Preis
     expect(m1 - sim.money).toBe(BELT_TIERS[0].price);
     expect(sim.place('splitter', cx - 1, y, 0)).toBeNull();          // Gebäude/Knoten weiterhin nicht auf der Straße
-    expect(sim.beltPathCost([{ x: cx + 1, y }, { x: cx + 5, y }], 0)).toBe(BELT_TIERS[0].price * (Sim.BRIDGE_MULT + 1));
+    expect(sim.beltPathCost([{ x: cx + 1, y }, { x: cx + 6, y }], 0)).toBe(BELT_TIERS[0].price * (Sim.BRIDGE_MULT + 1));
   });
   it('neue Straße darf unter vorhandenen Bändern durchführen', async () => {
     const { Sim } = await import('../src/sim/sim');
     const sim = Sim.newGame();
     sim.money = 1e9;
-    for (let x = 90; x < 110; x++) expect(sim.placeBelt(x, 200, 0, 0)).toBeTruthy();
-    expect(sim.place('sell1', 99, 170, 0)).toBeTruthy();
+    for (let x = 80; x < 120; x++) expect(sim.placeBelt(x, 380, 0, 0)).toBeTruthy();
+    expect(sim.place('sell1', 99, 350, 0)).toBeTruthy();
   });
 });

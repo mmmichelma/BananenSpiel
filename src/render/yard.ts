@@ -4,7 +4,7 @@
  * Alles instanziert – kostet kaum Leistung.
  */
 import * as THREE from 'three';
-import { MAP_W, MAP_H } from '../sim/defs';
+import { MAP_W, MAP_H, PILE_CY } from '../sim/defs';
 import { canvasTexture } from './assets';
 import { VISUAL as V } from './visualConfig';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -404,8 +404,19 @@ export class Yard {
   // ---------------------------------------------------------------- Abholung am Verkaufsstand
   private pickups: { x: number; z: number; path: [number, number][]; k: number; ph: number; w: number; dir: number }[] = [];
   /** Ein LKW kommt durch das Tor, fährt über die Südspur zum Stand (x, z = Südkante), lädt kurz und fährt denselben Weg zurück */
-  callTruck(x: number, z: number) {
+  callTruck(x: number, z: number, route?: [number, number][] | null) {
     if (this.pickups.length >= 14) return;
+    if (route && route.length > 1) {
+      // Straße vom Stand zum Tor (Mittelfelder) → umgedreht, auf Ecken reduziert, Einfahrt von draußen
+      const pts: [number, number][] = route.map(([rx, ry]) => [rx + 0.5, ry + 0.5] as [number, number]).reverse();
+      const path: [number, number][] = [[Math.floor(MAP_W / 2) + 0.5, MAP_H + 14]];
+      for (let k = 0; k < pts.length; k++) {
+        const p = pts[k], a = pts[k - 1], b = pts[k + 1];
+        if (!a || !b || (a[0] - p[0]) * (b[1] - p[1]) - (a[1] - p[1]) * (b[0] - p[0]) !== 0) path.push(p);
+      }
+      this.pickups.push({ x: path[0][0], z: path[0][1], path, k: 1, ph: 0, w: 0, dir: Math.PI });
+      return;
+    }
     const gx = Math.floor(MAP_W / 2) + 0.5, lane = MAP_H - 5.5, tz = Math.min(lane, z + 2.5); // fährt auf der Zufahrtsstraße (Mitte der 3 Felder)
     const path: [number, number][] = [[gx, MAP_H + 14], [gx, lane], [x, lane], [x, tz]];
     this.pickups.push({ x: gx, z: MAP_H + 14, path, k: 1, ph: 0, w: 0, dir: Math.PI });
@@ -418,7 +429,7 @@ export class Yard {
         const [tx, tz] = p.path[p.k];
         const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
         const v = (p.ph === 0 ? 6 : 7) * dt;
-        const blocked = p.ph === 0 && p.k === p.path.length - 1 && this.blocked(p.x, p.z - 3.5);
+        const blocked = p.ph === 0 && p.k === p.path.length - 1 && this.blocked(p.x + Math.sin(p.dir) * 3.5, p.z + Math.cos(p.dir) * 3.5);
         if (d > 0.05) p.dir = Math.atan2(dx, dz);
         if (blocked) { p.ph = 1; p.w = 1.6; }
         else if (d <= v) {
@@ -495,7 +506,7 @@ export class Yard {
     // Vögel: kreisen in Gruppen um den Berg und schlagen mit den Flügeln
     for (let i = 0; i < this.NB; i++) {
       const ang = time * (0.12 + (i % 4) * 0.02) * (i % 2 ? 1 : -1) + i * 1.7, rad = 26 + (i % 5) * 7, h = 20 + (i % 4) * 4 + Math.sin(time * 0.4 + i) * 1.5;
-      const x = MAP_W / 2 + Math.cos(ang) * rad, z = 70 + Math.sin(ang) * rad;
+      const x = MAP_W / 2 + Math.cos(ang) * rad, z = PILE_CY + Math.sin(ang) * rad;
       this.q.setFromEuler(new THREE.Euler(0, -ang + (i % 2 ? 0 : Math.PI), Math.sin(time * 9 + i * 2) * 0.45, 'YXZ'));
       this.m4.compose(this.v.set(x, h, z), this.q, this.s.set(1, 1, 1));
       this.birds.setMatrixAt(i, this.m4);

@@ -433,13 +433,30 @@ describe('Halle 192×168', () => {
     buildDemoLine(sim);
     for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
     const d = JSON.parse(JSON.stringify(sim.serialize()));
-    const ox = (MAP_W - 192) / 2;
+    const ox = (MAP_W - 192) / 2, oy = PILE_CY - 70; // damals stand der Berg bei y = 70
     d.mw = 192; d.mh = 168;
-    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : Math.floor(v / MAP_W) * 192 + (v % MAP_W) - ox));
-    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox }));
+    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : (Math.floor(v / MAP_W) - oy) * 192 + (v % MAP_W) - ox));
+    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox, y: e.y - oy }));
     const back = Sim.deserialize(d);
     expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
     expect(back.audit().total).toBe(TOTAL);
+  });
+});
+
+describe('Halle 320×288 → Berg mittig', () => {
+  it('Spielstand aus der Halle mit Berg oben wird nach unten verschoben, alles bleibt gleich', () => {
+    const sim = Sim.newGame();
+    buildDemoLine(sim);
+    for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
+    const d = JSON.parse(JSON.stringify(sim.serialize()));
+    const oy = PILE_CY - 70;
+    d.mw = 320; d.mh = 288;
+    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : (Math.floor(v / MAP_W) - oy) * 320 + (v % MAP_W)));
+    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, y: e.y - oy }));
+    const back = Sim.deserialize(d);
+    expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
+    expect(back.audit().total).toBe(TOTAL);
+    expect(PILE_CY).toBe(MAP_H / 2);
   });
 });
 
@@ -449,10 +466,10 @@ describe('Halle 256×224', () => {
     buildDemoLine(sim);
     for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
     const d = JSON.parse(JSON.stringify(sim.serialize()));
-    const ox = (MAP_W - 256) / 2;
+    const ox = (MAP_W - 256) / 2, oy = PILE_CY - 70; // damals stand der Berg bei y = 70
     d.mw = 256; d.mh = 224;
-    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : Math.floor(v / MAP_W) * 256 + (v % MAP_W) - ox));
-    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox }));
+    d.pile = d.pile.map((v: number, k: number) => (k % 2 ? v : (Math.floor(v / MAP_W) - oy) * 256 + (v % MAP_W) - ox));
+    d.ents = d.ents.map((e: { x: number; y: number }) => ({ ...e, x: e.x - ox, y: e.y - oy }));
     const back = Sim.deserialize(d);
     expect([...back.ents.values()].map((e) => [e.x, e.y])).toEqual([...sim.ents.values()].map((e) => [e.x, e.y]));
     expect(back.audit().total).toBe(TOTAL);

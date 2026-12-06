@@ -79,6 +79,8 @@ export interface Building {
   lastProc: number;
   pend: number;      // Verkaufsstand: Erlös, der auf den LKW wartet
   truckT: number;    // Verkaufsstand: Sekunden bis zur nächsten Abholung
+  road?: number[];   // Verkaufsstand: Mittellinie seiner LKW-Straße (Feld-Indizes, vom Stand bis Tor/Kreuzung)
+  roadJoin?: number; // Verkaufsstand: an wessen Straße diese mit einer Kreuzung anschließt (0 = direkt zum Tor)
 }
 
 // Flughafen: 0 = Beladen am Terminal · 1 = Start · 2 = unterwegs · 3 = Landeanflug
@@ -1018,67 +1020,208 @@ export class Sim {
   }
 
   // ---------------------------------------------------------------- Zufahrtsstraßen der Verkaufsstände
-  // Jeder Verkaufsstand (außer der Base) hat eine 3 Felder breite Straße: von seiner Südkante gerade nach Süden
-  // bis zur LKW-Spur an der Südwand, dann entlang der Spur bis zum Tor. Auf Straßenfeldern darf nichts gebaut werden.
-  // Die Straßen werden nur aus den Gebäuden abgeleitet (nicht gespeichert) – alte Spielstände bleiben unverändert.
+  // Jeder Verkaufsstand (außer der Base) bekommt eine 3 Felder breite Straße. Sie wird per Wegsuche gelegt:
+  // geradeaus bevorzugt, Kurven um Gebäude herum, und sie mündet mit einer Kreuzung in die nächste vorhandene
+  // Straße – oder führt bis zum Tor in der Südwand. Auf Straßenfeldern darf nichts gebaut werden
+  // (Förderbänder dürfen als Brücke darüber). Die Straßen werden nur aus den Gebäuden abgeleitet, nicht gespeichert.
   /** Nur für Tests, die reine Band-Mechanik prüfen: Straßenregel aus (wird nicht gespeichert) */
   noRoads = false;
   /** Förderband als Brücke über eine LKW-Straße: kostet so viel wie mehrere normale Bandfelder (Fundament + Stützen) */
   static readonly BRIDGE_MULT = 4;
-  static readonly LANE_Y0 = MAP_H - 7;
-  static readonly LANE_Y1 = MAP_H - 5;
-  /** Straßen-Rechtecke eines Stands an der Stelle (x, y) mit Größe w×h (inklusive Endpunkte) */
-  roadRectsFor(x: number, y: number, w: number, h: number): { x0: number; y0: number; x1: number; y1: number }[] {
-    const cx = x + Math.floor(w / 2), gx = Math.floor(MAP_W / 2);
-    const out: { x0: number; y0: number; x1: number; y1: number }[] = [];
-    if (y + h <= Sim.LANE_Y0 - 1) out.push({ x0: cx - 1, y0: y + h, x1: cx + 1, y1: Sim.LANE_Y0 - 1 });
-    out.push({ x0: Math.min(cx, gx) - 1, y0: Sim.LANE_Y0, x1: Math.max(cx, gx) + 1, y1: Sim.LANE_Y1 });
-    out.push({ x0: gx - 1, y0: Sim.LANE_Y1 + 1, x1: gx + 1, y1: MAP_H - 1 });
-    return out;
-  }
-  /** Alle Straßen-Rechtecke (optional ohne die Straße eines Gebäudes, z. B. beim Verschieben) */
-  roadRects(ignore = 0) {
-    const out: { x0: number; y0: number; x1: number; y1: number }[] = [];
-    for (const b of this.buildingList()) {
-      const d = BUILDINGS[b.type];
-      if (d.category !== 'sell' || d.fixed || b.id === ignore) continue;
-      out.push(...this.roadRectsFor(b.x, b.y, b.w, b.h));
+  /** steigt bei jedem Bauen/Abreißen/Verschieben eines Gebäudes (Straßen hängen nur von Gebäuden ab) */
+  private buildVersion = 0;
+  private static rb: { dist: Int32Array; par: Int32Array; stamp: Uint32Array; gen: number } | null = null;
+  private net: { ver: number; cells: Set<number>; paths: Map<number, { path: number[]; join: number; joinIdx: number }> } | null = null;
+  private fitCache = new Map<string, boolean>();
+
+  /** Darf ein Straßen-Mittelfeld hier liegen? (3×3 frei von Gebäuden, nicht im gelben Ring, in der Halle) */
+  private roadBlockedGrid(extra?: Set<number>, ignoreId = 0): Uint8Array {
+    const W = MAP_W, H = MAP_H;
+    const bad = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const id = this.tiles[i];
+      const e = id ? this.ents.get(id) : undefined;
+      if ((e && e.kind === 'building' && e.id !== ignoreId) || (extra && extra.has(i))) { bad[i] = 1; continue; }
+      const dx = x + 0.5 - PILE_CX, dy = y + 0.5 - PILE_CY;
+      if (dx * dx + dy * dy <= (PILE_RING + 1.5) * (PILE_RING + 1.5)) bad[i] = 1;
     }
+    // Mittelfeld blockiert, wenn irgendein Feld im 3×3-Block blockiert ist oder außerhalb liegt
+    // getrennt in x und y „aufblasen“ (3×3-Maximum)
+    const hor = new Uint8Array(W * H), out = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; hor[i] = bad[i - 1] | bad[i] | bad[i + 1]; }
+    for (let y = 1; y < H - 1; y++) for (let x = 0; x < W; x++) { const i = y * W + x; out[i] = hor[i - W] | hor[i] | hor[i + W]; }
+    for (let x = 0; x < W; x++) { out[x] = 1; out[(H - 1) * W + x] = 1; }
+    for (let y = 0; y < H; y++) { out[y * W] = 1; out[y * W + W - 1] = 1; }
     return out;
   }
-  private roadKey = '';
-  private roadSet = new Set<number>();
-  private roads(ignore = 0): Set<number> {
-    if (ignore) return this.rectsToSet(this.roadRects(ignore));
-    let key = '';
-    for (const b of this.buildingList()) if (BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed) key += b.id + ':' + b.x + ':' + b.y + ':' + b.w + ':' + b.h + ';';
-    if (key !== this.roadKey) { this.roadKey = key; this.roadSet = this.rectsToSet(this.roadRects()); }
-    return this.roadSet;
+
+  /** Wegsuche (Dijkstra mit Abbiege-Strafe) von einem Stand zum Tor oder zur nächsten Straße */
+  private routeFrom(fx: number, fy: number, fw: number, fh: number, blocked: Uint8Array, roadCenters: Map<number, number>): number[] | null {
+    const W = MAP_W, H = MAP_H, N = W * H;
+    const gate = (H - 2) * W + Math.floor(W / 2);
+    const STEP = 10, TURN = 25;
+    // Puffer werden wiederverwendet; „stamp“ markiert gültige Einträge dieses Durchlaufs (kein Neu-Füllen nötig)
+    if (!Sim.rb || Sim.rb.dist.length !== N * 4) Sim.rb = { dist: new Int32Array(N * 4), par: new Int32Array(N * 4), stamp: new Uint32Array(N * 4), gen: 0 };
+    const RB = Sim.rb, D = RB.dist, P = RB.par, S = RB.stamp, G = ++RB.gen;
+    const dist = { get: (st: number) => (S[st] === G ? D[st] : 0x7fffffff) };
+    const setD = (st: number, c: number, p: number) => { S[st] = G; D[st] = c; P[st] = p; };
+    // Dial-Warteschlange (ganzzahlige Kosten)
+    // A*: Schätzung = Abstand zum Tor (Straßen führen alle dorthin, Kreuzungen liegen also auf dem Weg)
+    const gx0 = Math.floor(W / 2), gy0 = H - 2;
+    const hh = (i: number) => (Math.abs((i % W) - gx0) + Math.abs(((i / W) | 0) - gy0)) * STEP;
+    const buckets: number[][] = [];
+    const push = (st: number, c: number) => { (buckets[c] ??= []).push(st); };
+    // Start: Mitte jeder Seite, 2 Felder vor der Kante, Blick vom Stand weg
+    const cx = fx + Math.floor(fw / 2), cy = fy + Math.floor(fh / 2);
+    const starts: [number, number, number][] = [[cx, fy + fh + 1, 1], [fx + fw + 1, cy, 0], [fx - 2, cy, 2], [cx, fy - 2, 3]];
+    starts.forEach(([x, y, d], k) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      const i = y * W + x;
+      if (blocked[i]) return;
+      const st = i * 4 + d, c = k * 6; // Süden bevorzugt (LKW kommen von dort)
+      if (c < dist.get(st)) { setD(st, c, -1); push(st, c + hh(i)); }
+    });
+    for (let c = 0; c < buckets.length; c++) {
+      const bk = buckets[c];
+      if (!bk) continue;
+      for (let q = 0; q < bk.length; q++) {
+        const st = bk[q];
+        const i = st >> 2, d = st & 3;
+        const g = dist.get(st);
+        if (g + hh(i) !== c) continue;
+        if (i === gate || roadCenters.has(i)) {
+          const path: number[] = [];
+          for (let s2 = st; s2 >= 0; s2 = P[s2]) path.push(s2 >> 2);
+          return path.reverse();
+        }
+        const x = i % W, y = (i / W) | 0;
+        for (let nd = 0; nd < 4; nd++) {
+          if (nd === (d + 2) % 4) continue;
+          const nx = x + DX[nd], ny = y + DY[nd];
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const ni = ny * W + nx;
+          if (blocked[ni] && ni !== gate) continue;
+          const ns = ni * 4 + nd, ncost = g + STEP + (nd !== d ? TURN : 0);
+          if (ncost < dist.get(ns)) { setD(ns, ncost, st); push(ns, ncost + hh(ni)); }
+        }
+      }
+      buckets[c] = undefined as unknown as number[];
+    }
+    return null;
   }
-  private rectsToSet(rs: { x0: number; y0: number; x1: number; y1: number }[]) {
-    const set = new Set<number>();
-    for (const r of rs) for (let y = Math.max(0, r.y0); y <= Math.min(MAP_H - 1, r.y1); y++) for (let x = Math.max(0, r.x0); x <= Math.min(MAP_W - 1, r.x1); x++) set.add(tileIndex(x, y));
-    return set;
+
+  private roadVer = 0;
+  private stands(): Building[] {
+    return this.buildingList().filter((b) => BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed).sort((a, b) => a.id - b.id);
   }
-  /** Liegt das Feld auf einer Zufahrtsstraße? */
-  onRoad(x: number, y: number, ignore = 0): boolean { return !this.noRoads && inBounds(x, y) && this.roads(ignore).has(tileIndex(x, y)); }
+  /** Ist die gespeicherte Straße eines Stands noch gültig? (Anschluss vorhanden, kein Gebäude darauf) */
+  private roadValid(b: Building): boolean {
+    if (!b.road || !b.road.length) return false;
+    if (b.roadJoin) {
+      const t = this.ents.get(b.roadJoin);
+      if (!t || t.kind !== 'building' || !t.road || !t.road.includes(b.road[b.road.length - 1])) return false;
+    } else if (b.road[b.road.length - 1] !== (MAP_H - 2) * MAP_W + Math.floor(MAP_W / 2)) return false;
+    for (const c of b.road) {
+      const x = c % MAP_W, y = (c / MAP_W) | 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const e = this.entAt(x + i, y + j);
+        if (e && e.kind === 'building') return false;
+      }
+    }
+    return true;
+  }
+  /** Fehlende oder ungültige Straßen neu anlegen (deterministisch, Reihenfolge nach Bau-ID) */
+  private ensureRoads() {
+    const list = this.stands();
+    for (let round = 0; round <= list.length; round++) {
+      let changed = false;
+      for (const b of list) {
+        if (this.roadValid(b)) continue;
+        const centers = new Map<number, number>();
+        for (const o of list) if (o !== b && o.road && this.roadValid(o)) for (const c of o.road) if (!centers.has(c)) centers.set(c, o.id);
+        const path = this.routeFrom(b.x, b.y, b.w, b.h, this.roadBlockedGrid(), centers);
+        const nr = path ?? [];
+        const nj = path ? centers.get(path[path.length - 1]) ?? 0 : 0;
+        if (JSON.stringify(nr) !== JSON.stringify(b.road ?? []) || nj !== (b.roadJoin ?? 0)) changed = true;
+        b.road = nr; b.roadJoin = nj;
+      }
+      if (!changed) break;
+    }
+    this.roadVer++;
+  }
+  /** Das ganze Straßennetz aus den gespeicherten Straßen der Stände */
+  private network() {
+    if (this.net && this.net.ver === this.roadVer) return this.net;
+    const paths = new Map<number, { path: number[]; join: number; joinIdx: number }>();
+    const cells = new Set<number>();
+    for (const b of this.stands()) {
+      if (!b.road || !b.road.length) continue;
+      paths.set(b.id, { path: b.road, join: b.roadJoin ?? 0, joinIdx: -1 });
+      for (const c of b.road) { const x = c % MAP_W, y = (c / MAP_W) | 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) cells.add((y + j) * MAP_W + x + i); }
+    }
+    for (const p of paths.values()) if (p.join) { const t = paths.get(p.join); p.joinIdx = t ? t.path.indexOf(p.path[p.path.length - 1]) : -1; if (p.joinIdx < 0) p.join = 0; }
+    this.net = { ver: this.roadVer, cells, paths };
+    this.fitCache.clear();
+    return this.net;
+  }
+
+  /** Straßen-Mittellinien je Stand (für die Darstellung) */
+  roadPaths(): { id: number; path: number[] }[] {
+    const out: { id: number; path: number[] }[] = [];
+    for (const [id, p] of this.network().paths) out.push({ id, path: p.path });
+    return out;
+  }
+  /** Alle Straßenfelder */
+  roadCellSet(): Set<number> { return this.noRoads ? new Set() : this.network().cells; }
+  /** Fahrweg eines LKW: Mittelfelder vom Stand bis zum Tor (über Kreuzungen auf andere Straßen) */
+  roadRoute(id: number): [number, number][] | null {
+    const net = this.network();
+    const out: [number, number][] = [];
+    let cur = net.paths.get(id), from = 0;
+    for (let guard = 0; cur && guard < 64; guard++) {
+      const seg = cur.path.slice(from);
+      for (const c of seg) out.push([c % MAP_W, (c / MAP_W) | 0]);
+      if (!cur.join) return out;
+      const next = net.paths.get(cur.join);
+      from = cur.joinIdx + 1;
+      cur = next;
+    }
+    return out.length ? out : null;
+  }
+  /** Liegt das Feld auf einer Zufahrtsstraße? (ignore: beim Verschieben eines Stands zählt seine alte Straße nicht) */
+  onRoad(x: number, y: number, ignore = 0): boolean {
+    if (this.noRoads || !inBounds(x, y)) return false;
+    const net = this.network();
+    if (!net.cells.has(tileIndex(x, y))) return false;
+    if (!ignore || !net.paths.has(ignore)) return true;
+    // Feld gehört nur zur Straße des verschobenen Stands? Dann ist es frei.
+    for (const [id, p] of net.paths) {
+      if (id === ignore) continue;
+      for (const c of p.path) { const cx = c % MAP_W, cy = (c / MAP_W) | 0; if (Math.abs(cx - x) <= 1 && Math.abs(cy - y) <= 1) return true; }
+    }
+    return false;
+  }
   /** Frei und nicht auf einer Straße: hier darf gebaut werden */
   cellBuildable(x: number, y: number, ignore = 0): boolean { return this.cellFree(x, y, ignore) && !this.onRoad(x, y, ignore); }
-  /** Hat ein Verkaufsstand an dieser Stelle Platz für seine eigene Zufahrtsstraße? */
+  /** Findet ein Verkaufsstand an dieser Stelle einen Weg für seine Zufahrtsstraße? */
   roadFits(type: string, x: number, y: number, dir: number, ignore = 0): boolean {
     const d = BUILDINGS[type];
     if (d.category !== 'sell' || d.fixed || this.noRoads) return true;
+    const net = this.network();
+    const key = this.buildVersion + ':' + type + ':' + x + ':' + y + ':' + dir + ':' + ignore;
+    const hit = this.fitCache.get(key);
+    if (hit !== undefined) return hit;
     const [w, h] = rotatedSize(d, dir);
-    const rects = this.roadRectsFor(x, y, w, h);
-    // Der Stand selbst darf nicht auf seiner eigenen Straße (LKW-Spur) stehen
-    for (const r of rects) if (x <= r.x1 && x + w - 1 >= r.x0 && y <= r.y1 && y + h - 1 >= r.y0 && !(r.y0 === y + h)) return false;
-    for (const r of rects) for (let yy = r.y0; yy <= r.y1; yy++) for (let xx = r.x0; xx <= r.x1; xx++) {
-      if (!inBounds(xx, yy)) return false;
-      const be = this.entAt(xx, yy);
-      if (be && be.kind === 'belt') continue; // vorhandene Bänder werden zur Brücke über die neue Straße
-      if (!this.cellFree(xx, yy, ignore)) return false;
-    }
-    return true;
+    const extra = new Set<number>();
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (inBounds(x + i, y + j)) extra.add(tileIndex(x + i, y + j));
+    const blocked = this.roadBlockedGrid(extra, ignore);
+    const centers = new Map<number, number>();
+    for (const [id, p] of net.paths) if (id !== ignore) for (const c of p.path) centers.set(c, id);
+    const ok = !!this.routeFrom(x, y, w, h, blocked, centers);
+    if (this.fitCache.size > 400) this.fitCache.clear();
+    this.fitCache.set(key, ok);
+    return ok;
   }
 
   cellFree(x: number, y: number, ignore = 0): boolean {
@@ -1143,6 +1286,7 @@ export class Sim {
   }
 
   private occupy(e: Ent, on: boolean) {
+    if (e.kind === 'building') this.buildVersion++;
     const cells: [number, number][] = e.kind === 'belt' ? [[e.x, e.y]] : this.footprint(e.type, e.x, e.y, e.dir);
     for (const [cx, cy] of cells) this.tiles[tileIndex(cx, cy)] = on ? e.id : 0;
   }
@@ -1224,6 +1368,7 @@ export class Sim {
     }
     this.ents.set(b.id, b);
     this.occupy(b, true);
+    if (def.category === 'sell' && !def.fixed) this.ensureRoads(); // LKW-Straße verlegen
     this.stats.built++;
     this.changed();
     return b;
@@ -1285,6 +1430,7 @@ export class Sim {
     this.occupy(e, false);
     this.ents.delete(id);
     this.money += e.invested;
+    if (e.kind === 'building' && BUILDINGS[e.type].category === 'sell') this.ensureRoads(); // angeschlossene Straßen neu verlegen
     this.changed();
     return true;
   }
@@ -1313,6 +1459,7 @@ export class Sim {
       [e.w, e.h] = rotatedSize(BUILDINGS[e.type], dir);
       e.radTiles = null;
       this.occupy(e, true);
+      if (BUILDINGS[e.type].category === 'sell' && !BUILDINGS[e.type].fixed) { e.road = undefined; this.ensureRoads(); }
     }
     this.changed();
     return true;
@@ -2356,7 +2503,7 @@ export class Sim {
         inBuf: enc(e.inBuf), outBuf: enc(e.outBuf), pr: e.progress, f: e.filter, rr: e.rr, bu: e.bucket, n: e.processed,
         fm: 1, rr2: e.rr2, om: e.outMask, pi: e.prio ? 1 : 0, ln: e.lanes.length ? e.lanes.map(enc) : undefined,
         tr: e.transit.flatMap((t) => [t.it.s, t.it.q, t.t]),
-        pe: e.pend || undefined, tt: e.truckT || undefined,
+        pe: e.pend || undefined, tt: e.truckT || undefined, rd: e.road && e.road.length ? e.road : undefined, rj: e.roadJoin || undefined,
         air: e.air ? [e.air.phase, e.air.t, e.air.wait, e.air.n, e.air.value, e.air.bonus, e.air.types] : undefined,
       });
     }
@@ -2373,8 +2520,8 @@ export class Sim {
     const ow = d.mw ?? LEGACY_MAP.w, oh = d.mh ?? LEGACY_MAP.h;
     if (ow === MAP_W && oh === MAP_H) return d;
     if (ow > MAP_W || oh > MAP_H) throw new Error('Spielstand aus einer größeren Halle');
-    // Hallen ab 192×168: Berg bleibt oben, die Halle wächst nach Süden und zu beiden Seiten
-    const ox = Math.floor((MAP_W - ow) / 2), oy = ow >= 192 ? 0 : Math.floor((MAP_H - oh) / 2);
+    // Hallen ab 192 Breite hatten den Berg bei y = 70 → jetzt nach unten schieben, damit er mittig steht
+    const ox = Math.floor((MAP_W - ow) / 2), oy = ow >= 192 ? PILE_CY - 70 : Math.floor((MAP_H - oh) / 2);
     const pile: number[] = [];
     for (let k = 0; k < d.pile.length; k += 2) {
       const i = d.pile[k], x = i % ow, y = Math.floor(i / ow);
@@ -2382,7 +2529,7 @@ export class Sim {
     }
     return {
       ...d, mw: MAP_W, mh: MAP_H, pile,
-      ents: d.ents.map((e) => ({ ...e, x: e.x + ox, y: e.y + oy })),
+      ents: d.ents.map((e) => ({ ...e, x: e.x + ox, y: e.y + oy, ...(e.k === 'b' ? { rd: undefined, rj: undefined } : {}) })), // Straßen werden neu verlegt
       drones: d.drones?.map((x) => ({ ...x, x: x.x + ox, z: x.z + oy, px: x.x + ox, pz: x.z + oy, tile: -1, st: x.st === 1 ? 0 : x.st })),
     };
   }
@@ -2444,6 +2591,7 @@ export class Sim {
         b.bucket = s.bu;
         b.pend = s.pe || 0;
         b.truckT = s.tt || 0;
+        if (s.rd) { b.road = s.rd; b.roadJoin = s.rj || 0; }
         b.processed = s.n || 0;
         for (let k = 0; k < s.tr.length; k += 3) b.transit.push({ it: { s: s.tr[k], q: s.tr[k + 1], p: 0, dp: 0 }, t: s.tr[k + 2] });
         if (((d.pv ?? 0) < 2 && (b.type === 'reactor' || b.type === 'port')) || ((d.pv ?? 0) < 4 && RESIZED.has(b.type))) { later.push(b); continue; }
@@ -2495,6 +2643,7 @@ export class Sim {
     if (a.total !== T) throw new Error(`Spielstand ungültig: ${a.total} statt ${T} Bananen`);
     sim.netDirty = true;
     sim.recalcPower();
+    sim.ensureRoads(); // Straßen alter Spielstände (oder ungültige) verlegen; gespeicherte bleiben, wie sie sind
     return sim;
   }
 
@@ -2513,7 +2662,7 @@ export function pileHeight(count: number): number {
 export type SavedEnt =
   | { k: 'belt'; id: number; x: number; y: number; dir: number; tier: number; inv: number; items: number[] }
   | {
-    k: 'b'; pe?: number; tt?: number; air?: number[]; id: number; type: string; x: number; y: number; dir: number; level: number; inv: number; en: boolean;
+    k: 'b'; pe?: number; tt?: number; rd?: number[]; rj?: number; air?: number[]; id: number; type: string; x: number; y: number; dir: number; level: number; inv: number; en: boolean;
     inBuf: number[]; outBuf: number[]; pr: number; f: number; rr: number; bu: number; n: number; tr: number[];
     fm?: number; rr2?: number; om?: number; pi?: number; ln?: number[][];
   };

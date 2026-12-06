@@ -1517,7 +1517,7 @@ export class Engine {
     return true;
   }
 
-  focusPile() { this.r?.focus(64, 60); }
+  focusPile() { this.r?.focus(PILE_CX, PILE_CY); }
 
   // ---------------------------------------------------------------- Vorschau
   private placementOrigin(type: string, dir: number, tile: { x: number; y: number }) {

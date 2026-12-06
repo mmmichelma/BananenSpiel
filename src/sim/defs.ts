@@ -10,9 +10,9 @@ export const TOTAL_L2 = 10_000_000; // Level 2
 
 // Bauraster (1 Feld = 1 Einheit in der 3D-Welt)
 export const MAP_W = 320;
-export const MAP_H = 288;
+export const MAP_H = 436; // Halle nach Norden erweitert, damit der Berg mittig steht
 export const PILE_CX = 160;
-export const PILE_CY = 70;
+export const PILE_CY = 218;
 // Frühere Hallengröße: alte Spielstände werden beim Laden in die Mitte der neuen Halle verschoben
 export const LEGACY_MAP = { w: 128, h: 112 };
 export const PILE_R = 31;
