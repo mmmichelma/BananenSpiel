@@ -22,6 +22,7 @@ const line = (sim: Sim, x0: number, x1: number, y: number, dir: number, tier = 0
 describe('Förderband-Mechanik', () => {
   it('Teiler verteilt gleichmäßig auf drei Ausgänge', () => {
     const sim = Sim.newGame();
+    sim.noRoads = true; // Stand im Norden: seine LKW-Straße würde das Band kreuzen – hier geht es nur um den Teiler
     sim.money = 1e7;
     const X = eastEdge(sim), Y = PILE_CY - 1;
     sim.place('vacuum', X, Y, 0);                       // 10 Bananen/s

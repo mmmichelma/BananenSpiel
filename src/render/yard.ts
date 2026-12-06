@@ -406,7 +406,7 @@ export class Yard {
   /** Ein LKW kommt durch das Tor, fährt über die Südspur zum Stand (x, z = Südkante), lädt kurz und fährt denselben Weg zurück */
   callTruck(x: number, z: number) {
     if (this.pickups.length >= 14) return;
-    const gx = MAP_W / 2, lane = MAP_H - 6, tz = Math.min(lane, z + 2.5);
+    const gx = Math.floor(MAP_W / 2) + 0.5, lane = MAP_H - 5.5, tz = Math.min(lane, z + 2.5); // fährt auf der Zufahrtsstraße (Mitte der 3 Felder)
     const path: [number, number][] = [[gx, MAP_H + 14], [gx, lane], [x, lane], [x, tz]];
     this.pickups.push({ x: gx, z: MAP_H + 14, path, k: 1, ph: 0, w: 0, dir: Math.PI });
   }

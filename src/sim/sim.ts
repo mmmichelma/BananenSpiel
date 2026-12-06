@@ -687,7 +687,7 @@ export class Sim {
     const W = MAP_W, H = MAP_H;
     const par = new Int32Array(W * H).fill(-2), pdir = new Int8Array(W * H), dist = new Int16Array(W * H);
     const queue: number[] = [];
-    const isFree = (x: number, y: number) => inBounds(x, y) && this.cellFree(x, y);
+    const isFree = (x: number, y: number) => inBounds(x, y) && this.cellBuildable(x, y);
     const seed = (nx: number, ny: number, dirToTarget: number) => {
       if (!isFree(nx, ny)) return;
       const i = tileIndex(nx, ny);
@@ -1017,6 +1017,66 @@ export class Sim {
     return out;
   }
 
+  // ---------------------------------------------------------------- Zufahrtsstraßen der Verkaufsstände
+  // Jeder Verkaufsstand (außer der Base) hat eine 3 Felder breite Straße: von seiner Südkante gerade nach Süden
+  // bis zur LKW-Spur an der Südwand, dann entlang der Spur bis zum Tor. Auf Straßenfeldern darf nichts gebaut werden.
+  // Die Straßen werden nur aus den Gebäuden abgeleitet (nicht gespeichert) – alte Spielstände bleiben unverändert.
+  /** Nur für Tests, die reine Band-Mechanik prüfen: Straßenregel aus (wird nicht gespeichert) */
+  noRoads = false;
+  static readonly LANE_Y0 = MAP_H - 7;
+  static readonly LANE_Y1 = MAP_H - 5;
+  /** Straßen-Rechtecke eines Stands an der Stelle (x, y) mit Größe w×h (inklusive Endpunkte) */
+  roadRectsFor(x: number, y: number, w: number, h: number): { x0: number; y0: number; x1: number; y1: number }[] {
+    const cx = x + Math.floor(w / 2), gx = Math.floor(MAP_W / 2);
+    const out: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    if (y + h <= Sim.LANE_Y0 - 1) out.push({ x0: cx - 1, y0: y + h, x1: cx + 1, y1: Sim.LANE_Y0 - 1 });
+    out.push({ x0: Math.min(cx, gx) - 1, y0: Sim.LANE_Y0, x1: Math.max(cx, gx) + 1, y1: Sim.LANE_Y1 });
+    out.push({ x0: gx - 1, y0: Sim.LANE_Y1 + 1, x1: gx + 1, y1: MAP_H - 1 });
+    return out;
+  }
+  /** Alle Straßen-Rechtecke (optional ohne die Straße eines Gebäudes, z. B. beim Verschieben) */
+  roadRects(ignore = 0) {
+    const out: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    for (const b of this.buildingList()) {
+      const d = BUILDINGS[b.type];
+      if (d.category !== 'sell' || d.fixed || b.id === ignore) continue;
+      out.push(...this.roadRectsFor(b.x, b.y, b.w, b.h));
+    }
+    return out;
+  }
+  private roadKey = '';
+  private roadSet = new Set<number>();
+  private roads(ignore = 0): Set<number> {
+    if (ignore) return this.rectsToSet(this.roadRects(ignore));
+    let key = '';
+    for (const b of this.buildingList()) if (BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed) key += b.id + ':' + b.x + ':' + b.y + ':' + b.w + ':' + b.h + ';';
+    if (key !== this.roadKey) { this.roadKey = key; this.roadSet = this.rectsToSet(this.roadRects()); }
+    return this.roadSet;
+  }
+  private rectsToSet(rs: { x0: number; y0: number; x1: number; y1: number }[]) {
+    const set = new Set<number>();
+    for (const r of rs) for (let y = Math.max(0, r.y0); y <= Math.min(MAP_H - 1, r.y1); y++) for (let x = Math.max(0, r.x0); x <= Math.min(MAP_W - 1, r.x1); x++) set.add(tileIndex(x, y));
+    return set;
+  }
+  /** Liegt das Feld auf einer Zufahrtsstraße? */
+  onRoad(x: number, y: number, ignore = 0): boolean { return !this.noRoads && inBounds(x, y) && this.roads(ignore).has(tileIndex(x, y)); }
+  /** Frei und nicht auf einer Straße: hier darf gebaut werden */
+  cellBuildable(x: number, y: number, ignore = 0): boolean { return this.cellFree(x, y, ignore) && !this.onRoad(x, y, ignore); }
+  /** Hat ein Verkaufsstand an dieser Stelle Platz für seine eigene Zufahrtsstraße? */
+  roadFits(type: string, x: number, y: number, dir: number, ignore = 0): boolean {
+    const d = BUILDINGS[type];
+    if (d.category !== 'sell' || d.fixed || this.noRoads) return true;
+    const [w, h] = rotatedSize(d, dir);
+    const rects = this.roadRectsFor(x, y, w, h);
+    // Der Stand selbst darf nicht auf seiner eigenen Straße (LKW-Spur) stehen
+    for (const r of rects) if (x <= r.x1 && x + w - 1 >= r.x0 && y <= r.y1 && y + h - 1 >= r.y0 && !(r.y0 === y + h)) return false;
+    for (const r of rects) for (let yy = r.y0; yy <= r.y1; yy++) for (let xx = r.x0; xx <= r.x1; xx++) {
+      if (!inBounds(xx, yy)) return false;
+      if (!this.cellFree(xx, yy, ignore)) return false;
+    }
+    return true;
+  }
+
   cellFree(x: number, y: number, ignore = 0): boolean {
     if (!inBounds(x, y)) return false;
     const i = tileIndex(x, y);
@@ -1025,12 +1085,13 @@ export class Sim {
     return !id || id === ignore;
   }
 
-  canPlace(type: string, x: number, y: number, dir: number, ignore = 0): boolean {
+  canPlace(type: string, x: number, y: number, dir: number, ignore = 0, roads = true): boolean {
     if (NODE_TYPES.has(type) && !ignore) {
       const e = this.entAt(x, y);
-      if (e && e.kind === 'belt') return true;
+      if (e && e.kind === 'belt') return !roads || !this.onRoad(x, y);
     }
-    if (!this.footprint(type, x, y, dir).every(([cx, cy]) => this.cellFree(cx, cy, ignore))) return false;
+    if (!this.footprint(type, x, y, dir).every(([cx, cy]) => roads ? this.cellBuildable(cx, cy, ignore) : this.cellFree(cx, cy, ignore))) return false;
+    if (roads && !this.roadFits(type, x, y, dir, ignore)) return false;
     // Verkaufsstände dürfen nicht im Berg stehen: der Berg ist sichtbar breiter als seine Felder – 2 Felder Abstand
     if (this.sellForbidden(type, x, y, dir)) return false;
     return true;
@@ -1171,7 +1232,7 @@ export class Sim {
       if (existing.dir !== dir) { existing.dir = dir; this.changed(); }
       return existing;
     }
-    if (!this.cellFree(x, y)) return null;
+    if (!this.cellBuildable(x, y)) return null;
     const price = BELT_TIERS[tier].price;
     if (this.money < price) return null;
     this.money -= price;
@@ -1236,7 +1297,7 @@ export class Sim {
     const e = this.ents.get(id);
     if (!e) return false;
     if (e.kind === 'belt') {
-      if (!this.cellFree(x, y, id)) return false;
+      if (!this.cellBuildable(x, y, id)) return false;
       this.occupy(e, false);
       e.x = x; e.y = y; e.dir = dir;
       this.occupy(e, true);
@@ -1366,7 +1427,7 @@ export class Sim {
       if (!e.belt && this.sellForbidden(e.type!, ox + e.dx, oy + e.dy, e.dir)) return false;
       const cells: [number, number][] = e.belt ? [[ox + e.dx, oy + e.dy]] : this.footprint(e.type!, ox + e.dx, oy + e.dy, e.dir);
       for (const [x, y] of cells) {
-        if (!this.cellFree(x, y)) return false;
+        if (!this.cellBuildable(x, y)) return false;
         const k = tileIndex(x, y);
         if (used.has(k)) return false;
         used.add(k);
@@ -2386,7 +2447,7 @@ export class Sim {
       }
     }
     for (const b of later) {
-      if (sim.canPlace(b.type, b.x, b.y, b.dir)) { sim.ents.set(b.id, b); sim.occupyPublic(b); continue; }
+      if (sim.canPlace(b.type, b.x, b.y, b.dir, 0, false)) { sim.ents.set(b.id, b); sim.occupyPublic(b); continue; }
       // Passt nicht mehr: Bananen in die Bergungskiste, Geld voll zurück
       for (const it of [...b.inBuf, ...b.outBuf, ...b.transit.map((t) => t.it), ...b.lanes.flat()]) sim.toSalvage(it); // Zutaten werden erstattet, nur Bananen kommen in die Kiste
       sim.money += b.invested;

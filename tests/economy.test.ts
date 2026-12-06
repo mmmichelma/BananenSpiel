@@ -510,3 +510,30 @@ it('Alter Spielstand: Maschinen, die nicht mehr passen, geben Zutaten als Geld z
   const back = Sim.deserialize(d);
   expect(back.audit().total).toBe(back.total);
 });
+
+describe('LKW-Zufahrtsstraßen', () => {
+  it('neuer Verkaufsstand legt eine Straße an, auf der nichts gebaut werden kann', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const { MAP_H } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const st = sim.place('sell1', 60, 150, 0)!;
+    expect(st).toBeTruthy();
+    const cx = st.x + Math.floor(st.w / 2);
+    expect(sim.onRoad(cx, st.y + st.h + 3)).toBe(true);          // Straße nach Süden
+    expect(sim.onRoad(cx + 20, MAP_H - 6)).toBe(true);          // LKW-Spur zum Tor
+    expect(sim.place('solar', cx - 1, st.y + st.h + 4, 0)).toBeNull(); // darauf bauen geht nicht
+    expect(sim.placeBelt(cx, st.y + st.h + 1, 0, 0)).toBeNull();
+    expect(sim.place('solar', cx + 5, st.y + st.h + 4, 0)).toBeTruthy(); // daneben schon
+  });
+  it('Stand ohne freie Zufahrt kann nicht gebaut werden; Laden alter Stände bleibt möglich', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    expect(sim.place('solar', 100, 180, 0)).toBeTruthy();
+    expect(sim.place('sell1', 99, 160, 0)).toBeNull();           // Straße würde durch das Solarfeld führen
+    const before = sim.buildingList().length;
+    const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+    expect(copy.buildingList().length).toBe(before);
+  });
+});

@@ -114,6 +114,47 @@ export class GameRenderer {
   private popT = new Map<number, { t: number; prev: number; amp?: number }>();
   private warnAt = new Map<number, number>();
   private moneyTimer = 0;
+  // ---- LKW-Zufahrtsstraßen der Verkaufsstände (aus der Sim abgeleitet)
+  private roadGroup = new THREE.Group();
+  private roadKey = '';
+  private roadTimer = 0;
+  private roadMat: THREE.MeshStandardMaterial | null = null;
+  private updateRoads(dt: number) {
+    this.roadTimer -= dt;
+    if (this.roadTimer > 0) return;
+    this.roadTimer = 0.4;
+    const rects = this.sim.roadRects();
+    const key = rects.map((r) => r.x0 + ',' + r.y0 + ',' + r.x1 + ',' + r.y1).join(';');
+    if (key === this.roadKey) return;
+    this.roadKey = key;
+    for (const c of this.roadGroup.children) (c as THREE.Mesh).geometry.dispose();
+    this.roadGroup.clear();
+    if (!this.roadMat) {
+      // Asphalt mit weißen Randlinien und gelber, gestrichelter Mittellinie (u = quer, v = längs, 1 Kachel = 3 Felder)
+      const tex = canvasTexture(128, 128, (ctx) => {
+        ctx.fillStyle = '#3a3e45'; ctx.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 900; i++) { const c = 50 + Math.random() * 30; ctx.fillStyle = `rgba(${c},${c},${c + 4},0.5)`; ctx.fillRect(Math.random() * 128, Math.random() * 128, 1.5, 1.5); }
+        ctx.fillStyle = '#e9e6dc'; ctx.fillRect(5, 0, 4, 128); ctx.fillRect(119, 0, 4, 128);
+        ctx.fillStyle = '#f2c21b'; ctx.fillRect(62, 0, 4, 60);
+      });
+      this.roadMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    }
+    rects.forEach((r, i) => {
+      const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+      const vertical = h >= w;
+      const geo = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
+      const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+      // PlaneGeometry: u läuft entlang x, v entlang -z → für waagrechte Straßen u/v tauschen
+      for (let k = 0; k < uv.count; k++) {
+        const u = uv.getX(k), v = uv.getY(k);
+        if (vertical) uv.setXY(k, u, v * h / 3); else uv.setXY(k, v, u * w / 3);
+      }
+      const m = new THREE.Mesh(geo, this.roadMat!);
+      m.position.set(r.x0 + w / 2, 0.009 + (i % 7) * 0.0004, r.y0 + h / 2);
+      m.receiveShadow = true;
+      this.roadGroup.add(m);
+    });
+  }
   private raycaster = new THREE.Raycaster();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private selection: number[] = [];
@@ -234,6 +275,7 @@ export class GameRenderer {
     marks.position.set(MAP_W / 2, 0.004, MAP_H / 2);
     marks.receiveShadow = true;
     this.scene.add(marks);
+    this.scene.add(this.roadGroup);
     // Bauraster (nur in der Bau-Ansicht)
     const gt = gridTexture();
     gt.repeat.set(MAP_W, MAP_H);
@@ -944,6 +986,7 @@ export class GameRenderer {
       return !!e && e.kind === 'building';
     };
     this.yard.update(dt, this.time);
+    this.updateRoads(dt);
     this.env.refresh(this.sim.structVersion, (x, z) => { const tx = Math.floor(x), tz = Math.floor(z); return !!this.sim.entAt(tx, tz); });
     this.updateEggs(dt);
     this.victory.update(dt);
@@ -1047,7 +1090,7 @@ export class GameRenderer {
         if (v && this.tuning.effects) for (let k = 0; k < 4; k++) this.fx.steam(v.center.clone().setY(1.4 + k * 0.2), '#7dff9a');
       } else if (ev.t === 'truck' && ev.id) {
         const v = this.views.get(ev.id);
-        if (v) this.yard.callTruck(v.center.x, v.ent.y + v.ent.h);
+        if (v) this.yard.callTruck(v.ent.x + Math.floor(v.ent.w / 2) + 0.5, v.ent.y + v.ent.h);
         if (v && v.model.group.visible) this.fx.money(v.center.clone().setY(v.height + 1.2), ev.value || 0);
       } else if ((ev.t === 'sell' || ev.t === 'flight') && ev.id) {
         this.moneyAcc.set(ev.id, (this.moneyAcc.get(ev.id) || 0) + (ev.value || 0));

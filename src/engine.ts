@@ -1538,7 +1538,7 @@ export class Engine {
         if (into >= 0) dir = into;
       }
       const e = this.sim.entAt(c.x, c.y);
-      return { x: c.x, y: c.y, dir, ok: this.sim.cellFree(c.x, c.y) || (!!e && e.kind === 'belt') };
+      return { x: c.x, y: c.y, dir, ok: this.sim.cellBuildable(c.x, c.y) || (!!e && e.kind === 'belt' && !this.sim.onRoad(c.x, c.y)) };
     });
   }
 
@@ -1577,7 +1577,7 @@ export class Engine {
         const o = this.placementOrigin(e.type, t.dir, h);
         r.preview = { kind: 'building', type: e.type, x: o.x, y: o.y, dir: t.dir, valid: this.sim.canPlace(e.type, o.x, o.y, t.dir, e.id) };
       } else if (e) {
-        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellFree(h.x, h.y, e.id) }] };
+        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellBuildable(h.x, h.y, e.id) }] };
       }
     } else if (t.kind === 'belt') {
       if (this.gesture === 'beltDrag' && this.path.length) {
@@ -1586,7 +1586,7 @@ export class Engine {
         const cost = this.sim.beltPathCost(cells, t.tier);
         if (at) this.tooltip = { x: at.x, y: at.y, ok: cost <= this.sim.money, text: `${cells.length} Felder – ${formatMoney(cost)}` };
       } else if (h) {
-        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellFree(h.x, h.y) }] };
+        r.preview = { kind: 'belt', cells: [{ x: h.x, y: h.y, dir: t.dir, ok: this.sim.cellBuildable(h.x, h.y) }] };
       }
     } else if (t.kind === 'paste' && h) {
       const valid = this.sim.blueprintValid(t.bp, h.x, h.y) && this.sim.money >= this.sim.blueprintCost(t.bp);
@@ -1789,14 +1789,14 @@ export class Engine {
       if (def.category === 'collector' && this.sim.handLocked) { this.toast(`Erst die Hände aufrüsten: ${this.sim.handUpgrades()}/${HAND_GATE} Upgrades in der Werkstatt (Schälbereich).`, 'bad'); return; }
       if (!this.sim.isUnlocked(t.type)) { this.toast(`${def.name} ist gesperrt – im Skilltree freischalten.`, 'bad'); this.skillsOpen = true; this.emit(); return; }
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
-      if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, t.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
+      if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, t.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : this.sim.footprint(t.type, o.x, o.y, t.dir).some(([fx, fy]) => this.sim.onRoad(fx, fy)) ? 'Hier ist eine LKW-Straße – darauf kann nichts gebaut werden.' : def.category === 'sell' && !def.fixed && !this.sim.roadFits(t.type, o.x, o.y, t.dir) ? 'Kein Platz für die LKW-Zufahrt: Die Straße vom Stand nach Süden zum Tor muss frei sein.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
       this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: t.dir });
       { const [pw, ph] = rotatedSize(def, t.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); this.r?.celebrate(o.x + pw / 2, o.y + ph / 2, def.kw ? '⚡ +' + def.kw + ' kW' : '✔ ' + tr(def.name), def.kw ? 'power' : 'info', def.kw ? '#7fd4ff' : '#6dff9a'); }
     } else if (t.kind === 'move') {
       const e = this.sim.get(t.id);
       if (!e) return;
       const o = e.kind === 'building' ? this.placementOrigin(e.type, t.dir, tile) : tile;
-      const free = e.kind === 'building' ? this.sim.canPlace(e.type, o.x, o.y, t.dir, e.id) : this.sim.cellFree(o.x, o.y, e.id);
+      const free = e.kind === 'building' ? this.sim.canPlace(e.type, o.x, o.y, t.dir, e.id) : this.sim.cellBuildable(o.x, o.y, e.id);
       if (!free) { this.toast('Hier ist kein Platz.', 'bad'); return; }
       this.run({ k: 'move', id: t.id, x: o.x, y: o.y, dir: t.dir });
       this.setTool({ kind: 'select' });
