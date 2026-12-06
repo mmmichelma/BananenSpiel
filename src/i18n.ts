@@ -518,6 +518,9 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Super, dein erstes Geld! Am Anfang ist Handarbeit alles: .*\((\d+)\/(\d+)\)\.$/, (m) => `Great, your first money! Early on, handwork is everything: buy hand upgrades in the “Workshop” (peeling area) – you can only build machines after ${m[2]} upgrades (${m[1]}/${m[2]}).`],
   [/^Deine Hände sind fit! Spar jetzt (.+) \$ für einen Greifarm, der für dich arbeitet\.$/, (m) => `Your hands are ready! Now save $${m[1]} for a grabber arm that works for you.`],
   [/^(\d+)× im Einsatz$/, (m) => `${m[1]}× in use`], [/^Maschine: (.+)$/, (m) => `Machine: ${tr(m[1])}`], [/^(\d+) Stück$/, (m) => `${m[1]} pcs`],
+  [/^(.+) = \+(.+) Gewinn pro Stück$/, (m) => `${tr(m[1])} = +${m[2]} profit per piece`],
+  [/^Verkaufe (\d+) von Hand geschälte (.+)$/, (m) => `Sell ${m[1]} hand-peeled bananas`],
+  [/^Jedes Level bringt \+(\d+) Skillpunkte – anfangs geht es schnell \(Level 2 nach (\d+) verkauften Bananen\), später brauchst du mehr\. Noch (.+) verkaufte Bananen bis Level (\d+)\.$/, (m) => `Every level gives +${m[1]} skill points – it starts fast (level 2 after ${m[2]} sold bananas), later you need more. ${m[3]} more sold bananas until level ${m[4]}.`],
   [/^Für Zutaten ausgegeben: (.+)$/, (m) => `Spent on ingredients: ${m[1]}`],
   [/^Phase (\d) – (.+) · Kreativ$/, (m) => `${tr(`Phase ${m[1]} – ${m[2]}`)} · Creative`],
 ];
