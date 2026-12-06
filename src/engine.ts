@@ -5,12 +5,12 @@ import { ls } from './storage/local';
 import { startMusic, setVolumes, setFactoryActivity } from './ui/music';
 import { sfx } from './ui/sound';
 import { tutorialStep, tutorialView, tutorialTarget, alreadyExperienced, TutView, TUTORIAL_STEPS } from './tutorial';
-import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells } from './sim/sim';
+import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells, localToWorld, hasInput, hasOutput } from './sim/sim';
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, resetRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
 import { Cloud } from './net/cloud';
-import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE } from './sim/defs';
+import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE, NODE_TYPES } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
@@ -1520,6 +1520,20 @@ export class Engine {
   focusPile() { this.r?.focus(PILE_CX, PILE_CY); }
 
   // ---------------------------------------------------------------- Vorschau
+  /** Maschine über ein Förderband gehalten: automatisch in Bandrichtung drehen und so ausrichten,
+   *  dass das Band genau in den Eingang läuft und am Ausgang weitergeht */
+  private beltSnap(type: string, dir: number, tile: { x: number; y: number }): { x: number; y: number; dir: number; snap: boolean } {
+    const e = this.sim.entAt(tile.x, tile.y);
+    if (e && e.kind === 'belt' && !NODE_TYPES.has(type) && hasInput(type) && hasOutput(type)) {
+      const def = BUILDINGS[type], d = e.dir;
+      const [w, h] = rotatedSize(def, d);
+      const [ox, oy] = localToWorld(0, 0, d, w, h, Math.floor((def.w - 1) / 2), Math.floor(def.h / 2));
+      const o = { x: tile.x - ox, y: tile.y - oy, dir: d, snap: true };
+      if (this.sim.canPlace(type, o.x, o.y, d, 0, true, true)) return o;
+    }
+    return { ...this.placementOrigin(type, dir, tile), dir, snap: false };
+  }
+
   private placementOrigin(type: string, dir: number, tile: { x: number; y: number }) {
     const [w, h] = rotatedSize(BUILDINGS[type], dir);
     return { x: tile.x - Math.floor((w - 1) / 2), y: tile.y - Math.floor((h - 1) / 2) };
@@ -1565,12 +1579,12 @@ export class Engine {
     this.tooltip = null;
     const at = this.lastPointer;
     if (t.kind === 'build' && h) {
-      const o = this.placementOrigin(t.type, t.dir, h);
+      const o = this.beltSnap(t.type, t.dir, h);
       const def = BUILDINGS[t.type];
-      const fits = this.sim.canPlace(t.type, o.x, o.y, t.dir);
+      const fits = this.sim.canPlace(t.type, o.x, o.y, o.dir, 0, true, !NODE_TYPES.has(t.type));
       const money = this.sim.money >= def.price;
-      r.preview = { kind: 'building', type: t.type, x: o.x, y: o.y, dir: t.dir, valid: fits && money };
-      if (at) this.tooltip = { x: at.x, y: at.y, ok: fits && money, text: `${def.name} – ${formatMoney(def.price)}${!money ? ' (zu wenig Geld)' : !fits ? ' (kein Platz)' : ''}` };
+      r.preview = { kind: 'building', type: t.type, x: o.x, y: o.y, dir: o.dir, valid: fits && money };
+      if (at) this.tooltip = { x: at.x, y: at.y, ok: fits && money, text: `${def.name} – ${formatMoney(def.price)}${!money ? ' (zu wenig Geld)' : !fits ? ' (kein Platz)' : o.snap ? ' · ins Band einbauen' : ''}` };
     } else if (t.kind === 'move' && h) {
       const e = this.sim.get(t.id);
       if (e && e.kind === 'building') {
@@ -1784,14 +1798,15 @@ export class Engine {
   private placeAt(tile: { x: number; y: number }) {
     const t = this.tool;
     if (t.kind === 'build') {
-      const o = this.placementOrigin(t.type, t.dir, tile);
+      const o = this.beltSnap(t.type, t.dir, tile);
       const def = BUILDINGS[t.type];
       if (def.category === 'collector' && this.sim.handLocked) { this.toast(`Erst die Hände aufrüsten: ${this.sim.handUpgrades()}/${HAND_GATE} Upgrades in der Werkstatt (Schälbereich).`, 'bad'); return; }
       if (!this.sim.isUnlocked(t.type)) { this.toast(`${def.name} ist gesperrt – im Skilltree freischalten.`, 'bad'); this.skillsOpen = true; this.emit(); return; }
       if (this.sim.money < def.price) { this.toast(`Zu wenig Geld für ${def.name}.`, 'bad'); return; }
-      if (!this.sim.canPlace(t.type, o.x, o.y, t.dir)) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, t.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, t.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : this.sim.footprint(t.type, o.x, o.y, t.dir).some(([fx, fy]) => this.sim.onRoad(fx, fy)) ? 'Hier ist eine LKW-Straße – darauf kann nichts gebaut werden.' : def.category === 'sell' && !def.fixed && !this.sim.roadFits(t.type, o.x, o.y, t.dir) ? 'Kein Platz für die LKW-Zufahrt: Die Straße vom Stand nach Süden zum Tor muss frei sein.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
-      this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: t.dir });
-      { const [pw, ph] = rotatedSize(def, t.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); this.r?.celebrate(o.x + pw / 2, o.y + ph / 2, def.kw ? '⚡ +' + def.kw + ' kW' : '✔ ' + tr(def.name), def.kw ? 'power' : 'info', def.kw ? '#7fd4ff' : '#6dff9a'); }
+      if (!this.sim.canPlace(t.type, o.x, o.y, o.dir, 0, true, !NODE_TYPES.has(t.type))) { this.toast(def.category === 'sell' && (this.sim.pileNear(t.type, o.x, o.y, o.dir, 2) || this.sim.inPileRing(t.type, o.x, o.y, o.dir)) ? 'Verkaufsstände dürfen nicht im gelben Kreis um den Berg stehen.' : this.sim.footprint(t.type, o.x, o.y, o.dir).some(([fx, fy]) => this.sim.onRoad(fx, fy)) ? 'Hier ist eine LKW-Straße – darauf kann nichts gebaut werden.' : def.category === 'sell' && !def.fixed && !this.sim.roadFits(t.type, o.x, o.y, o.dir) ? 'Kein Platz für die LKW-Zufahrt: Die Straße vom Stand nach Süden zum Tor muss frei sein.' : 'Hier ist kein Platz (Bananen oder Gebäude im Weg).', 'bad'); return; }
+      this.run({ k: 'place', type: t.type, x: o.x, y: o.y, dir: o.dir });
+      if (o.snap) this.toast(isEn() ? `${tr(def.name)} built into the belt.` : `${def.name} ins Förderband eingebaut.`, 'good');
+      { const [pw, ph] = rotatedSize(def, o.dir); this.r?.pulse(o.x + pw / 2, o.y + ph / 2, '#6dff9a', Math.max(pw, ph) * 0.8 + 0.8); this.r?.celebrate(o.x + pw / 2, o.y + ph / 2, def.kw ? '⚡ +' + def.kw + ' kW' : '✔ ' + tr(def.name), def.kw ? 'power' : 'info', def.kw ? '#7fd4ff' : '#6dff9a'); }
     } else if (t.kind === 'move') {
       const e = this.sim.get(t.id);
       if (!e) return;

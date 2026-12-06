@@ -1232,12 +1232,19 @@ export class Sim {
     return !id || id === ignore;
   }
 
-  canPlace(type: string, x: number, y: number, dir: number, ignore = 0, roads = true): boolean {
+  canPlace(type: string, x: number, y: number, dir: number, ignore = 0, roads = true, intoBelts = false): boolean {
     if (NODE_TYPES.has(type) && !ignore) {
       const e = this.entAt(x, y);
       if (e && e.kind === 'belt') return !roads || !this.onRoad(x, y);
     }
-    if (!this.footprint(type, x, y, dir).every(([cx, cy]) => roads ? this.cellBuildable(cx, cy, ignore) : this.cellFree(cx, cy, ignore))) return false;
+    // intoBelts: Gebäude darf direkt in ein Förderband gebaut werden – die Bandfelder darunter werden ersetzt
+    const ok = (cx: number, cy: number) => {
+      if (roads ? this.cellBuildable(cx, cy, ignore) : this.cellFree(cx, cy, ignore)) return true;
+      if (!intoBelts || ignore || !inBounds(cx, cy) || this.pile[tileIndex(cx, cy)]) return false;
+      const e = this.entAt(cx, cy);
+      return !!e && e.kind === 'belt' && !this.onRoad(cx, cy);
+    };
+    if (!this.footprint(type, x, y, dir).every(([cx, cy]) => ok(cx, cy))) return false;
     if (roads && !this.roadFits(type, x, y, dir, ignore)) return false;
     // Verkaufsstände dürfen nicht im Berg stehen: der Berg ist sichtbar breiter als seine Felder – 2 Felder Abstand
     if (this.sellForbidden(type, x, y, dir)) return false;
@@ -1336,7 +1343,7 @@ export class Sim {
 
   place(type: string, x: number, y: number, dir: number, opts: { free?: boolean; level?: number; filter?: number; outMask?: number; prio?: boolean } = {}): Building | null {
     const def = BUILDINGS[type];
-    if (!def || !this.canPlace(type, x, y, dir)) return null;
+    if (!def || !this.canPlace(type, x, y, dir, 0, true, !NODE_TYPES.has(type))) return null;
     if (!opts.free && def.category === 'collector' && this.handLocked) return null;
     if (!opts.free && !this.isUnlocked(type)) return null;
     const level = opts.level || 1;
@@ -1350,6 +1357,15 @@ export class Sim {
       this.occupy(under, false);
       this.ents.delete(under.id);
       this.money += under.invested;
+    }
+    // Gebäude ins Förderband gebaut: Bandfelder unter der Grundfläche abbauen (voll erstattet), Bananen in die Bergungskiste
+    if (!NODE_TYPES.has(type)) for (const [cx, cy] of this.footprint(type, x, y, dir)) {
+      const e = this.entAt(cx, cy);
+      if (!e || e.kind !== 'belt') continue;
+      this.occupy(e, false);
+      this.ents.delete(e.id);
+      this.money += e.invested;
+      for (const it of e.items) this.toSalvage(it);
     }
     this.money -= cost;
     const b = this.newBuilding(type, x, y, dir, level, cost);

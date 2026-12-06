@@ -1290,44 +1290,114 @@ function buildTunnel(type: string, entrance: boolean): Model {
  * Verschmilzt alle unbeweglichen Teile unterhalb von `root` zu einem Objekt pro Material
  * (aus hunderten Draw-Calls werden wenige). Bewegliche Teile in `keep` bleiben einzeln.
  */
-function flatten(root: THREE.Object3D, keep: THREE.Object3D[] = []) {
+type FlatResult = { removed: THREE.Mesh[]; added: { mesh: THREE.Mesh; rep: THREE.Mesh }[] };
+function flatten(root: THREE.Object3D, keep: Iterable<THREE.Object3D> = []): FlatResult {
+  const res: FlatResult = { removed: [], added: [] };
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  const remove: THREE.Mesh[] = [];
+  // Gruppiert nach Material + Schattenwurf, damit sich das Aussehen nicht ändert
+  const byKey = new Map<string, { mat: THREE.Material; cast: boolean; recv: boolean; list: { mesh: THREE.Mesh; g: THREE.BufferGeometry }[] }>();
   const skip = new Set(keep);
   const walk = (o: THREE.Object3D) => {
     for (const c of [...o.children]) {
       if (skip.has(c)) continue;
       const mesh = c as THREE.Mesh;
-      if (mesh.isMesh && !Array.isArray(mesh.material)) {
-        const mat = mesh.material as THREE.MeshStandardMaterial;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      // Nur einfache, unbewegte Teile ohne Kinder; Durchsichtiges bleibt einzeln (Sortierung)
+      if (mesh.isMesh && !(mesh as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(mesh.material) && !mesh.children.length
+        && mesh.visible && !mat.transparent && !mesh.geometry.morphAttributes.position && mesh.geometry.attributes.position) {
         let g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
         g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld));
-        const needUv = !!(mat.map || mat.roughnessMap || mat.bumpMap);
+        const needUv = !!(mat.map || mat.roughnessMap || mat.bumpMap || mat.normalMap || mat.emissiveMap || mat.alphaMap || mat.metalnessMap);
         for (const name of Object.keys(g.attributes)) {
           if (name === 'position' || name === 'normal') continue;
           if (name === 'uv' && needUv) continue;
           if (name === 'color' && mat.vertexColors) continue;
           g.deleteAttribute(name);
         }
-        if (needUv && !g.attributes.uv) continue; // passt nicht zusammen – einzeln lassen
-        if (!byMat.has(mat)) byMat.set(mat, []);
-        byMat.get(mat)!.push(g);
-        remove.push(mesh);
+        g.clearGroups();
+        if ((needUv && !g.attributes.uv) || !g.attributes.normal) { g.dispose(); walk(c); continue; } // passt nicht zusammen – einzeln lassen
+        const key = mat.uuid + (mesh.castShadow ? 'c' : '') + (mesh.receiveShadow ? 'r' : '');
+        let k = byKey.get(key);
+        if (!k) byKey.set(key, k = { mat, cast: mesh.castShadow, recv: mesh.receiveShadow, list: [] });
+        k.list.push({ mesh, g });
+        continue;
       }
       walk(c);
     }
   };
   walk(root);
-  for (const m of remove) m.parent?.remove(m);
-  for (const [mat, list] of byMat) {
-    const merged = mergeGeometries(list);
-    if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, mat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
+  for (const k of byKey.values()) {
+    if (k.list.length < 2) { k.list.forEach((x) => x.g.dispose()); continue; } // lohnt nicht
+    const merged = mergeGeometries(k.list.map((x) => x.g));
+    k.list.forEach((x) => x.g.dispose());
+    if (!merged) continue; // Original-Teile bleiben einfach stehen
+    for (const x of k.list) { x.mesh.parent?.remove(x.mesh); res.removed.push(x.mesh); }
+    const mesh = new THREE.Mesh(merged, k.mat);
+    mesh.castShadow = k.cast; mesh.receiveShadow = k.recv;
     root.add(mesh);
+    res.added.push({ mesh, rep: k.list[0].mesh });
   }
+  return res;
+}
+
+/*
+ * Automatisch für jedes Gebäude: findet heraus, welche Teile sich in update() bewegen,
+ * ein-/ausblenden oder das Material wechseln (über viele Zustände probiert), und verschmilzt
+ * alles andere. Sieht genauso aus, braucht aber nur einen Bruchteil der Draw-Calls.
+ */
+const PROBES: ModelCtx[] = (() => {
+  const out: ModelCtx[] = [];
+  const st: Status[] = ['working', 'idle', 'blocked', 'off', 'nopower'];
+  let i = 0;
+  for (const status of st) for (const t of [0, 0.37, 1.3, 2.9, 5.1, 7.7, 13.3]) {
+    i++;
+    out.push({ t, dt: 0.05 + (i % 3) * 0.1, status, speed: 1 + (i % 4), fill: (i % 5) / 4, target: i % 2 ? { x: 3 - (i % 7), z: 1 + (i % 3) } : null,
+      filterStage: i % 3 === 0 ? 2 : (1 << (i % 12)) | 1, outMask: (i % 7) + 1, tier: i % 5, prio: i % 2 === 0,
+      air: { phase: i % 4, t: (i % 9) / 3 }, burn: (i % 4) / 3 });
+  }
+  return out;
+})();
+// Pro Gebäudetyp gemerkt: welche Teile (Position in der Baumreihenfolge) verschmolzen wurden und die fertigen Geometrien.
+// Die Modelle werden immer gleich aufgebaut – weitere Exemplare sparen sich Probelauf und Verschmelzen und teilen den Grafikspeicher.
+const FLAT_CACHE = new Map<string, { count: number; removed: number[]; added: { geo: THREE.BufferGeometry; rep: number; cast: boolean; recv: boolean }[] }>();
+function autoFlatten(m: Model, type: string) {
+  const list: THREE.Object3D[] = [];
+  m.detail.traverse((o) => list.push(o));
+  const hit = FLAT_CACHE.get(type);
+  if (hit && hit.count === list.length) {
+    const reps = hit.added.map((a) => list[a.rep] as THREE.Mesh);
+    if (hit.removed.every((i) => (list[i] as THREE.Mesh).isMesh) && reps.every((r) => r && r.isMesh)) {
+      for (const i of hit.removed) list[i].parent?.remove(list[i]);
+      hit.added.forEach((a, k) => { const mesh = new THREE.Mesh(a.geo, reps[k].material); mesh.castShadow = a.cast; mesh.receiveShadow = a.recv; m.detail.add(mesh); });
+      return;
+    }
+  }
+  const res = autoFlattenFull(m);
+  if (!res) return;
+  const idx = new Map(list.map((o, i) => [o, i]));
+  FLAT_CACHE.set(type, { count: list.length, removed: res.removed.map((o) => idx.get(o)!),
+    added: res.added.map((a) => ({ geo: a.mesh.geometry, rep: idx.get(a.rep)!, cast: a.mesh.castShadow, recv: a.mesh.receiveShadow })) });
+}
+function autoFlattenFull(m: Model): FlatResult | null {
+  type Snap = { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; v: boolean; mat: unknown };
+  const snaps: Snap[] = [];
+  m.detail.traverse((o) => snaps.push({ o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), v: o.visible, mat: (o as THREE.Mesh).material }));
+  const moving = new Set<THREE.Object3D>([m.lamp, m.lod, ...m.emitters]);
+  for (const c of PROBES) {
+    try { m.update(c); } catch { return null; } // im Zweifel nichts verändern
+    for (const sn of snaps) {
+      const o = sn.o;
+      if (moving.has(o)) continue;
+      if (!o.position.equals(sn.p) || !o.quaternion.equals(sn.q) || !o.scale.equals(sn.s) || o.visible !== sn.v || (o as THREE.Mesh).material !== sn.mat) moving.add(o);
+    }
+  }
+  // Neu dazugekommene Objekte (zur Laufzeit erzeugt) nicht anfassen
+  m.detail.traverse((o) => { if (!snaps.some((sn) => sn.o === o)) moving.add(o); });
+  // Zustand zurücksetzen (das erste update in der Welt setzt ohnehin alles neu)
+  for (const sn of snaps) { sn.o.position.copy(sn.p); sn.o.quaternion.copy(sn.q); sn.o.scale.copy(sn.s); sn.o.visible = sn.v; }
+  // Eltern bewegter Teile müssen als Knoten bleiben – sie werden nicht verschmolzen (nur Blätter werden verschmolzen)
+  return flatten(m.detail, moving);
 }
 
 // Hilfen: Fachwerk-Träger (Gitterbalken) entlang x, Seil/Stab zwischen zwei Punkten
@@ -2514,6 +2584,11 @@ function addMachineLife(type: string, wrap: THREE.Group, m: Model, T: number) {
 }
 
 export function createModel(type: string): Model {
+  const m = createModelRaw(type);
+  autoFlatten(m, type);
+  return m;
+}
+function createModelRaw(type: string): Model {
   const grow = GROW[type];
   if (!grow) return BUILDERS[type](type);
   const plate = new THREE.Group();

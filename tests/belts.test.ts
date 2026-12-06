@@ -206,3 +206,32 @@ it('Speichern/Laden mitten im Betrieb: Knoten laufen identisch weiter', () => {
   expect(A).toBe(B);
   expect(sim.audit().total).toBe(TOTAL);
 });
+
+describe('Maschine direkt ins Förderband bauen', () => {
+  it('ersetzt die Bandfelder, erstattet sie und die Kette läuft weiter', () => {
+    const sim = Sim.newGame();
+    sim.noRoads = true;
+    sim.money = 1e7;
+    const X = eastEdge(sim), Y = PILE_CY - 1;
+    sim.place('vacuum', X, Y, 0);
+    line(sim, X + 2, X + 14, Y + 1, 0, 1);
+    const s = sim.place('sell1', X + 15, Y, 0)!;
+    const beltsBefore = [...sim.ents.values()].filter((e) => e.kind === 'belt').length;
+    const money = sim.money;
+    // Schälmaschine (2×2) mitten aufs Band: Zeilen Y..Y+1, Ausgang Zeile Y+1
+    const p = sim.place('peeler', X + 7, Y, 0)!;
+    expect(p).toBeTruthy();
+    expect([...sim.ents.values()].filter((e) => e.kind === 'belt').length).toBe(beltsBefore - 2);
+    expect(sim.money).toBe(money - p.invested + 2 * BELT_TIERS[1].price);
+    run(sim, 40);
+    expect(p.processed).toBeGreaterThan(20);
+    expect(s.processed).toBeGreaterThan(20);
+  });
+  it('nicht auf andere Gebäude und nur mit Bandfeldern als Untergrund', () => {
+    const sim = Sim.newGame();
+    sim.noRoads = true; sim.money = 1e7;
+    const X = eastEdge(sim), Y = PILE_CY - 1;
+    sim.place('vacuum', X, Y, 0);
+    expect(sim.place('peeler', X + 1, Y, 0)).toBeNull();
+  });
+});
