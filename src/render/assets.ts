@@ -554,6 +554,52 @@ export function floorTexture() {
 }
 
 // Bauraster: eine Linie pro Feld, nur in der Bau-Ansicht sichtbar
+/**
+ * Hallenmarkierungen (Farbe auf dem Boden): Warnrand, Fahrspuren, Ladebuchten, große Zonen-Felder.
+ * Eine einzige Textur für die ganze Halle (4 Pixel pro Feld) – kostet zur Laufzeit nichts.
+ */
+export function hallMarkingsTexture(mapW: number, mapH: number, gateX: number, pileX: number, pileY: number, pileR: number) {
+  const K = 4;
+  return canvasTexture(mapW * K, mapH * K, (ctx) => {
+    ctx.scale(K, K);
+    // Große Zonen-Felder: ganz dezentes Schachbrett, damit der Boden Struktur und Maßstab bekommt
+    for (let zy = 0; zy < mapH / 16; zy++) for (let zx = 0; zx < mapW / 16; zx++) {
+      if ((zx + zy) % 2) continue;
+      ctx.fillStyle = 'rgba(70,110,170,0.07)';
+      ctx.fillRect(zx * 16, zy * 16, 16, 16);
+    }
+    // Hauptfahrspur vom Tor zum Berg: dunkler Asphalt, gelbe Mittellinie, Pfeile
+    const laneW = 10;
+    ctx.fillStyle = 'rgba(18,22,30,0.30)';
+    ctx.fillRect(gateX - laneW / 2, pileY + pileR, laneW, mapH - (pileY + pileR));
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(gateX - laneW / 2 - 0.15, pileY + pileR, 0.3, mapH - (pileY + pileR));
+    ctx.fillRect(gateX + laneW / 2 - 0.15, pileY + pileR, 0.3, mapH - (pileY + pileR));
+    ctx.fillStyle = 'rgba(255,200,40,0.85)';
+    for (let y = pileY + pileR + 2; y < mapH - 4; y += 4) ctx.fillRect(gateX - 0.15, y, 0.3, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (let y = mapH - 18; y > pileY + pileR + 10; y -= 26) {
+      ctx.beginPath(); ctx.moveTo(gateX, y - 3); ctx.lineTo(gateX + 2.2, y + 0.4); ctx.lineTo(gateX + 0.8, y + 0.4); ctx.lineTo(gateX + 0.8, y + 3); ctx.lineTo(gateX - 0.8, y + 3); ctx.lineTo(gateX - 0.8, y + 0.4); ctx.lineTo(gateX - 2.2, y + 0.4); ctx.closePath(); ctx.fill();
+    }
+    // Ladebuchten entlang der Südwand
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let x = 6; x < mapW - 5; x += 10) if (Math.abs(x - gateX) > laneW) ctx.fillRect(x, mapH - 9, 0.3, 7);
+    // Warnrand: schräge gelb-schwarze Streifen, 1 Feld breit, 3 Felder vor der Wand
+    const edge = (x: number, y: number, w: number, h: number) => {
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.fillStyle = 'rgba(30,30,30,0.55)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(255,200,30,0.8)'; ctx.lineWidth = 0.55;
+      for (let i = -h; i < w + h; i += 1.4) { ctx.beginPath(); ctx.moveTo(x + i, y + h); ctx.lineTo(x + i + h, y); ctx.stroke(); }
+      ctx.restore();
+    };
+    edge(3, 3, mapW - 6, 1); edge(3, mapH - 4, mapW / 2 - laneW / 2 - 3, 1); edge(gateX + laneW / 2, mapH - 4, mapW / 2 - laneW / 2 - 3, 1);
+    edge(3, 4, 1, mapH - 8); edge(mapW - 4, 4, 1, mapH - 8);
+    // Weiße Innenlinie 6 Felder vor der Wand
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.25; ctx.setLineDash([2, 2]);
+    ctx.strokeRect(7, 7, mapW - 14, mapH - 14);
+  }, false);
+}
+
 export function gridTexture() {
   const t = canvasTexture(64, 64, (ctx) => {
     ctx.clearRect(0, 0, 64, 64);

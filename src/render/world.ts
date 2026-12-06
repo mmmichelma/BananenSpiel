@@ -9,7 +9,7 @@ import { PileView } from './pileView';
 import { BeltView } from './beltView';
 import { Effects } from './effects';
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
-import { floorTexture, floorRelief, wallTexture, hazardTexture, canvasTexture, bananaGeometry, bananaBunchGeometry, gridTexture } from './assets';
+import { hallMarkingsTexture, floorTexture, floorRelief, wallTexture, hazardTexture, canvasTexture, bananaGeometry, bananaBunchGeometry, gridTexture } from './assets';
 import { DroneView } from './droneView';
 import { Character, nameSprite } from './character';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -222,6 +222,13 @@ export class GameRenderer {
     const floor = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, roughness: 0.95, roughnessMap: relief, bumpMap: relief, bumpScale: 1.2, metalness: 0.05, envMapIntensity: 0.9 }));
     floor.receiveShadow = true;
     this.scene.add(floor);
+    // Hallenmarkierungen: Warnrand, Fahrspur zum Tor, Ladebuchten, Zonenfelder
+    const mt = hallMarkingsTexture(MAP_W, MAP_H, MAP_W / 2, PILE_CX, PILE_CY, PILE_R);
+    mt.anisotropy = 8;
+    const marks = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mt, transparent: true, roughness: 0.9, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    marks.position.set(MAP_W / 2, 0.004, MAP_H / 2);
+    marks.receiveShadow = true;
+    this.scene.add(marks);
     // Bauraster (nur in der Bau-Ansicht)
     const gt = gridTexture();
     gt.repeat.set(MAP_W, MAP_H);
