@@ -5,7 +5,7 @@ import { ls } from './storage/local';
 import { startMusic, setVolumes, setFactoryActivity } from './ui/music';
 import { sfx } from './ui/sound';
 import { tutorialStep, tutorialView, tutorialTarget, alreadyExperienced, TutView, TUTORIAL_STEPS } from './tutorial';
-import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells, outputCell, hasInput, hasOutput } from './sim/sim';
+import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells, outputCell, hasInput, hasOutput, mainInputCell } from './sim/sim';
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, resetRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
@@ -1543,7 +1543,7 @@ export class Engine {
         const under = fp.map(([fx, fy]) => beltAt(fx, fy)).filter((e) => !!e);
         if (!under.length || !sim.canPlace(type, ox, oy, d, 0, true, true)) continue;
         const b = { x: ox, y: oy, dir: d, type };
-        const ins = inputCells(b);
+        const ins = [mainInputCell(b)];
         const [px, py] = outputCell(b);
         // Ankommende Bänder: außerhalb, zeigen auf ein überbautes Bandfeld
         let inOk = false, bad = 0, fix: [number, number, number] | undefined;
@@ -1564,8 +1564,12 @@ export class Engine {
         const outOk = !!o && o.dir !== (d + 2) % 4;
         const dist = Math.abs(ox + w / 2 - 0.5 - tile.x) + Math.abs(oy + h / 2 - 0.5 - tile.y);
         // Bevorzugt: Drehung in Laufrichtung des Bandes unter der Maschine
-        const along = under.filter((e) => e!.dir === d).length;
-        const score = (inOk ? 10 : 0) + (outOk ? 10 : 0) - bad * 6 - (fix ? 1 : 0) - dist * 0.3 + along * 0.5 - (d === dir ? 0 : 0.05);
+        const along = under.filter((e) => e!.dir === d).length, against = under.filter((e) => e!.dir === (d + 2) % 4).length;
+        // Richtung, in der die Bananen ankommen (Band, das von außen hineinläuft) – danach richtet sich die Maschine
+        let feedDir = -1;
+        for (const [fx, fy] of fp) for (let k = 0; k < 4 && feedDir < 0; k++) { const u = beltAt(fx - DX[k], fy - DY[k]); if (u && u.dir === k && !inFp(u.x, u.y) && beltAt(fx, fy)) feedDir = k; }
+        // Nie gegen die Laufrichtung des Bandes drehen – das Band wird danach ohnehin passend zum Eingang verlegt
+        const score = (inOk ? 10 : 0) + (outOk ? 10 : 0) - bad * 6 - (fix ? 1 : 0) - dist * 0.3 + along * 4 - against * 40 + (feedDir === d ? 30 : feedDir === (d + 2) % 4 ? -60 : 0) - (d === dir ? 0 : 0.05);
         if (score > bestScore) { bestScore = score; best = { x: ox, y: oy, dir: d, snap: true }; }
       }
     }

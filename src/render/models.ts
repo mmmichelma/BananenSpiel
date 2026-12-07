@@ -211,8 +211,15 @@ function basePlate(p: THREE.Object3D, w: number, h: number, mat?: THREE.Material
   add(p, new THREE.Mesh(bolts, m.steel));
 }
 
+// Ein-/Ausgänge werden bei vergrößerten Modellen NICHT mitskaliert: sie werden gemerkt und danach in echter Größe
+// (genau 1 Feld breit, auf der echten Bandreihe) an die Grundfläche gesetzt
+let PORT_REQ: { input: boolean; output: boolean } | null = null;
+let PORT_TYPE = '';
 function ports(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean) {
-  if (PLATE_TARGET) p = PLATE_TARGET;
+  if (PLATE_TARGET) { PORT_REQ = { input, output }; return; }
+  drawPorts(p, w, h, input, output, !!BUILDINGS[PORT_TYPE]?.recipes);
+}
+function drawPorts(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean, hoppers: boolean) {
   const m = mats();
   const oz = Math.floor(h / 2) + 0.5 - h / 2;
   if (output) {
@@ -231,6 +238,7 @@ function ports(p: THREE.Object3D, w: number, h: number, input: boolean, output: 
     // ist ein erhöhter Trichter mit schräger Rampe, blauer Markierung und eigener Status-LED.
     const mainRow = Math.floor(h / 2);
     for (let ly = 0; ly < h; ly++) {
+      if (ly !== mainRow && !hoppers) continue; // nur Rezept-Maschinen haben einen Zutaten-Trichter
       const z = ly + 0.5 - h / 2;
       const g = group(p, -w / 2 + 0.13, 0.16, z);
       if (ly === mainRow) {
@@ -2590,9 +2598,11 @@ export function createModel(type: string): Model {
 }
 function createModelRaw(type: string): Model {
   const grow = GROW[type];
+  PORT_TYPE = type;
   if (!grow) return BUILDERS[type](type);
   const plate = new THREE.Group();
   PLATE_TARGET = plate;
+  PORT_REQ = null;
   let m: Model;
   try { m = BUILDERS[type](type); } finally { PLATE_TARGET = null; }
   const [sx, sy] = grow;
@@ -2605,6 +2615,8 @@ function createModelRaw(type: string): Model {
   wrap.add(plate, d);
   m.group.add(wrap);
   m.detail = wrap;
+  const req = PORT_REQ as { input: boolean; output: boolean } | null;
+  if (req) { const pg = new THREE.Group(); drawPorts(pg, BUILDINGS[type].w, BUILDINGS[type].h, req.input, req.output, !!BUILDINGS[type].recipes); wrap.add(pg); PORT_REQ = null; }
   decorate(type, wrap, m.height * sy - 0.15 * (sy - 1));
   m.lod.scale.y = sy;
   m.lod.position.y *= sy;

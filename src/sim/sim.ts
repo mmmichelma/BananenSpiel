@@ -215,6 +215,11 @@ export function inputCells(b: { x: number; y: number; dir: number; type: string 
   for (let ly = 0; ly < def.h; ly++) out.push(localToWorld(b.x, b.y, b.dir, def.w, def.h, -1, ly));
   return out;
 }
+/** Haupt-Eingang: genau ein Feld, in einer Linie mit dem Ausgang (dorthin werden Bänder automatisch gelegt) */
+export function mainInputCell(b: { x: number; y: number; dir: number; type: string }): [number, number] {
+  const def = BUILDINGS[b.type];
+  return localToWorld(b.x, b.y, b.dir, def.w, def.h, -1, Math.floor(def.h / 2));
+}
 export const hasInput = (type: string) => !['collector', 'sell', 'power', 'accu', 'supply', 'export'].includes(BUILDINGS[type].category) && type !== 'tunnelOut';
 export const hasOutput = (type: string) => BUILDINGS[type].category !== 'sell' && BUILDINGS[type].category !== 'power' && BUILDINGS[type].category !== 'accu' && BUILDINGS[type].category !== 'export' && type !== 'tunnelIn' && type !== 'splitter' && type !== 'filter';
 
@@ -1416,7 +1421,7 @@ export class Sim {
   /** Nach dem Bau auf ein Band: ankommende Bänder zum Eingang, den Ausgang zum weiterführenden Band verlegen (kurze Wege) */
   private linkBelts(b: Building, ins: Belt[], outs: Belt[]) {
     const W = MAP_W;
-    const inCells = hasInput(b.type) ? inputCells(b) : [];
+    const inCells = hasInput(b.type) ? [mainInputCell(b)] : [];
     const inSet = new Set(inCells.map(([cx, cy]) => tileIndex(cx, cy)));
     const [ox, oy] = outputCell(b);
     const oIdx = tileIndex(ox, oy);
