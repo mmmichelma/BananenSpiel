@@ -658,3 +658,19 @@ html.compact .minimap { bottom: 64px; }
 .toast.bad { background: linear-gradient(180deg, rgba(70, 28, 24, 0.95), rgba(26, 15, 14, 0.95)); }
 @keyframes toastIn { from { transform: translateY(-10px) scale(0.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .modal, .toast, .btn:hover:not(:disabled)::after { animation: none; } }
+
+/* Obere Leiste darf nie aus dem Bild laufen: Knöpfe brechen um statt rechts abgeschnitten zu werden */
+.topbar { max-width: calc(100vw - 12px); box-sizing: border-box; }
+.top-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; margin-left: auto; }
+html.compact .topbar { flex-wrap: wrap; }
+html.compact .top-actions { flex: 0 1 auto; }
+@media (max-width: 700px) {
+  html.compact .chips, .chips { order: 3; flex-basis: 100%; }
+  .top-actions .icon-btn { padding: 6px 7px; }
+}
+html.compact .peel-mini, html.touch .peel-mini, html.touch.compact .peel-mini { top: calc(var(--topbar-h, 58px) + 8px); }
+html.compact .tut { top: calc(var(--topbar-h, 58px) + 8px); }
+html.compact .hint, html.compact .players, html.compact .peel, html.touch .peel, html.compact .goal-tracker { top: calc(var(--topbar-h, 58px) + 8px); }
+html.compact .peel, html.touch .peel { max-height: calc(100vh - var(--topbar-h, 58px) - 90px); overflow-y: auto; }
+.hint { width: max-content; max-width: min(640px, calc(100vw - 24px)); }
+.toasts, html.compact .toasts { top: calc(var(--topbar-h, 64px) + 8px); width: min(560px, calc(100vw - 24px)); }
