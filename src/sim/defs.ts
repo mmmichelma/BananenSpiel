@@ -436,7 +436,7 @@ export const SKILLS: SkillNode[] = [
   { id: 'works2', name: 'Süßwarenwerk', branch: 'make', cost: 15, req: 'works1', unlocks: ['works2'], desc: 'Großanlage: Gebacken → Glasiert.' },
   { id: 'works3', name: 'Veredelungswerk', branch: 'make', cost: 23, req: 'works2', unlocks: ['works3'], desc: 'Großanlage: Glasiert → Premium.' },
   { id: 'works4', name: 'Plasmawerk', branch: 'make', cost: 28, req: 'works3', unlocks: ['works4', 'fusion'], desc: 'Großanlage: Premium → Fusions-Kern. Schaltet auch den Fusionsreaktor frei.' },
-  { id: 'reactor', name: 'Bananen-Fusionsreaktor', branch: 'make', cost: 30, req: 'works3', unlocks: ['reactor'], desc: 'Das Kraftwerk der Bananen.' },
+  { id: 'reactor', name: 'Bananen-Fusionsreaktor', branch: 'make', cost: 30, req: 'works4', unlocks: ['reactor'], desc: 'Das Kraftwerk der Bananen.' },
 
   { id: 'sell2', name: 'Großhandel', branch: 'sell', cost: 2, unlocks: ['sell2'], desc: '50 Bananen/s verkaufen.' },
   { id: 'sell3', name: 'Exportzentrum', branch: 'sell', cost: 8, req: 'sell2', unlocks: ['sell3'], desc: '250 Bananen/s.' },
