@@ -16,7 +16,7 @@ export function SkillModal({ engine, onClose }: { engine: Engine; onClose: () =>
       <div className="robots">
         <section className="robot-card">
           <div className="robot-head"><span className="robot-ico">🌳</span><div><b>Level {sim.playerLevel} · {sim.skillPoints} Skillpunkte frei</b>
-            <small>Jedes Level bringt +{SKILL_POINTS} Skillpunkte – anfangs geht es schnell (Level 2 nach 20 verkauften Bananen), später brauchst du mehr. Noch {fmtInt(span - into)} verkaufte Bananen bis Level {sim.playerLevel + 1}.</small></div></div>
+            <small>Jedes Level bringt +{SKILL_POINTS} Skillpunkte – anfangs geht es schnell (Level 2 nach 8 verkauften Bananen), später brauchst du mehr. Noch {fmtInt(span - into)} verkaufte Bananen bis Level {sim.playerLevel + 1}.</small></div></div>
           <div className="bar sold"><i style={{ width: `${(into / span) * 100}%` }} /></div>
           {!sim.stats.skillGate && <>
             <p className="note">In diesem Spielstand ist noch alles frei baubar. Du kannst den Skilltree einschalten: Was du schon gebaut hast, bleibt freigeschaltet, alles andere musst du dir mit Skillpunkten holen (du bekommst die schon verdienten Punkte sofort).</p>

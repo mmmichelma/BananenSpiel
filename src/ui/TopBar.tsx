@@ -39,7 +39,7 @@ export function TopBar({ engine, onStats, onMenu, onFriends, onSettings, onRoom,
             <span className="emoji-ico">⚡</span><span>{`${fmtInt(sim.power.demand)} / ${fmtInt(sim.power.supply)} kW`}{sim.batteryCap > 0 ? ` · 🔋 ${Math.round(((sim.stats.battery ?? 0) / sim.batteryCap) * 100)} %${sim.batteryFlow > 0.05 ? ' ⬆ lädt' : sim.batteryFlow < -0.05 ? ' ⬇ entlädt' : ''}` : ''}{sim.powerIncome > 0.05 ? ` · +${formatMoney(sim.powerIncome)}/s` : ''}</span>
           </div>
         )}
-        {<button className={'chip' + (sim.stats.skillGate && sim.skillPoints > 0 ? ' money' : '')} title="Level & Skilltree: jedes Level bringt 6 Skillpunkte, das erste schon nach 20 verkauften Bananen" onClick={() => { engine.skillsOpen = true; engine.emit(); }}><span className="emoji-ico">🌳</span><span>{`Lv ${sim.playerLevel} · ${sim.skillPoints} SP`}</span></button>}
+        {<button className={'chip' + (sim.stats.skillGate && sim.skillPoints > 0 ? ' money' : '')} title="Level & Skilltree: jedes Level bringt 8 Skillpunkte, das erste schon nach 8 verkauften Bananen" onClick={() => { engine.skillsOpen = true; engine.emit(); }}><span className="emoji-ico">🌳</span><span>{`Lv ${sim.playerLevel} · ${sim.skillPoints} SP`}</span></button>}
         {sim.stats.ct && (() => {
           const c = sim.stats.ct!, left = Math.max(0, Math.round(c.end - sim.stats.time));
           return <div className="chip" title="Lieferauftrag: liefere die Menge dieses Produkts aus deiner Fabrik an die Verkaufsstände, bevor die Zeit abläuft."><span className="emoji-ico">📦</span><span>{`${STAGES[c.s].name} ${c.got}/${c.need} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · +${formatMoney(c.reward)}`}</span></div>;
