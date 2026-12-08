@@ -391,7 +391,7 @@ export const levelStart = (level: number) => LEVEL_K * (level - 1) * (level - 1)
 export const SKILL_POINTS = 4;
 export interface SkillNode { id: string; name: string; branch: string; cost: number; req?: string; unlocks: string[]; desc: string }
 export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [
-  { id: 'collect', name: 'Sammeln', icon: '🦾' }, { id: 'make', name: 'Verarbeiten', icon: '🏭' }, { id: 'sell', name: 'Verkauf', icon: '💰' },
+  { id: 'make', name: 'Verarbeiten', icon: '🏭' }, { id: 'collect', name: 'Sammeln', icon: '🦾' }, { id: 'sell', name: 'Verkauf', icon: '💰' },
   { id: 'power', name: 'Strom', icon: '⚡' }, { id: 'logi', name: 'Logistik', icon: '📦' },
 ];
 /** Von Anfang an baubar (neue Spiele) */
