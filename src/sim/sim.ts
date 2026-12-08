@@ -1652,54 +1652,73 @@ export class Sim {
     return true;
   }
 
-  /** Darf die ganze Gruppe um (dx, dy) verschoben werden? (ändert nichts) */
-  canMoveMany(ids: number[], dx: number, dy: number): boolean {
+  /** Zielplätze einer Gruppe: um (dx, dy) verschoben und rot× um 90° im Uhrzeigersinn gedreht (wie dir + 1) */
+  private groupTargets(list: Ent[], dx: number, dy: number, rot: number): { e: Ent; x: number; y: number; dir: number }[] {
+    const minX = Math.min(...list.map((e) => e.x)), minY = Math.min(...list.map((e) => e.y));
+    let maxX = 0, maxY = 0;
+    const rel = list.map((e) => {
+      const w = e.kind === 'belt' ? 1 : e.w, h = e.kind === 'belt' ? 1 : e.h;
+      maxX = Math.max(maxX, e.x - minX + w); maxY = Math.max(maxY, e.y - minY + h);
+      return { e, x: e.x - minX, y: e.y - minY, w, h, dir: e.dir };
+    });
+    let H = maxY, W = maxX;
+    for (let r = 0; r < (rot & 3); r++) {
+      for (const q of rel) { const nx = H - q.y - q.h, ny = q.x; q.x = nx; q.y = ny; [q.w, q.h] = [q.h, q.w]; q.dir = (q.dir + 1) % 4; }
+      [W, H] = [H, W];
+    }
+    return rel.map((q) => ({ e: q.e, x: minX + dx + q.x, y: minY + dy + q.y, dir: q.dir }));
+  }
+
+  /** Darf die ganze Gruppe um (dx, dy) verschoben (und gedreht) werden? (ändert nichts) */
+  canMoveMany(ids: number[], dx: number, dy: number, rot = 0): boolean {
     const set = new Set(ids);
     const list = ids.map((id) => this.ents.get(id)).filter(Boolean) as Ent[];
-    if (!list.length || list.length !== ids.length || (!dx && !dy)) return false;
-    const freeFor = (x: number, y: number, self: number) => {
+    if (!list.length || list.length !== ids.length || (!dx && !dy && !(rot & 3))) return false;
+    const freeFor = (x: number, y: number) => {
       if (!inBounds(x, y)) return false;
       const i = tileIndex(x, y);
       if (this.pile[i]) return false;
       const t = this.tiles[i];
       return !t || set.has(t);
     };
-    for (const e of list) {
+    for (const { e, x: nx, y: ny, dir } of this.groupTargets(list, dx, dy, rot)) {
       if (e.kind === 'belt') {
-        const nx = e.x + dx, ny = e.y + dy;
-        if (!freeFor(nx, ny, e.id) || (this.onRoad(nx, ny) && !this.onRoad(e.x, e.y))) return false;
+        if (!freeFor(nx, ny) || (this.onRoad(nx, ny) && !this.onRoad(e.x, e.y))) return false;
         continue;
       }
       if (BUILDINGS[e.type].fixed) return false;
-      const nx = e.x + dx, ny = e.y + dy;
-      for (const [cx, cy] of this.footprint(e.type, nx, ny, e.dir)) if (!freeFor(cx, cy, e.id) || this.onRoad(cx, cy, e.id)) return false;
-      if (this.sellForbidden(e.type, nx, ny, e.dir)) return false;
+      for (const [cx, cy] of this.footprint(e.type, nx, ny, dir)) if (!freeFor(cx, cy) || this.onRoad(cx, cy, e.id)) return false;
+      if (this.sellForbidden(e.type, nx, ny, dir)) return false;
     }
     return true;
   }
 
-  /** Mehrere markierte Teile zusammen verschieben – Bänder behalten ihre Ladung, Gebäude ihren Inhalt */
-  moveMany(ids: number[], dx: number, dy: number): boolean {
+  /** Mehrere markierte Teile zusammen verschieben (und als Ganzes drehen) – Bänder behalten ihre Ladung, Gebäude ihren Inhalt */
+  moveMany(ids: number[], dx: number, dy: number, rot = 0): boolean {
     ids = [...new Set(ids)];
-    if (!this.canMoveMany(ids, dx, dy)) return false;
+    if (!this.canMoveMany(ids, dx, dy, rot)) return false;
     const list = ids.map((id) => this.ents.get(id)!) as Ent[];
-    const old = list.map((e) => ({ e, x: e.x, y: e.y }));
+    const targets = this.groupTargets(list, dx, dy, rot);
+    const old = list.map((e) => ({ e, x: e.x, y: e.y, dir: e.dir }));
+    const setPos = (e: Ent, x: number, y: number, dir: number) => {
+      e.x = x; e.y = y; e.dir = dir;
+      if (e.kind === 'building') { [e.w, e.h] = rotatedSize(BUILDINGS[e.type], dir); e.radTiles = null; }
+    };
     for (const e of list) this.occupy(e, false);
     const done: Ent[] = [];
     let ok = true;
     // Gebäude zuerst (wegen Straßen der Verkaufsstände), dann Bänder
-    for (const e of [...list.filter((q) => q.kind === 'building'), ...list.filter((q) => q.kind === 'belt')]) {
-      const nx = e.x + dx, ny = e.y + dy;
-      const fits = e.kind === 'belt' ? this.cellFree(nx, ny) : this.canPlace(e.type, nx, ny, e.dir, e.id);
+    for (const t of [...targets.filter((q) => q.e.kind === 'building'), ...targets.filter((q) => q.e.kind === 'belt')]) {
+      const e = t.e;
+      const fits = e.kind === 'belt' ? this.cellFree(t.x, t.y) : this.canPlace(e.type, t.x, t.y, t.dir, e.id);
       if (!fits) { ok = false; break; }
-      e.x = nx; e.y = ny;
-      if (e.kind === 'building') e.radTiles = null;
+      setPos(e, t.x, t.y, t.dir);
       this.occupy(e, true);
       done.push(e);
     }
     if (!ok) {
       for (const e of done) this.occupy(e, false);
-      for (const o of old) { o.e.x = o.x; o.e.y = o.y; if (o.e.kind === 'building') o.e.radTiles = null; this.occupy(o.e, true); }
+      for (const o of old) { setPos(o.e, o.x, o.y, o.dir); this.occupy(o.e, true); }
       return false;
     }
     let sell = false;
@@ -1707,6 +1726,15 @@ export class Sim {
     if (sell) this.ensureRoads();
     this.changed();
     return true;
+  }
+
+  /** Bauplan um 90° im Uhrzeigersinn drehen (für die Vorschau beim Drehen einer Gruppe) */
+  rotateBlueprint(bp: Blueprint): Blueprint {
+    const entries = bp.entries.map((q) => {
+      const [w, h] = q.belt ? [1, 1] : rotatedSize(BUILDINGS[q.type!], q.dir);
+      return { ...q, dx: bp.h - q.dy - h, dy: q.dx, dir: (q.dir + 1) % 4 };
+    });
+    return { entries, w: bp.h, h: bp.w };
   }
 
   upgradePrice(id: number): number | null {

@@ -97,7 +97,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
           </button>
         ))}
         <div className="sep" />
-        {(t.kind === 'build' || t.kind === 'belt' || t.kind === 'move') && (
+        {(t.kind === 'build' || t.kind === 'belt' || t.kind === 'move' || t.kind === 'moveMany') && (
           <button className="tool" onClick={() => engine.rotateTool()} title="Drehen (R)"><IconRotate /><span>Drehen</span></button>
         )}
         <button className="tool" disabled={!engine.sim.canUndo(engine.pid)} onClick={() => engine.undo()} title="Letzte Bauaktion rückgängig (Strg+Z) – volle Erstattung">

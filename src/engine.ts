@@ -24,7 +24,7 @@ export type Tool =
   | { kind: 'demolish' }
   | { kind: 'move'; id: number; dir: number }
   | { kind: 'paste'; bp: Blueprint }
-  | { kind: 'moveMany'; ids: number[]; bp: Blueprint; x0: number; y0: number };
+  | { kind: 'moveMany'; ids: number[]; bp: Blueprint; x0: number; y0: number; rot: number };
 
 interface Pointer { x: number; y: number; sx: number; sy: number; type: string; button: number }
 type Gesture = 'none' | 'pending' | 'pan' | 'rotate' | 'box' | 'beltDrag' | 'demolishBox' | 'place' | 'pinch';
@@ -1369,6 +1369,8 @@ export class Engine {
   rotateTool() {
     const t = this.tool;
     if (t.kind === 'build' || t.kind === 'belt' || t.kind === 'move') { t.dir = (t.dir + 1) % 4; this.updatePreview(); this.emit(); return; }
+    if (t.kind === 'moveMany') { t.rot = (t.rot + 1) % 4; t.bp = this.sim.rotateBlueprint(t.bp); this.updatePreview(); this.emit(); return; }
+    if (this.selection.length > 1) { this.startMove(); const m = this.tool; if (m.kind === 'moveMany') this.rotateTool(); return; }
     if (this.selection.length === 1) {
       const e = this.sim.get(this.selection[0]);
       if (e && e.kind === 'building' && !this.sim.canPlace(e.type, e.x, e.y, (e.dir + 1) % 4, e.id)) { this.toast('Drehen nicht möglich – kein Platz.', 'bad'); return; }
@@ -1416,8 +1418,8 @@ export class Engine {
       const bp = this.sim.copy(ids);
       if (!bp || !ids.length) return;
       const list = ids.map((id) => this.sim.get(id)!);
-      this.setTool({ kind: 'moveMany', ids, bp, x0: Math.min(...list.map((e) => e.x)), y0: Math.min(...list.map((e) => e.y)) });
-      this.toast(isEn() ? `Moving ${ids.length} parts – click the new spot.` : `${ids.length} Teile verschieben – klicke auf den neuen Platz.`);
+      this.setTool({ kind: 'moveMany', ids, bp, x0: Math.min(...list.map((e) => e.x)), y0: Math.min(...list.map((e) => e.y)), rot: 0 });
+      this.toast(isEn() ? `Moving ${ids.length} parts – click the new spot (R rotates).` : `${ids.length} Teile verschieben – klicke auf den neuen Platz (R dreht).`);
       return;
     }
     if (this.selection.length !== 1) return;
@@ -1656,7 +1658,7 @@ export class Engine {
       }
     } else if (t.kind === 'moveMany' && h) {
       const ox = h.x - Math.floor(t.bp.w / 2), oy = h.y - Math.floor(t.bp.h / 2);
-      const valid = this.sim.canMoveMany(t.ids, ox - t.x0, oy - t.y0);
+      const valid = this.sim.canMoveMany(t.ids, ox - t.x0, oy - t.y0, t.rot);
       r.preview = { kind: 'blueprint', blueprint: t.bp, x: ox, y: oy, valid };
       if (at) this.tooltip = { x: at.x, y: at.y, ok: valid, text: isEn() ? `Move ${t.ids.length} parts${valid ? '' : ' (no room)'}` : `${t.ids.length} Teile verschieben${valid ? '' : ' (kein Platz)'}` };
     } else if (t.kind === 'paste' && h) {
@@ -1876,8 +1878,8 @@ export class Engine {
     } else if (t.kind === 'moveMany') {
       const ox = tile.x - Math.floor(t.bp.w / 2), oy = tile.y - Math.floor(t.bp.h / 2);
       const dx = ox - t.x0, dy = oy - t.y0;
-      if (!this.sim.canMoveMany(t.ids, dx, dy)) { this.toast(isEn() ? 'No room here.' : 'Hier ist kein Platz.', 'bad'); return; }
-      this.run({ k: 'moveMany', ids: t.ids, dx, dy });
+      if (!this.sim.canMoveMany(t.ids, dx, dy, t.rot)) { this.toast(isEn() ? 'No room here.' : 'Hier ist kein Platz.', 'bad'); return; }
+      this.run({ k: 'moveMany', ids: t.ids, dx, dy, rot: t.rot });
       this.setTool({ kind: 'select' });
       this.select(t.ids);
     } else if (t.kind === 'paste') {

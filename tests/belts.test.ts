@@ -306,3 +306,43 @@ describe('Mehrere Teile zusammen verschieben', () => {
     expect(sim.audit().total).toBe(TOTAL);
   });
 });
+
+describe('Gruppe als Ganzes drehen', () => {
+  it('Maschine mit Zu- und Abband: nach dem Drehen hängt alles noch zusammen und läuft', async () => {
+    const { Sim, mainInputCell, outputCell } = await import('../src/sim/sim');
+    const { PILE_CX, PILE_CY, TOTAL } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.money = 1e9; sim.stats.reqPower = false; sim.stats.skillGate = false;
+    const x0 = PILE_CX + 40, y0 = PILE_CY + 25;
+    const m = sim.place('peeler', x0 + 3, y0, 0)!;
+    const ids = [m.id];
+    const [ix, iy] = mainInputCell(m), [ox, oy] = outputCell(m);
+    for (let i = 0; i < 3; i++) { sim.placeBelt(ix - i, iy, 0, 0); ids.push(sim.entAt(ix - i, iy)!.id); }
+    for (let i = 0; i < 3; i++) { sim.placeBelt(ox + i, oy, 0, 0); ids.push(sim.entAt(ox + i, oy)!.id); }
+    for (let r = 1; r <= 3; r++) {
+      expect(sim.moveMany(ids, 0, 12 * r, 1)).toBe(true);
+      expect(m.dir).toBe(r);
+      // Zuband zeigt weiterhin in den Haupteingang, Abband liegt am Ausgang
+      const [nix, niy] = mainInputCell(m), [nox, noy] = outputCell(m);
+      const feed: any = sim.entAt(nix, niy), out: any = sim.entAt(nox, noy);
+      expect(feed?.kind).toBe('belt'); expect(feed.dir).toBe(m.dir);
+      expect(out?.kind).toBe('belt'); expect(out.dir).toBe(m.dir);
+    }
+    expect(sim.audit().total).toBe(TOTAL);
+  });
+
+  it('Bauplan-Drehung passt zur echten Drehung', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const { PILE_CX, PILE_CY } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.money = 1e9; sim.stats.skillGate = false;
+    const x0 = PILE_CX + 40, y0 = PILE_CY + 25;
+    const a = sim.place('peeler', x0, y0, 0)!; sim.placeBelt(x0 - 1, y0 + 1, 0, 0); const bl = sim.entAt(x0 - 1, y0 + 1)!;
+    const ids = [a.id, bl.id];
+    const bp = sim.rotateBlueprint(sim.copy(ids)!);
+    expect(sim.moveMany(ids, 0, 10, 1)).toBe(true);
+    const after = sim.copy(ids)!;
+    const key = (q: any) => `${q.belt}|${q.type}|${q.dx}|${q.dy}|${q.dir}`;
+    expect(after.entries.map(key).sort()).toEqual(bp.entries.map(key).sort());
+  });
+});
