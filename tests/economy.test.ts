@@ -618,3 +618,21 @@ it('Plasmawerk: Premium → Fusions-Kern', () => {
   expect(out).toBeGreaterThan(0);
   expect(STAGES[S.core].fuel).toBe(true);
 });
+
+it('Skillpunkte lassen sich gegen Geld tauschen', () => {
+  const sim = Sim.newGame();
+  sim.stats.skillGate = true; sim.stats.sold = 16 * 9; // Level 4 → 24 Punkte
+  const pts = sim.skillPoints, val = sim.skillPointValue, m0 = sim.money;
+  expect(pts).toBeGreaterThan(2);
+  expect(validCmd({ k: 'spCash', n: 2 })).toBe(true);
+  expect(applyCmd(sim, 'me', { k: 'spCash', n: 2 })).toBe(true);
+  expect(sim.skillPoints).toBe(pts - 2);
+  expect(sim.money).toBe(m0 + 2 * val);
+  expect(applyCmd(sim, 'me', { k: 'spCash', n: 9999 })).toBe(true);
+  expect(sim.skillPoints).toBe(0);
+  expect(applyCmd(sim, 'me', { k: 'spCash', n: 1 })).toBe(false);
+  const cashed = sim.stats.spCash;
+  sim.stats.sold = 0; // Bilanz wieder stimmig
+  const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+  expect(copy.stats.spCash).toBe(cashed);
+});

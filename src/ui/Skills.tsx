@@ -4,7 +4,7 @@
 import type { Engine } from '../engine';
 import { SKILLS, SKILL_BRANCHES, levelStart, SKILL_POINTS, BUILDINGS } from '../sim/defs';
 import { Modal } from './Modals';
-import { fmtInt } from './format';
+import { fmtInt, formatMoney } from './format';
 
 export function SkillModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const sim = engine.sim;
@@ -18,6 +18,10 @@ export function SkillModal({ engine, onClose }: { engine: Engine; onClose: () =>
           <div className="robot-head"><span className="robot-ico">🌳</span><div><b>Level {sim.playerLevel} · {sim.skillPoints} Skillpunkte frei</b>
             <small>Jedes Level bringt +{SKILL_POINTS} Skillpunkte – anfangs geht es schnell (Level 2 nach 16 verkauften Bananen), später brauchst du mehr. Noch {fmtInt(span - into)} verkaufte Bananen bis Level {sim.playerLevel + 1}.</small></div></div>
           <div className="bar sold"><i style={{ width: `${(into / span) * 100}%` }} /></div>
+          {sim.skillPoints > 0 && <div className="actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            <button className="btn ghost" onClick={() => engine.run({ k: 'spCash', n: 1 })}>💰 1 Punkt → {formatMoney(sim.skillPointValue)}</button>
+            {sim.skillPoints > 1 && <button className="btn ghost" onClick={() => engine.run({ k: 'spCash', n: sim.skillPoints })}>💰 Alle {sim.skillPoints} Punkte → {formatMoney(sim.skillPoints * sim.skillPointValue)}</button>}
+          </div>}
           {!sim.stats.skillGate && <>
             <p className="note">In diesem Spielstand ist noch alles frei baubar. Du kannst den Skilltree einschalten: Was du schon gebaut hast, bleibt freigeschaltet, alles andere musst du dir mit Skillpunkten holen (du bekommst die schon verdienten Punkte sofort).</p>
             <button className="btn" onClick={() => engine.run({ k: 'skillOn' })}>🌳 Skilltree einschalten</button>

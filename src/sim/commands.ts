@@ -13,6 +13,7 @@ export type Cmd =
   | { k: 'demolish'; ids: number[] }
   | { k: 'rotate'; id: number }
   | { k: 'move'; id: number; x: number; y: number; dir: number }
+  | { k: 'spCash'; n: number }
   | { k: 'moveMany'; ids: number[]; dx: number; dy: number }
   | { k: 'upgrade'; ids: number[] }
   | { k: 'toggle'; ids: number[] }
@@ -64,6 +65,7 @@ export function validCmd(c: unknown): c is Cmd {
     case 'salvage': case 'undo': case 'drone': return true;
     case 'dronesOff': return typeof o.off === 'boolean';
     case 'skillOn': return true;
+    case 'spCash': return int(o.n, 1, 100000);
     case 'skill': return typeof o.id === 'string' && o.id.length < 32;
     case 'droneUp': return o.up === 'speed' || o.up === 'cap';
     case 'research': return typeof o.id === 'string' && o.id.length < 20;
@@ -117,6 +119,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'dronesOff': return sim.setDronesOff(c.off);
     case 'skill': return sim.buySkill(c.id);
     case 'skillOn': return sim.enableSkillGate();
+    case 'spCash': return sim.cashSkillPoints(c.n);
     case 'research': return sim.buyResearch(c.id);
     case 'builder': return c.on === undefined ? sim.buyBuilder() : sim.setBuilder(c.on);
     case 'manager': return c.on === undefined ? sim.buyManager() : sim.setManager(c.on);

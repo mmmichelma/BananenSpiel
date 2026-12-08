@@ -139,6 +139,7 @@ export interface Stats {
   bmCells?: number[];  // Felder der vom Bau-Manager gelegten Bänder
   skillGate?: boolean; // neue Spiele: Gebäude erst über den Technologiebaum freischalten
   skills?: string[];   // freigeschaltete Skills
+  spCash?: number;     // in Geld umgetauschte Skillpunkte
   handGate?: boolean; // neue Spiele: Sammler/Drohnen erst nach HAND_GATE Hand-Upgrades
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
@@ -1339,7 +1340,17 @@ export class Sim {
   get playerLevel(): number { return 1 + Math.floor(Math.sqrt(this.stats.sold / LEVEL_K)); }
   get skillPointsEarned(): number { return (this.playerLevel - 1) * SKILL_POINTS; }
   get skillPointsSpent(): number { let n = 0; for (const id of this.stats.skills ?? []) n += SKILLS.find((k) => k.id === id)?.cost ?? 0; return n; }
-  get skillPoints(): number { return this.skillPointsEarned - this.skillPointsSpent; }
+  get skillPoints(): number { return this.skillPointsEarned - this.skillPointsSpent - (this.stats.spCash ?? 0); }
+  /** Geld für einen Skillpunkt – steigt mit dem Level */
+  get skillPointValue(): number { const l = this.playerLevel; return Math.round(2000 * l * l); }
+  /** Skillpunkte gegen Geld tauschen */
+  cashSkillPoints(n: number): boolean {
+    n = Math.min(Math.floor(n), this.skillPoints);
+    if (n <= 0) return false;
+    this.money += n * this.skillPointValue;
+    this.stats.spCash = (this.stats.spCash ?? 0) + n;
+    return true;
+  }
   isUnlocked(type: string): boolean {
     if (!this.stats.skillGate || this.stats.creative || START_BUILDINGS.includes(type)) return true;
     const have = this.stats.skills ?? [];
