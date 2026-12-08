@@ -1418,6 +1418,24 @@ export class Sim {
     return b;
   }
 
+  /** Alte Spielstände: Bänder, die seitlich neben dem Tor in eine Maschine/ein Lager liefen, zum Tor umlegen */
+  private fixSideFeeds() {
+    for (const b of this.buildingList()) {
+      const def = BUILDINGS[b.type];
+      if ((def.category !== 'machine' && def.category !== 'storage') || def.recipes) continue;
+      const main = Math.floor(def.h / 2);
+      const side: Belt[] = [];
+      for (let ly = 0; ly < def.h; ly++) {
+        if (ly === main) continue;
+        const [cx, cy] = localToWorld(b.x, b.y, b.dir, def.w, def.h, -1, ly);
+        const e = this.entAt(cx, cy);
+        if (e && e.kind === 'belt' && e.dir === b.dir) side.push(e);
+      }
+      // nächstgelegene zuerst (deterministisch)
+      if (side.length) this.linkBelts(b, side, []);
+    }
+  }
+
   /** Nach dem Bau auf ein Band: ankommende Bänder zum Eingang, den Ausgang zum weiterführenden Band verlegen (kurze Wege) */
   private linkBelts(b: Building, ins: Belt[], outs: Belt[]) {
     const W = MAP_W;
@@ -1468,14 +1486,24 @@ export class Sim {
         if (!p) break;
         chain.push(p); c = p;
       }
+      // Liegt am Eingang schon ein Band, das hineinläuft, darf seitlich in dieses eingemündet werden
+      const mIdx = inCells.length === 1 ? tileIndex(inCells[0][0], inCells[0][1]) : -1;
+      const mainBelt = () => { const m = mIdx >= 0 ? beltAt(mIdx) : null; return m && m.dir === b.dir && !chain.includes(m) ? m : null; };
       for (let k = 0; k < chain.length; k++) {
         const pass = new Set(chain.slice(0, k).map((e) => tileIndex(e.x, e.y)));
-        const goal = (i: number) => inSet.has(i) && (pass.has(i) || i === tileIndex(chain[k].x, chain[k].y) || !this.entAt(i % W, (i / W) | 0));
+        const startI = tileIndex(chain[k].x, chain[k].y);
+        const m = mainBelt();
+        let lastDir = b.dir;
+        const goal = (i: number) => {
+          if (inSet.has(i) && (pass.has(i) || i === startI || !this.entAt(i % W, (i / W) | 0))) { lastDir = b.dir; return true; }
+          if (m && Math.abs((i % W) - m.x) + Math.abs(((i / W) | 0) - m.y) === 1 && dirTo(i, mIdx) !== (m.dir + 2) % 4 && dirTo(i, mIdx) !== m.dir) { lastDir = dirTo(i, mIdx); return true; }
+          return false;
+        };
         const path = bfs(chain[k].x, chain[k].y, goal, new Set([oIdx]), pass);
         if (!path) continue;
         const tier = u.tier;
         for (const e of chain.slice(0, k)) removeBelt(e); // abgekoppelte Reststücke abbauen (erstattet)
-        lay(path, tier, b.dir);
+        lay(path, tier, lastDir);
         break;
       }
     }
@@ -1948,14 +1976,14 @@ export class Sim {
       }
       case 'machine': {
         if (def.recipes) return this.recipeAccept(b, def, it, moveDir, tx, ty);
-        if (moveDir !== b.dir) return false;
+        if (moveDir !== b.dir || this.inputRow(b, tx, ty) !== Math.floor(def.h / 2)) return false; // nur durchs Eingangstor
         if (def.only ? it.s !== def.inStage : it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
         if (b.inBuf.length >= bufferCap(this.speedOf(def, b.level))) return false;
         b.inBuf.push(it);
         return true;
       }
       case 'storage': {
-        if (moveDir !== b.dir || b.inBuf.length >= (def.capacity || 0)) return false;
+        if (moveDir !== b.dir || this.inputRow(b, tx, ty) !== Math.floor(def.h / 2) || b.inBuf.length >= (def.capacity || 0)) return false; // nur durchs Eingangstor
         b.inBuf.push(it);
         return true;
       }
@@ -2637,7 +2665,7 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 4, rv: 2,
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 5, rv: 2,
       drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager }, rs: { ...this.research },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
@@ -2772,6 +2800,7 @@ export class Sim {
     sim.netDirty = true;
     sim.recalcPower();
     if ((d.rv ?? 1) < 2) for (const e of sim.ents.values()) if (e.kind === 'building') { e.road = undefined; e.roadJoin = undefined; } // einmal neu planen (Kreuzungen)
+    if ((d.pv ?? 0) < 5) sim.fixSideFeeds(); // früher ging es durch die ganze Seite hinein – jetzt nur durchs Tor: Bänder umlegen
     if ((sim.stats.freeStore ?? 0) > 1) sim.stats.freeStore = 1; // eingebauter Start-Akku nur noch 1 kWh (Strom kommt vom Bananen-Generator)
     sim.ensureRoads(); // Straßen alter Spielstände (oder ungültige) verlegen; gespeicherte bleiben, wie sie sind
     return sim;

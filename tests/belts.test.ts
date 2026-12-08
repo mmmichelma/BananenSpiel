@@ -242,6 +242,28 @@ describe('Maschine direkt ins Förderband bauen', () => {
     expect(p.processed).toBeGreaterThan(20);
     expect(s.processed).toBeGreaterThan(20);
   });
+  it('nur durchs Eingangstor – alte Spielstände mit seitlichem Band werden beim Laden umgelegt', () => {
+    const sim = Sim.newGame();
+    sim.noRoads = true; sim.money = 1e7;
+    const X = eastEdge(sim), Y = PILE_CY - 1;
+    sim.place('vacuum', X, Y - 1, 0);                 // Ausgang auf Zeile Y
+    line(sim, X + 2, X + 6, Y, 0, 1);                 // läuft in die OBERE Reihe der Schälmaschine (nicht ins Tor)
+    const p = sim.place('peeler', X + 7, Y, 0, { free: true })!;
+    // (das automatische Umlegen beim Bauen hier rückgängig machen: Band wieder in die obere Reihe)
+    for (const e of [...sim.ents.values()]) if (e.kind === 'belt' && e.x === X + 6 && e.y === Y + 1) sim.demolish(e.id);
+    for (const e of [...sim.ents.values()]) if (e.kind === 'belt' && e.x === X + 6 && e.y === Y) e.dir = 0;
+    line(sim, X + 9, X + 12, Y + 1, 0, 1);
+    sim.place('sell1', X + 13, Y, 0);
+    run(sim, 20);
+    expect(p.processed).toBe(0);                      // seitlich kommt nichts mehr hinein
+    const d = JSON.parse(JSON.stringify(sim.serialize()));
+    d.pv = 4;
+    const back = Sim.deserialize(d);
+    back.noRoads = true;
+    run(back, 30);
+    const p2 = back.get(p.id) as Building;
+    expect(p2.processed).toBeGreaterThan(10);
+  });
   it('nicht auf andere Gebäude und nur mit Bandfeldern als Untergrund', () => {
     const sim = Sim.newGame();
     sim.noRoads = true; sim.money = 1e7;

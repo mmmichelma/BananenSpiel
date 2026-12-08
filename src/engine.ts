@@ -1606,7 +1606,7 @@ export class Engine {
       if (!e || e.kind !== 'building') continue;
       const cat = BUILDINGS[e.type].category;
       if (cat === 'sell') return d;
-      if ((cat === 'machine' || cat === 'storage') && e.dir === d && inputCells(e).some(([ix, iy]) => ix === x && iy === y)) return d;
+      if ((cat === 'machine' || cat === 'storage') && e.dir === d && (BUILDINGS[e.type].recipes ? inputCells(e) : [mainInputCell(e)]).some(([ix, iy]) => ix === x && iy === y)) return d;
     }
     return -1;
   }
