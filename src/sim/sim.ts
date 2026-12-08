@@ -690,7 +690,7 @@ export class Sim {
   }
 
   /** Bester Platz für einen neuen Sammler: Bananen in Reichweite, kürzester Bandweg zur Base oder zu einer Bau-Manager-Linie */
-  private planCollectorSite(type: string, extra: number[] = []): { x: number; y: number; dir: number; path: { x: number; y: number; dir: number; i: number }[] } | null {
+  private planCollectorSite(type: string, extra: number[] = [], only?: { building?: Building }): { x: number; y: number; dir: number; path: { x: number; y: number; dir: number; i: number }[] } | null {
     const W = MAP_W, H = MAP_H;
     const par = new Int32Array(W * H).fill(-2), pdir = new Int8Array(W * H), dist = new Int16Array(W * H);
     const queue: number[] = [];
@@ -701,8 +701,15 @@ export class Sim {
       if (par[i] !== -2) return;
       par[i] = -1; pdir[i] = dirToTarget; dist[i] = 1; queue.push(i);
     };
-    for (const b of this.buildings) {
-      if (BUILDINGS[b.type].category !== 'sell' || !b.enabled) continue;
+    // only: nur an das anschließen, woran der Sammler vorher hing (Bänder aus extra bzw. genau dieses Gebäude)
+    for (const b of only ? (only.building ? [only.building] : []) : this.buildings) {
+      const cat = BUILDINGS[b.type].category;
+      if (only && b === only.building) {
+        if (cat === 'sell') { for (const [cx, cy] of this.footprint(b.type, b.x, b.y, b.dir)) for (let d = 0; d < 4; d++) seed(cx + DX[d], cy + DY[d], (d + 2) % 4); }
+        else if (hasInput(b.type)) { const [ix, iy] = mainInputCell(b); seed(ix, iy, b.dir); } // nur durchs Eingangstor
+        continue;
+      }
+      if (cat !== 'sell' || !b.enabled) continue;
       for (const [cx, cy] of this.footprint(b.type, b.x, b.y, b.dir)) for (let d = 0; d < 4; d++) seed(cx + DX[d], cy + DY[d], (d + 2) % 4);
     }
     for (const idx of extra) {
@@ -778,8 +785,14 @@ export class Sim {
     for (const d of this.buildings) {
       if (BUILDINGS[d.type].category !== 'collector' || !d.enabled || d.type === 'wheel') continue;
       if (this.pileInRange(d.type, d.x, d.y, d.level, 1) > 0) continue;
+      // Nur dort wieder andocken, wo der Sammler vorher angeschlossen war:
+      // seine eigene Bandlinie, sonst das Band bzw. Gebäude direkt an seinem Ausgang
       const line = this.privateLine(d);
-      const plan = this.planCollectorSite(d.type, line);
+      const [oxx, oyy] = outputCell(d);
+      const at = this.entAt(oxx, oyy);
+      if (!line.length && !at) continue; // war nirgends angeschlossen → nicht verschieben
+      const targets = line.length ? line : at!.kind === 'belt' ? [tileIndex(oxx, oyy)] : [];
+      const plan = this.planCollectorSite(d.type, targets, { building: !line.length && at && at.kind === 'building' ? at : undefined });
       if (!plan) continue;
       const tier = 0 + (this.entAt(...outputCell(d))?.kind === 'belt' ? (this.entAt(...outputCell(d)) as Belt).tier : 0);
       const cost = plan.path.length * BELT_TIERS[tier].price + buildCost(d.type, d.level);

@@ -467,6 +467,7 @@ it('Bau-Manager: baut nichts Neues, schiebt aber leergeräumte Sammler samt Band
   for (let i = 0; i < SIM_HZ * 20; i++) sim.step();
   expect(sim.stats.grabbed).toBeGreaterThan(0);
   const beltsBefore = [...sim.ents.values()].filter((e) => e.kind === 'belt').length;
+  const oldCells = new Set(plan.path.map((q: any) => q.i));
   const mid = tileIndex(PILE_CX, PILE_CY);
   for (let y = col.y - 9; y <= col.y + 10; y++) for (let x = col.x - 9; x <= col.x + 10; x++) {
     const i = tileIndex(x, y);
@@ -483,6 +484,16 @@ it('Bau-Manager: baut nichts Neues, schiebt aber leergeräumte Sammler samt Band
   expect([...sim.ents.values()].filter((e) => e.kind === 'belt').length).toBeGreaterThanOrEqual(beltsBefore);
   const nb = sim.buildingList().find((b) => b.type === 'grab1')!;
   expect(Math.hypot(nb.x - PILE_CX, nb.y - PILE_CY)).toBeLessThan(Math.hypot(col.x - PILE_CX, col.y - PILE_CY));
+  // er hängt wieder an genau seinem alten Band
+  const { outputCell } = await import('../src/sim/sim');
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+  let [cx, cy] = outputCell(nb); let hit = false;
+  for (let k = 0; k < 400 && !hit; k++) {
+    const e: any = sim.entAt(cx, cy); if (!e || e.kind !== 'belt') break;
+    if (oldCells.has(tileIndex(cx, cy))) hit = true;
+    cx += DX[e.dir]; cy += DY[e.dir];
+  }
+  expect(hit).toBe(true);
 });
 
 it('Kombi-Maschinen: Schäl-Schneider macht aus Roh geschnittene Bananen', async () => {
