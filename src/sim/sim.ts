@@ -133,7 +133,7 @@ export interface Stats {
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
   storeFilled?: boolean; // Start-Speicher einmalig voll geladen
-  freeStore?: number;  // kWh eingebauter Start-Speicher (neue Spiele: 50)
+  freeStore?: number;  // kWh eingebauter Start-Speicher (neue Spiele: 1)
   bmCols?: number[];   // vom Bau-Manager gebaute Sammler
   bm?: { on: boolean; n: number; moved?: number }; // Bau-Manager (gekauft, an/aus, Anzahl gebauter Sammler)
   bmCells?: number[];  // Felder der vom Bau-Manager gelegten Bänder
@@ -2772,6 +2772,7 @@ export class Sim {
     sim.netDirty = true;
     sim.recalcPower();
     if ((d.rv ?? 1) < 2) for (const e of sim.ents.values()) if (e.kind === 'building') { e.road = undefined; e.roadJoin = undefined; } // einmal neu planen (Kreuzungen)
+    if ((sim.stats.freeStore ?? 0) > 1) sim.stats.freeStore = 1; // eingebauter Start-Akku nur noch 1 kWh (Strom kommt vom Bananen-Generator)
     sim.ensureRoads(); // Straßen alter Spielstände (oder ungültige) verlegen; gespeicherte bleiben, wie sie sind
     return sim;
   }
