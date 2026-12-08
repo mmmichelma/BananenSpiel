@@ -2089,10 +2089,11 @@ export class Sim {
           const lane = b.lanes[(moveDir + 2) % 4];
           const tier = BELT_TIERS[this.nodeTier(b)];
           const spacing = 2 / tier.cap;
-          if (lane.length >= tier.cap) return false;
+          if (lane.length >= tier.cap * 2) return false;
           const last = lane[lane.length - 1];
           let p = 0;
-          if (last) { if (last.p < spacing) return false; p = Math.min(p, last.p - spacing); }
+          // mehrere pro Takt möglich: dicht hintereinander einreihen (auch kurz vor dem Rand) – sonst max. 1 Banane je Takt
+          if (last) { p = Math.min(0, last.p - spacing); if (p < -1) return false; }
           it.p = p;
           it.dp = 0;
           it.o = 0;
@@ -2487,7 +2488,7 @@ export class Sim {
   private laneFree(b: Building, d: number, spacing: number): boolean {
     const lane = b.lanes[4 + d];
     const last = lane[lane.length - 1];
-    return lane.length < BELT_TIERS[b.level - 1].cap && (!last || last.p >= spacing);
+    return lane.length < Math.max(2, Math.ceil(2 / spacing)) && (!last || last.p - spacing >= -1);
   }
 
   // Wohin fährt eine Banane, die von Seite `side` die Mitte erreicht?
@@ -2556,17 +2557,21 @@ export class Sim {
         : [0, 1, 2, 3].map((k) => (b.rr2 + k) % 4);
       let guard = 0;
       let progress = true;
+      // Die Schlange rückt beim Übergeben nach: je Takt so viele Bananen, wie in dv hineinpassen (nicht nur eine)
+      const slid = [0, 0, 0, 0];
       while (progress && guard++ < 64) {
         progress = false;
         for (const side of order) {
           const lane = b.lanes[side];
-          if (!lane.length || lane[0].p < 1) continue;
+          if (!lane.length || lane[0].p + slid[side] < 1 || slid[side] > dv) continue;
           const d = this.nodeExit(b, lane[0], side, spacing);
           if (d < 0) { stuck = true; continue; }
           const it = lane.shift()!;
-          it.p = 0;
+          const out = b.lanes[4 + d], lastOut = out[out.length - 1];
+          it.p = lastOut ? Math.min(0, lastOut.p - spacing) : 0;
           it.dp = 0;
-          b.lanes[4 + d].push(it);
+          out.push(it);
+          if (lane.length) slid[side] = Math.max(slid[side], 1 - lane[0].p);
           moved = true;
           progress = true;
           if (!b.prio || b.type !== 'merger') b.rr2 = (side + 1) % 4;
