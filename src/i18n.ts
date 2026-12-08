@@ -413,7 +413,7 @@ const PAIRS: [string, string][] = [
   ['. Zutaten bestellst du im', '. You order ingredients in the'],
   ['und lieferst sie mit der', 'and deliver them with the'],
   [', füttert den', ', feeds the'],
-  ['An / Aus', 'On / Off'],
+  ['An / Aus', 'On / Off'], ['Zusammen verschieben', 'Move together'],
   ['nur Fusions-Bananen-Kerne, von allen Seiten', 'fusion banana cores only, from all sides'],
   ['Du hast den Berg abgetragen', 'You have cleared the mountain'],
   ['Mit Freunden gebaut, mit Bananen bezahlt', 'Built with friends, paid in bananas'],

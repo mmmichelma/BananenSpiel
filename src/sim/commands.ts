@@ -13,6 +13,7 @@ export type Cmd =
   | { k: 'demolish'; ids: number[] }
   | { k: 'rotate'; id: number }
   | { k: 'move'; id: number; x: number; y: number; dir: number }
+  | { k: 'moveMany'; ids: number[]; dx: number; dy: number }
   | { k: 'upgrade'; ids: number[] }
   | { k: 'toggle'; ids: number[] }
   | { k: 'filter'; id: number; stage: number }
@@ -50,6 +51,7 @@ export function validCmd(c: unknown): c is Cmd {
     case 'demolish': case 'upgrade': case 'toggle': return ids(o.ids);
     case 'rotate': return int(o.id, 1, 1e9);
     case 'move': return int(o.id, 1, 1e9) && int(o.x, -10, 500) && int(o.y, -10, 500) && int(o.dir, 0, 3);
+    case 'moveMany': return ids(o.ids) && (o.ids as number[]).length > 0 && int(o.dx, -500, 500) && int(o.dy, -500, 500);
     case 'filter': return int(o.id, 1, 1e9) && int(o.stage, 0, STAGES.length - 1);
     case 'nodeCfg': return int(o.id, 1, 1e9) && (o.outMask === undefined || int(o.outMask, 0, 7))
       && (o.prio === undefined || typeof o.prio === 'boolean') && (o.mask === undefined || int(o.mask, 0, 0x0fffffff));
@@ -103,6 +105,7 @@ function applyCmdInner(sim: Sim, pid: string, c: Cmd): boolean {
     case 'demolish': { let n = 0; for (const id of c.ids) if (sim.demolish(id)) n++; return n > 0; }
     case 'rotate': return sim.rotate(c.id);
     case 'move': return sim.move(c.id, c.x, c.y, c.dir);
+    case 'moveMany': return sim.moveMany(c.ids, c.dx, c.dy);
     case 'upgrade': { let n = 0; for (const id of c.ids) if (sim.upgrade(id)) n++; return n > 0; }
     case 'toggle': for (const id of c.ids) sim.toggle(id); return true;
     case 'filter': sim.setFilter(c.id, c.stage); return true;

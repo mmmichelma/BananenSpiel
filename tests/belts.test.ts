@@ -272,3 +272,39 @@ describe('Maschine direkt ins Förderband bauen', () => {
     expect(sim.place('peeler', X + 1, Y, 0)).toBeNull();
   });
 });
+
+describe('Mehrere Teile zusammen verschieben', () => {
+  it('Maschine + Bänder wandern gemeinsam, Ladung bleibt, Bananen-Summe stimmt', async () => {
+    const { Sim } = await import('../src/sim/sim');
+    const { applyCmd, validCmd } = await import('../src/sim/commands');
+    const { TOTAL, PILE_CX, PILE_CY } = await import('../src/sim/defs');
+    const sim = Sim.newGame();
+    sim.money = 1e9;
+    const x0 = PILE_CX + 40, y0 = PILE_CY + 20;
+    const m = sim.place('peeler', x0 + 3, y0, 0)!;
+    expect(m).toBeTruthy();
+    const ids = [m.id];
+    for (let i = 0; i < 3; i++) { const b = sim.placeBelt(x0 + i, y0 + Math.floor(m.h / 2), 0, 0); if (b) ids.push((b as any).id ?? sim.entAt(x0 + i, y0 + Math.floor(m.h / 2))!.id); }
+    const belt = sim.entAt(x0, y0 + Math.floor(m.h / 2)) as any;
+    belt.items.push({ s: 0, p: 0.5 });
+    sim.recountPile?.();
+    const cmd = { k: 'moveMany', ids, dx: 0, dy: 6 };
+    expect(validCmd(cmd)).toBe(true);
+    expect(applyCmd(sim, 'me', cmd as any)).toBe(true);
+    expect(sim.get(m.id)!.y).toBe(y0 + 6);
+    expect(sim.entAt(x0, y0 + 6 + Math.floor(m.h / 2))?.id).toBe(belt.id);
+    expect(belt.items.length).toBe(1);
+    expect(sim.entAt(x0, y0 + Math.floor(m.h / 2))).toBeUndefined();
+    // in den Berg geht es nicht – nichts verändert sich
+    const tx = PILE_CX - (x0 + 3), ty = PILE_CY - (y0 + 6);
+    expect(sim.canMoveMany(ids, tx, ty)).toBe(false);
+    expect(sim.moveMany(ids, tx, ty)).toBe(false);
+    expect(sim.get(m.id)!.y).toBe(y0 + 6);
+    // auf ein fremdes Gebäude geht es nicht
+    const other = sim.place('peeler', x0 + 3, y0 + 20, 0)!;
+    expect(sim.moveMany(ids, 0, 14)).toBe(false);
+    expect(sim.get(other.id)!.y).toBe(y0 + 20);
+    belt.items.length = 0;
+    expect(sim.audit().total).toBe(TOTAL);
+  });
+});

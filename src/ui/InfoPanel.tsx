@@ -34,6 +34,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
         <div className="panel-head"><b>{sel.length} Teile ausgewählt</b><button className="x" onClick={close}><IconClose /></button></div>
         <div className="actions">
           <button className="btn" disabled={!cost || sim.money < cost} onClick={() => { engine.upgradeSelection(); sfx.upgrade(); }}><IconUp />Alle verbessern {cost ? formatMoney(cost) : ''}</button>
+          <button className="btn ghost" onClick={() => engine.startMove()}><IconMove />Zusammen verschieben</button>
           <button className="btn ghost" onClick={() => engine.toggleSelection()}><IconPower />An / Aus</button>
           <button className="btn ghost" onClick={() => engine.copySelection()}><IconCopy />Linie kopieren</button>
           <button className="btn danger" onClick={() => engine.demolishSelection()}><IconTrash />Abreißen</button>

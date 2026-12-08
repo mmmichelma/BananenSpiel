@@ -1634,6 +1634,63 @@ export class Sim {
     return true;
   }
 
+  /** Darf die ganze Gruppe um (dx, dy) verschoben werden? (ändert nichts) */
+  canMoveMany(ids: number[], dx: number, dy: number): boolean {
+    const set = new Set(ids);
+    const list = ids.map((id) => this.ents.get(id)).filter(Boolean) as Ent[];
+    if (!list.length || list.length !== ids.length || (!dx && !dy)) return false;
+    const freeFor = (x: number, y: number, self: number) => {
+      if (!inBounds(x, y)) return false;
+      const i = tileIndex(x, y);
+      if (this.pile[i]) return false;
+      const t = this.tiles[i];
+      return !t || set.has(t);
+    };
+    for (const e of list) {
+      if (e.kind === 'belt') {
+        const nx = e.x + dx, ny = e.y + dy;
+        if (!freeFor(nx, ny, e.id) || (this.onRoad(nx, ny) && !this.onRoad(e.x, e.y))) return false;
+        continue;
+      }
+      if (BUILDINGS[e.type].fixed) return false;
+      const nx = e.x + dx, ny = e.y + dy;
+      for (const [cx, cy] of this.footprint(e.type, nx, ny, e.dir)) if (!freeFor(cx, cy, e.id) || this.onRoad(cx, cy, e.id)) return false;
+      if (this.sellForbidden(e.type, nx, ny, e.dir)) return false;
+    }
+    return true;
+  }
+
+  /** Mehrere markierte Teile zusammen verschieben – Bänder behalten ihre Ladung, Gebäude ihren Inhalt */
+  moveMany(ids: number[], dx: number, dy: number): boolean {
+    ids = [...new Set(ids)];
+    if (!this.canMoveMany(ids, dx, dy)) return false;
+    const list = ids.map((id) => this.ents.get(id)!) as Ent[];
+    const old = list.map((e) => ({ e, x: e.x, y: e.y }));
+    for (const e of list) this.occupy(e, false);
+    const done: Ent[] = [];
+    let ok = true;
+    // Gebäude zuerst (wegen Straßen der Verkaufsstände), dann Bänder
+    for (const e of [...list.filter((q) => q.kind === 'building'), ...list.filter((q) => q.kind === 'belt')]) {
+      const nx = e.x + dx, ny = e.y + dy;
+      const fits = e.kind === 'belt' ? this.cellFree(nx, ny) : this.canPlace(e.type, nx, ny, e.dir, e.id);
+      if (!fits) { ok = false; break; }
+      e.x = nx; e.y = ny;
+      if (e.kind === 'building') e.radTiles = null;
+      this.occupy(e, true);
+      done.push(e);
+    }
+    if (!ok) {
+      for (const e of done) this.occupy(e, false);
+      for (const o of old) { o.e.x = o.x; o.e.y = o.y; if (o.e.kind === 'building') o.e.radTiles = null; this.occupy(o.e, true); }
+      return false;
+    }
+    let sell = false;
+    for (const e of list) if (e.kind === 'building' && BUILDINGS[e.type].category === 'sell' && !BUILDINGS[e.type].fixed) { e.road = undefined; sell = true; }
+    if (sell) this.ensureRoads();
+    this.changed();
+    return true;
+  }
+
   upgradePrice(id: number): number | null {
     const e = this.ents.get(id);
     if (!e) return null;
