@@ -43,7 +43,7 @@ export function BuildBar({ engine }: { engine: Engine }) {
           : d.category === 'supply' ? `${d.rate}/s · wählt eine Zutat`
           : d.category === 'export' ? `${AIRPORT.capacity} pro Flug`
             : d.category === 'sell' ? `${d.rate}/s` : d.capacity ? `${fmtNum(d.capacity, 0)} Plätze` : '',
-        desc: d.desc,
+        desc: d.how ? `${d.desc}\n${d.how}` : d.desc,
         active: t.kind === 'build' && t.type === d.id,
         pick: () => { if (!engine.sim.isUnlocked(d.id)) { engine.toast(`${d.name} ist noch gesperrt – schalte es im Skilltree frei (Skillpunkte: ${engine.sim.skillPoints}).`, 'bad'); engine.skillsOpen = true; engine.emit(); return; } engine.setTool({ kind: 'build', type: d.id, dir: t.kind === 'build' ? t.dir : 0 }); },
         icon: engine.icons[d.id],

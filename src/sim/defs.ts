@@ -67,6 +67,7 @@ export interface BuildingDef {
   w: number;
   h: number;
   desc: string;
+  how?: string;        // ausführliche Anleitung (Tooltip & Info-Fenster)
   speed?: number;      // Sammler & Maschinen: Bananen pro Sekunde
   radius?: number;     // Sammler: Arbeitsradius in Feldern
   inStage?: number;    // Maschinen: benötigter Zustand (bei Werken: niedrigster angenommener)
@@ -115,9 +116,9 @@ const B: BuildingDef[] = [
   { id: 'refiner', name: 'Veredler', category: 'machine', price: 30000, w: 5, h: 5, speed: 8, recipes: true, upgradable: true, desc: 'Stufe 2 (verarbeitet mehrere Stücke gleichzeitig): Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel.' },
   { id: 'plasma', name: 'Plasma-Presse', category: 'machine', price: 400000, w: 7, h: 7, speed: 16, recipes: true, upgradable: true, desc: 'Stufe 3 (Großanlage, viele Stücke gleichzeitig): Veredeltes Produkt + Katalysator → Plasma-Bananenzelle.' },
   { id: 'synth', name: 'Kern-Synthese', category: 'machine', price: 6000000, w: 8, h: 8, speed: 30, recipes: true, upgradable: true, big: true, desc: 'Stufe 4 (Großanlage, viele Stücke gleichzeitig): Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern.' },
-  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 8, h: 8, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Großanlage: Roh, Geschält oder Geschnitten → Gebacken' },
-  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 9, h: 9, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Großanlage: Gebacken bis Schoko → Glasiert' },
-  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 10000000, w: 10, h: 10, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Großanlage: Glasiert bis Verpackt → Premium' },
+  { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 8, h: 8, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Roh / Geschält / Geschnitten → Gebacken', how: 'Ersetzt Schäler, Schneider und Backofen. Führe einfach rohe Bananen vom Sammler hinein. Heraus kommen Gebackene – die passen direkt ins Süßwarenwerk.' },
+  { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 9, h: 9, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Gebacken / Karamell / Schoko → Glasiert', how: 'Ersetzt Karamellisierer, Schoko- und Glasiermaschine. Füttere es mit Gebackenen Bananen (kommen aus dem Bananenwerk oder dem Backofen). Heraus kommen Glasierte – die passen direkt ins Veredelungswerk.' },
+  { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 2500000, w: 10, h: 10, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Glasiert / Veredelt / Verpackt → Premium', how: 'Ersetzt Veredelung, Verpackung und Premium-Maschine. Füttere es mit Glasierten Bananen (kommen aus dem Süßwarenwerk oder der Glasiermaschine). Heraus kommt direkt Premium – das Wertvollste.' },
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 120000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
@@ -423,9 +424,9 @@ export const SKILLS: SkillNode[] = [
   { id: 'refiner', name: 'Veredler', branch: 'make', cost: 7, req: 'blender', unlocks: ['refiner'], desc: 'Schoko-Chips, Kuchen, Riegel.' },
   { id: 'plasma', name: 'Plasma-Presse', branch: 'make', cost: 12, req: 'refiner', unlocks: ['plasma'], desc: 'Plasma-Bananenzelle.' },
   { id: 'synth', name: 'Kern-Synthese', branch: 'make', cost: 20, req: 'plasma', unlocks: ['synth'], desc: 'Fusions-Bananen-Kern.' },
-  { id: 'works1', name: 'Bananenwerk', branch: 'make', cost: 9, req: 'oven', unlocks: ['works1'], desc: 'Großanlage.' },
-  { id: 'works2', name: 'Süßwarenwerk', branch: 'make', cost: 15, req: 'works1', unlocks: ['works2'], desc: 'Großanlage.' },
-  { id: 'works3', name: 'Veredelungswerk', branch: 'make', cost: 23, req: 'works2', unlocks: ['works3'], desc: 'Großanlage.' },
+  { id: 'works1', name: 'Bananenwerk', branch: 'make', cost: 9, req: 'oven', unlocks: ['works1'], desc: 'Großanlage: Roh → Gebacken.' },
+  { id: 'works2', name: 'Süßwarenwerk', branch: 'make', cost: 15, req: 'works1', unlocks: ['works2'], desc: 'Großanlage: Gebacken → Glasiert.' },
+  { id: 'works3', name: 'Veredelungswerk', branch: 'make', cost: 23, req: 'works2', unlocks: ['works3'], desc: 'Großanlage: Glasiert → Premium.' },
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', branch: 'make', cost: 30, req: 'works3', unlocks: ['reactor'], desc: 'Das Kraftwerk der Bananen.' },
 
   { id: 'sell2', name: 'Großhandel', branch: 'sell', cost: 2, unlocks: ['sell2'], desc: '50 Bananen/s verkaufen.' },

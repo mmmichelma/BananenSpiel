@@ -93,7 +93,9 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
         </>}
         {cat === 'machine' && !def.recipes && <>
-          <dt>Verarbeitung</dt><dd>{def.outStage && !def.only && def.outStage - def.inStage! > 1 ? `${STAGES[def.inStage!].short} … ${STAGES[def.outStage - 1].short}` : STAGES[def.inStage!].short} → {STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
+          <dt>Nimmt an</dt><dd>{(def.only || !def.outStage ? [def.inStage!] : Array.from({ length: def.outStage - def.inStage! }, (_, i) => def.inStage! + i)).map((s) => STAGES[s].short).join(' / ')}</dd>
+          <dt>Gibt aus</dt><dd>{STAGES[def.outStage ?? def.inStage! + 1].short}</dd>
+          {def.how && <><dt>So geht’s</dt><dd>{def.how}</dd></>}
           <dt>Qualitätsbonus</dt><dd>×{fmtNum(qualityMult(b.level), 2)}</dd>
         </>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Strombedarf</dt><dd>{fmtNum(powerDemand(def, b.level), 0)} kW{sim.power.factor < 1 ? ` · Versorgung ${fmtPct(sim.power.factor, 0)}` : ''}</dd></>}
@@ -107,7 +109,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Port B (blau)</dt><dd>Zutat: {[...new Set(RECIPES.filter((r) => r.machine === b.type).map((r) => INGREDIENTS[r.ing - ING_BASE].name))].join(', ')}</dd>
           {(() => { const n = sim.recipeNeeds(b); return n.banana || n.ing.length ? <><dt>Es fehlt</dt><dd className="bad">{n.banana ? 'Bananen-Ware (Port A)' : n.ing.map((s) => STAGES[s].name).join(' oder ') + ' (Port B)'}</dd></> : null; })()}
         </>}
-        {cat === 'machine' && !def.recipes && def.h > 1 && <><dt>Einlässe</dt><dd>Haupt: Bodentunnel (grün) · Neben: Trichter (blau)</dd></>}
+        {cat === 'machine' && !def.recipes && def.h > 1 && <><dt>Eingang</dt><dd>nur mittig an der grünen Pfeil-Seite (1 Band breit)</dd></>}
         {cat === 'machine' && <><dt>Eingang</dt><dd>{b.inBuf.length} / {bufferCap(speed)} {b.inBuf.length ? `(${stageSummary(b.inBuf)})` : ''}</dd></>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Ausgang</dt><dd>{b.outBuf.length} / {bufferCap(speed)} {b.outBuf.length ? `(${stageSummary(b.outBuf)})` : ''}</dd></>}
         {cat === 'storage' && <><dt>Bestand</dt><dd>{fmtInt(b.inBuf.length)} / {fmtInt(def.capacity!)}</dd><dt>Inhalt</dt><dd>{stageSummary(b.inBuf)}</dd><dt>Ausgabe</dt><dd>{def.rate}/s</dd></>}
