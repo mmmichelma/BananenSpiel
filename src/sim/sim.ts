@@ -212,7 +212,7 @@ export function outputCell(b: { x: number; y: number; dir: number; type: string 
 }
 /** Alle Ausgänge (erster = Hauptausgang) */
 /** Teiler, Verbinder, Filter und Kreuzung transportieren so viel schneller als ein gleich gutes Band */
-const NODE_BOOST = 2;
+const NODE_BOOST = 4;
 export function outputCells(b: { x: number; y: number; dir: number; type: string }): [number, number][] {
   const def = BUILDINGS[b.type];
   return outputRows(b.type).map((r) => localToWorld(b.x, b.y, b.dir, def.w, def.h, def.w, r));
