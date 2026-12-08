@@ -148,22 +148,20 @@ describe('Förderband-Mechanik', () => {
     expect(sp.lanes.flat().length + sim.salvage.length).toBe(4);
   });
 
-  it('Knoten-Stufe bestimmt den Durchsatz', () => {
+  it('Knoten bremsen nicht: einfacher Verbinder zwischen Turbo-Bändern schafft den vollen Durchsatz', () => {
     const sim = Sim.newGame();
     sim.money = 1e8;
     const X = eastEdge(sim), Y = PILE_CY - 1;
     sim.place('vacuum', X, Y, 0);                       // 10/s
     line(sim, X + 2, X + 4, Y + 1, 0, 2);               // Turbo 15/s
-    const m = sim.place('merger', X + 5, Y + 1, 0)!;    // Stufe 1 = 2/s
+    const m = sim.place('merger', X + 5, Y + 1, 0)!;    // Stufe 1 – läuft trotzdem im Band-Tempo
+    expect(m.level).toBe(1);
     line(sim, X + 6, X + 8, Y + 1, 0, 2);
     const sell = sim.place('sell2', X + 9, Y, 0)!;
     run(sim, 30);
-    const slow = sell.processed;
-    sim.upgrade(m.id); sim.upgrade(m.id);               // Turbo-Stufe
-    expect(m.level).toBe(3);
+    const a = sell.processed;
     run(sim, 30);
-    expect(slow).toBeLessThan(70);
-    expect(sell.processed - slow).toBeGreaterThan(250);
+    expect(sell.processed - a).toBeGreaterThan(250);
   });
 
   it('Mehrere Filter-Zustände gleichzeitig', () => {

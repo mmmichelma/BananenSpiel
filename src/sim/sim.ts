@@ -211,6 +211,8 @@ export function outputCell(b: { x: number; y: number; dir: number; type: string 
   return localToWorld(b.x, b.y, b.dir, def.w, def.h, def.w, Math.floor(def.h / 2));
 }
 /** Alle Ausgänge (erster = Hauptausgang) */
+/** Teiler, Verbinder, Filter und Kreuzung transportieren so viel schneller als ein gleich gutes Band */
+const NODE_BOOST = 2;
 export function outputCells(b: { x: number; y: number; dir: number; type: string }): [number, number][] {
   const def = BUILDINGS[b.type];
   return outputRows(b.type).map((r) => localToWorld(b.x, b.y, b.dir, def.w, def.h, def.w, r));
@@ -2085,7 +2087,7 @@ export class Sim {
         if (NODE_TYPES.has(b.type)) {
           if (!this.nodeAccepts(b, moveDir)) return false;
           const lane = b.lanes[(moveDir + 2) % 4];
-          const tier = BELT_TIERS[b.level - 1];
+          const tier = BELT_TIERS[this.nodeTier(b)];
           const spacing = 2 / tier.cap;
           if (lane.length >= tier.cap) return false;
           const last = lane[lane.length - 1];
@@ -2514,9 +2516,16 @@ export class Sim {
     return -1;
   }
 
+  /** Stufe eines Knotens: mindestens so gut wie das beste angeschlossene Band (sonst wird er zum Flaschenhals) */
+  private nodeTier(b: Building): number {
+    let t = b.level - 1;
+    for (let d = 0; d < 4; d++) { const e = this.entAt(b.x + DX[d], b.y + DY[d]); if (e && e.kind === 'belt' && e.tier > t) t = e.tier; }
+    return t;
+  }
+
   private tickNode(b: Building): { moved: boolean; stuck: boolean; items: number } {
-    const tier = BELT_TIERS[b.level - 1];
-    const dv = tier.speed * DT * 2; // Halb-Band = halbe Feldlänge
+    const tier = BELT_TIERS[this.nodeTier(b)];
+    const dv = tier.speed * DT * 2 * NODE_BOOST; // Halb-Band = halbe Feldlänge; Knoten laufen schneller als Bänder
     const spacing = 2 / tier.cap;
     let moved = false, stuck = false;
     // 1) Ausfahrten: vorne raus ins nächste Feld
