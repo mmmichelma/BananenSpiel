@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { t } from '../i18n';
-import { BUILDINGS, STAGES, BELT_TIERS, RESIZED } from '../sim/defs';
+import { BUILDINGS, STAGES, BELT_TIERS, RESIZED, outputRows } from '../sim/defs';
 import { INGREDIENTS, RECIPES, ING_BASE, FUSION, AIRPORT } from '../sim/recipes';
 import type { Status } from '../sim/sim';
 import { bananaGeometry, gearGeometry, hazardTexture, dripTexture, labelTexture, canvasTexture, rbox, rboxCopy, paintTexture, brushedTexture, treadTexture, ventTexture } from './assets';
@@ -217,12 +217,12 @@ let PORT_REQ: { input: boolean; output: boolean } | null = null;
 let PORT_TYPE = '';
 function ports(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean) {
   if (PLATE_TARGET) { PORT_REQ = { input, output }; return; }
-  drawPorts(p, w, h, input, output, !!BUILDINGS[PORT_TYPE]?.recipes);
+  drawPorts(p, w, h, input, output, !!BUILDINGS[PORT_TYPE]?.recipes, BUILDINGS[PORT_TYPE]?.h === h ? outputRows(PORT_TYPE) : undefined);
 }
-function drawPorts(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean, hoppers: boolean) {
+function drawPorts(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean, hoppers: boolean, outRows: number[] = [Math.floor(h / 2)]) {
   const m = mats();
-  const oz = Math.floor(h / 2) + 0.5 - h / 2;
-  if (output) {
+  for (const row of output ? outRows : []) {
+    const oz = row + 0.5 - h / 2;
     // Ausgabe-Haube mit Gummilamellen und oranger Kante
     const g = group(p, w / 2 - 0.13, 0.16, oz);
     box(g, 0.26, 0.34, 0.68, m.steel, 0, 0.17, 0);
@@ -2618,7 +2618,7 @@ function createModelRaw(type: string): Model {
   m.group.add(wrap);
   m.detail = wrap;
   const req = PORT_REQ as { input: boolean; output: boolean } | null;
-  if (req) { const pg = new THREE.Group(); drawPorts(pg, BUILDINGS[type].w, BUILDINGS[type].h, req.input, req.output, !!BUILDINGS[type].recipes); wrap.add(pg); PORT_REQ = null; }
+  if (req) { const pg = new THREE.Group(); drawPorts(pg, BUILDINGS[type].w, BUILDINGS[type].h, req.input, req.output, !!BUILDINGS[type].recipes, outputRows(type)); wrap.add(pg); PORT_REQ = null; }
   decorate(type, wrap, m.height * sy - 0.15 * (sy - 1));
   m.lod.scale.y = sy;
   m.lod.position.y *= sy;

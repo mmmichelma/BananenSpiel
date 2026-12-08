@@ -636,3 +636,19 @@ it('Skillpunkte lassen sich gegen Geld tauschen', () => {
   const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
   expect(copy.stats.spCash).toBe(cashed);
 });
+
+it('Werke haben drei Ausgänge und verteilen die Ware reihum', async () => {
+  const { outputCells } = await import('../src/sim/sim');
+  const sim = Sim.newGame();
+  sim.money = 1e9; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let w: any = null;
+  for (let k = 0; k < 60 && !w; k++) w = sim.place('works1', PILE_CX + 30 + (k % 6) * 12, PILE_CY + 20 + Math.floor(k / 6) * 12, 0);
+  expect(w).toBeTruthy();
+  const outs = outputCells(w);
+  expect(outs.length).toBe(3);
+  for (const [x, y] of outs) for (let i = 0; i < 4; i++) sim.placeBelt(x + i, y, 0, 0);
+  inject(sim, w, 0, 30);
+  run(sim, 10);
+  const counts = outs.map(([x, y]) => { let n = 0; for (let i = 0; i < 4; i++) { const e: any = sim.entAt(x + i, y); n += e?.items?.length ?? 0; } return n; });
+  for (const c of counts) expect(c).toBeGreaterThan(0);
+});

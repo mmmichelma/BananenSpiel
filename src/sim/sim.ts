@@ -9,7 +9,7 @@ import {
   TOTAL, TOTAL_L2, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
-  isIngredient, SIM_HZ, TRUCK_EVERY, RESIZED,
+  isIngredient, SIM_HZ, TRUCK_EVERY, RESIZED, outputRows,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
   HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_K, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
@@ -209,6 +209,11 @@ export function rotatedSize(def: BuildingDef, dir: number): [number, number] {
 export function outputCell(b: { x: number; y: number; dir: number; type: string }): [number, number] {
   const def = BUILDINGS[b.type];
   return localToWorld(b.x, b.y, b.dir, def.w, def.h, def.w, Math.floor(def.h / 2));
+}
+/** Alle Ausgänge (erster = Hauptausgang) */
+export function outputCells(b: { x: number; y: number; dir: number; type: string }): [number, number][] {
+  const def = BUILDINGS[b.type];
+  return outputRows(b.type).map((r) => localToWorld(b.x, b.y, b.dir, def.w, def.h, def.w, r));
 }
 export function inputCells(b: { x: number; y: number; dir: number; type: string }): [number, number][] {
   const def = BUILDINGS[b.type];
@@ -1878,8 +1883,7 @@ export class Sim {
         if (e.kind === 'belt') return e.dir === moveDir;
         if (NODE_TYPES.has(e.type)) return e.x + DX[moveDir] === b.x && e.y + DY[moveDir] === b.y;
         if (!hasOutput(e.type)) return false;
-        const [ox, oy] = outputCell(e);
-        return ox === b.x && oy === b.y && e.dir === moveDir;
+        return e.dir === moveDir && outputCells(e).some(([ox, oy]) => ox === b.x && oy === b.y);
       };
       const back = feeds(b.x - DX[b.dir], b.y - DY[b.dir], b.dir);
       b.curve = 0;
@@ -2104,12 +2108,25 @@ export class Sim {
 
   private pushOut(b: Building, max = Infinity): number {
     if (!b.outBuf.length) return 0;
-    const [ox, oy] = outputCell(b);
+    const outs = outputCells(b);
     let n = 0;
-    while (b.outBuf.length && n < max) {
-      if (!this.pushInto(ox, oy, b.dir, b.outBuf[0], -1)) break; // -1 = aus einem Gebäude
+    if (outs.length === 1) {
+      const [ox, oy] = outs[0];
+      while (b.outBuf.length && n < max) {
+        if (!this.pushInto(ox, oy, b.dir, b.outBuf[0], -1)) break; // -1 = aus einem Gebäude
+        b.outBuf.shift();
+        n++;
+      }
+      return n;
+    }
+    // Mehrere Ausgänge: reihum verteilen (Startpunkt hängt nur vom Takt ab → deterministisch)
+    let k = this.tick % outs.length, miss = 0;
+    while (b.outBuf.length && n < max && miss < outs.length) {
+      const [ox, oy] = outs[k];
+      k = (k + 1) % outs.length;
+      if (!this.pushInto(ox, oy, b.dir, b.outBuf[0], -1)) { miss++; continue; }
       b.outBuf.shift();
-      n++;
+      n++; miss = 0;
     }
     return n;
   }

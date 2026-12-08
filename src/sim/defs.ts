@@ -165,6 +165,13 @@ for (const b of B) {
 }
 export const BUILDING_LIST = B;
 // Maschinen wachsen mit der Stufe (ältere Spielstände: Gebäude, die jetzt nicht mehr passen, werden mit Geld zurück abgebaut)
+/** Ausgangs-Reihen (lokal, an der Ausgangsseite): die großen Werke haben drei Ausgänge, alle anderen einen in der Mitte */
+export function outputRows(type: string): number[] {
+  const d = BUILDINGS[type];
+  const mid = Math.floor(d.h / 2);
+  if (type.startsWith('works')) return [mid, mid - 3, mid + 3].filter((r) => r >= 0 && r < d.h);
+  return [mid];
+}
 export const RESIZED = new Set(["cutter", "fryer", "oven", "caramel", "choco", "glaze", "refine", "pack", "premium", "blender", "refiner", "plasma", "synth", "combo1", "combo2", "combo3", "combo4", "works1", "works2", "works3"]);
 
 export interface BeltTier {

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, BUILDINGS, machineSpeed, collectorRadius, DX, DY, dayPhaseAt } from '../sim/defs';
 import { AIRPORT, FUSION } from '../sim/recipes';
-import { Sim, Building, Ent, outputCell, inputCells, hasInput, hasOutput, rotatedSize, tileIndex, Blueprint } from '../sim/sim';
+import { Sim, Building, Ent, outputCell, outputCells, inputCells, hasInput, hasOutput, rotatedSize, tileIndex, Blueprint } from '../sim/sim';
 import { PileView } from './pileView';
 import { BeltView } from './beltView';
 import { Effects, formatMoney } from './effects';
@@ -596,17 +596,18 @@ export class GameRenderer {
         m4.compose(v.set(e.x + e.w / 2, 0.035, e.y + e.h / 2), q.identity(), s.set(r, 1, r)); this.poolMesh.setMatrixAt(pn++, m4);
       }
       if ((def.category !== 'machine' && def.category !== 'collector' && def.category !== 'storage') || !hasOutput(e.type)) continue;
-      const [ox, oy] = outputCell(e);
-      const t = this.sim.entAt(ox, oy);
-      if (!t || t.kind !== 'building' || !hasInput(t.type) || n >= 300) continue;
-      q.setFromAxisAngle(up, -e.dir * Math.PI / 2);
-      m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.2, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
-      this.linkBase.setMatrixAt(n, m4); this.linkRail.setMatrixAt(n, m4);
-      m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.27, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
-      this.linkChev.setMatrixAt(n, m4);
-      m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.62 + (n % 3) * 0.12, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
-      this.linkPipe.setMatrixAt(n, m4);
-      n++;
+      for (const [ox, oy] of outputCells(e)) {
+        const t = this.sim.entAt(ox, oy);
+        if (!t || t.kind !== 'building' || !hasInput(t.type) || n >= 300) continue;
+        q.setFromAxisAngle(up, -e.dir * Math.PI / 2);
+        m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.2, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
+        this.linkBase.setMatrixAt(n, m4); this.linkRail.setMatrixAt(n, m4);
+        m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.27, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
+        this.linkChev.setMatrixAt(n, m4);
+        m4.compose(v.set(ox + 0.5 - DX[e.dir] * 0.5, 0.62 + (n % 3) * 0.12, oy + 0.5 - DY[e.dir] * 0.5), q, s.set(1, 1, 1));
+        this.linkPipe.setMatrixAt(n, m4);
+        n++;
+      }
     }
     for (const m of [this.linkBase, this.linkRail, this.linkChev, this.linkPipe]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
     this.poolMesh.count = pn; this.poolMesh.instanceMatrix.needsUpdate = true;
@@ -936,7 +937,7 @@ export class GameRenderer {
     }
     if (t === 'splitter') { [b.dir, (b.dir + 1) % 4, (b.dir + 3) % 4].forEach((d, i) => { if (mask & (1 << i)) place(b.x + DX[d], b.y + DY[d], d, outMat); }); }
     else if (t === 'filter') { place(b.x + DX[b.dir], b.y + DY[b.dir], b.dir, outMat); for (const d of [(b.dir + 1) % 4, (b.dir + 3) % 4]) place(b.x + DX[d], b.y + DY[d], d, outMat); }
-    else if (hasOutput(t)) { const [ox, oy] = outputCell(b); place(ox, oy, b.dir, outMat); }
+    else if (hasOutput(t)) { for (const [ox, oy] of outputCells(b)) place(ox, oy, b.dir, outMat); }
     if (t === 'merger') { for (const d of [b.dir, (b.dir + 1) % 4, (b.dir + 3) % 4]) place(b.x - DX[d], b.y - DY[d], d, inMat); }
     else if (hasInput(t)) { const cells = inputCells(b); const mainRow = Math.floor(cells.length / 2); cells.forEach(([ix, iy], i) => place(ix, iy, b.dir, i === mainRow ? inMat : sideMat, i !== mainRow)); }
   }
