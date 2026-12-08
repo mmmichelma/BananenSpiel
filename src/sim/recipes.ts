@@ -111,9 +111,9 @@ export const AIRPORT = {
   minValue: 9,          // nur hochwertige Ware wird ausgeflogen (Wert pro Stück)
   maxWait: 50,          // Sekunden: spätestens dann startet auch eine nicht volle Maschine (wenn Fracht da ist)
   minLoad: 12,          // …aber mindestens so viele Stück
-  takeoff: 6,           // Sekunden: Rollen und Abheben
-  away: 16,             // Sekunden unterwegs
-  landing: 7,           // Sekunden: Landeanflug und Ausrollen
+  takeoff: 3,           // Sekunden: Rollen und Abheben
+  away: 8,             // Sekunden unterwegs
+  landing: 4,           // Sekunden: Landeanflug und Ausrollen
   priceMult: 1.25,      // Luftfracht-Aufschlag auf den Preis
   comboPerType: 0.12,   // Kombo-Bonus je zusätzlicher Produktsorte an Bord
   comboMaxTypes: 6,     // …bis zu dieser Anzahl zusätzlicher Sorten

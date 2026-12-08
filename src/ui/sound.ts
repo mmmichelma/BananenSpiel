@@ -71,7 +71,7 @@ export const sfx = {
         for (let i = 0; i < 3; i++) later(i * 90, () => tone(1600 + i * 400, 0.25, 'triangle', 0.02 * v, 1, pan)); break;
       case 'pack': case 'premium':                       // Druckluft-Presse
         noise(0.12, 0.3 * v, 4000, 'highpass', pan); later(130, () => { tone(90, 0.15, 'sine', 0.12 * v, 0.6, pan); noise(0.06, 0.25 * v, 400, 'lowpass', pan); }); break;
-      case 'works1': case 'works2': case 'works3':       // Fabrikhalle: Rattern und Stanzen
+      case 'works1': case 'works2': case 'works3': case 'works4':       // Fabrikhalle: Rattern und Stanzen
         for (let i = 0; i < 4; i++) later(i * 100, () => noise(0.05, 0.22 * v, 800 + i * 300, 'bandpass', pan)); tone(70, 0.5, 'square', 0.015 * v, 1, pan); break;
       case 'reactor':                                    // tiefes Kraftwerks-Brummen
         tone(50, 1.2, 'sine', 0.09 * v, 1, pan); tone(100, 1.2, 'sine', 0.04 * v, 1, pan); noise(1.0, 0.08 * v, 250, 'lowpass', pan); break;

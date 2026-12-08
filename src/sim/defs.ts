@@ -3,7 +3,7 @@
  * Diese Datei kennt keine Grafik, nur Zahlen und Regeln.
  */
 
-import { INGREDIENTS, PRODUCTS, ING_BASE } from './recipes';
+import { INGREDIENTS, PRODUCTS, ING_BASE, S as PS } from './recipes';
 
 export const TOTAL = 3_000_000;
 export const TOTAL_L2 = 10_000_000; // Level 2
@@ -119,6 +119,7 @@ const B: BuildingDef[] = [
   { id: 'works1', name: 'Bananenwerk', category: 'machine', price: 100000, w: 8, h: 8, speed: 30, inStage: 0, outStage: 3, upgradable: true, big: true, desc: 'Roh / Geschält / Geschnitten → Gebacken', how: 'Ersetzt Schäler, Schneider und Backofen. Führe einfach rohe Bananen vom Sammler hinein. Heraus kommen Gebackene – die passen direkt ins Süßwarenwerk.' },
   { id: 'works2', name: 'Süßwarenwerk', category: 'machine', price: 1000000, w: 9, h: 9, speed: 25, inStage: 3, outStage: 6, upgradable: true, big: true, desc: 'Gebacken / Karamell / Schoko → Glasiert', how: 'Ersetzt Karamellisierer, Schoko- und Glasiermaschine. Füttere es mit Gebackenen Bananen (kommen aus dem Bananenwerk oder dem Backofen). Heraus kommen Glasierte – die passen direkt ins Veredelungswerk.' },
   { id: 'works3', name: 'Veredelungswerk', category: 'machine', price: 2500000, w: 10, h: 10, speed: 20, inStage: 6, outStage: 9, upgradable: true, big: true, desc: 'Glasiert / Veredelt / Verpackt → Premium', how: 'Ersetzt Veredelung, Verpackung und Premium-Maschine. Füttere es mit Glasierten Bananen (kommen aus dem Süßwarenwerk oder der Glasiermaschine). Heraus kommt direkt Premium – das Wertvollste.' },
+  { id: 'works4', name: 'Plasmawerk', category: 'machine', price: 15000000, w: 11, h: 11, speed: 15, inStage: 9, outStage: PS.plasma, only: true, upgradable: true, big: true, desc: 'Premium → Plasma-Zelle', how: 'Die Stufe nach dem Veredelungswerk. Füttere es mit Premium-Bananen (kommen aus dem Veredelungswerk oder der Premium-Maschine). Heraus kommen Plasma-Bananenzellen – ganz ohne Katalysator. Sie sind mehr wert als Premium und passen in die Kern-Synthese.' },
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', category: 'machine', price: 120000000, w: 15, h: 15, speed: 120, inStage: 0, outStage: 9, upgradable: true, big: true, kw: 300, desc: 'Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt und liefert 300 kW Strom.' },
   // ---------------------------------------------------------------- Verkauf
   { id: 'base', name: 'Bananen-Base', category: 'sell', price: 0, w: 4, h: 3, rate: 20, hidden: true, fixed: true, desc: 'Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s).' },
@@ -385,8 +386,8 @@ export const GOALS: GoalDef[] = [
 export const TRUCK_EVERY: Record<string, number> = { base: 20, sell1: 30, sell2: 24, sell3: 18, sell4: 12, port: 8 };
 
 // ---------------------------------------------------------------- Level & Technologiebaum
-/** Level steigt mit den verkauften Bananen (Level 2 nach 8, Level 5 nach 128, Level 10 nach 648, Level 50 nach 19.208) – je Level SKILL_POINTS Skillpunkte; Skill-Kosten halbiert, damit Freischalten nicht zu lange dauert */
-export const LEVEL_K = 8;
+/** Level steigt mit den verkauften Bananen (Level 2 nach 16, Level 5 nach 256, Level 10 nach 1.296, Level 50 nach 38.416) – je Level SKILL_POINTS Skillpunkte; Skill-Kosten halbiert, damit Freischalten nicht zu lange dauert */
+export const LEVEL_K = 16;
 /** Verkaufte Bananen, ab denen Level L erreicht ist (anfangs schnell, später langsamer) */
 export const levelStart = (level: number) => LEVEL_K * (level - 1) * (level - 1);
 export const SKILL_POINTS = 8; // großzügig: Skilltree soll schnell vorangehen
@@ -427,6 +428,7 @@ export const SKILLS: SkillNode[] = [
   { id: 'works1', name: 'Bananenwerk', branch: 'make', cost: 9, req: 'oven', unlocks: ['works1'], desc: 'Großanlage: Roh → Gebacken.' },
   { id: 'works2', name: 'Süßwarenwerk', branch: 'make', cost: 15, req: 'works1', unlocks: ['works2'], desc: 'Großanlage: Gebacken → Glasiert.' },
   { id: 'works3', name: 'Veredelungswerk', branch: 'make', cost: 23, req: 'works2', unlocks: ['works3'], desc: 'Großanlage: Glasiert → Premium.' },
+  { id: 'works4', name: 'Plasmawerk', branch: 'make', cost: 28, req: 'works3', unlocks: ['works4'], desc: 'Großanlage: Premium → Plasma-Zelle.' },
   { id: 'reactor', name: 'Bananen-Fusionsreaktor', branch: 'make', cost: 30, req: 'works3', unlocks: ['reactor'], desc: 'Das Kraftwerk der Bananen.' },
 
   { id: 'sell2', name: 'Großhandel', branch: 'sell', cost: 2, unlocks: ['sell2'], desc: '50 Bananen/s verkaufen.' },

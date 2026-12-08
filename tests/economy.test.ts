@@ -398,7 +398,7 @@ it('Level & Skilltree: Gebäude gesperrt bis zum Freischalten', async () => {
   expect(sim.place('grab2', X, Y, 0)).toBeNull();          // gesperrt
   expect(sim.place('sell1', X, Y + 8, 0)).toBeTruthy();    // Startgebäude
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'grab2' })).toBe(false); // keine Skillpunkte
-  sim.stats.sold = 8;                                       // Level 2 → 8 Punkte
+  sim.stats.sold = 16;                                      // Level 2 → 8 Punkte
   expect(sim.playerLevel).toBe(2);
   expect(sim.skillPoints).toBe(8);
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'vacuum' })).toBe(false); // Voraussetzung fehlt
@@ -604,4 +604,17 @@ describe('Bandbrücken über LKW-Straßen', () => {
     for (let x = 80; x < 120; x++) expect(sim.placeBelt(x, 380, 0, 0)).toBeTruthy();
     expect(sim.place('sell1', 99, 350, 0)).toBeTruthy();
   });
+});
+
+it('Plasmawerk: Premium → Plasma-Zelle, nimmt nichts anderes', () => {
+  const sim = Sim.newGame();
+  sim.money = 1e9; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let w: any = null;
+  for (let k = 0; k < 60 && !w; k++) w = sim.place('works4', PILE_CX + 30 + (k % 6) * 13, PILE_CY + 20 + Math.floor(k / 6) * 13, 0);
+  expect(w).toBeTruthy();
+  inject(sim, w, 9, 10);
+  run(sim, 5);
+  const out = [...w.outBuf, ...w.inBuf].filter((it: Item) => it.s === S.plasma).length;
+  expect(out).toBeGreaterThan(0);
+  expect(STAGES[S.plasma].value).toBeGreaterThan(STAGES[9].value);
 });

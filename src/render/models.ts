@@ -2440,6 +2440,7 @@ const BUILDERS: Record<string, (type: string) => Model> = {
   works1: (t) => buildWorks(t, mats().panel, mats().yellow, 'BANANENWERK'),
   works2: (t) => buildWorks(t, mats().pink, mats().chocolate, 'SÜSSWARENWERK'),
   works3: (t) => buildWorks(t, mats().purple, mats().gold, 'VEREDELUNGSWERK'),
+  works4: (t) => buildWorks(t, mats().panelBlue, mats().green, 'PLASMAWERK'),
 };
 
 // Größerer, höherer Aufbau (Breite, Höhe) für Sammler, Maschinen, Verkauf und Lager –
@@ -2452,9 +2453,10 @@ GROW.glaze = [1.0, 1.75]; GROW.refine = [1.0, 2.05]; GROW.pack = [1.0, 1.6]; GRO
 GROW.premium = [1.0, 2.25];
 GROW.blender = [1.0, 1.5]; GROW.refiner = [1.0, 1.75]; GROW.plasma = [1.0, 2.0]; GROW.synth = [1.0, 2.2]; GROW.depot = [1.0, 1.0];
 // Maschinen füllen jetzt ihre (je Stufe größere) Grundfläche: horizontal auf Footprint ÷ Modellgröße skaliert
-const NATIVE: Record<string, number> = { premium: 3, plasma: 3, synth: 3, combo4: 3, works1: 5, works2: 5, works3: 5 };
+const NATIVE: Record<string, number> = { premium: 3, plasma: 3, synth: 3, combo4: 3, works1: 5, works2: 5, works3: 5, works4: 5 };
 GROW.combo1 = [1.0, 1.6]; GROW.combo2 = [1.0, 1.9]; GROW.combo3 = [1.0, 2.1]; GROW.combo4 = [1.0, 2.2];
 for (const t of RESIZED) { const k = BUILDINGS[t].w / (NATIVE[t] ?? 2); if (t.startsWith('works')) GROW[t] = [k, k]; else GROW[t][0] = k; }
+GROW.works4 = [BUILDINGS.works4.w / 5, BUILDINGS.works4.w / 5];
 // Kraftwerk und Raumhafen: ganzer Aufbau maßstäblich auf die große Grundfläche (15×15 bzw. 11×11)
 GROW.reactor = [15 / 9, 15 / 9];
 GROW.port = [11 / 6, 11 / 6];
