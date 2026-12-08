@@ -606,15 +606,15 @@ describe('Bandbrücken über LKW-Straßen', () => {
   });
 });
 
-it('Plasmawerk: Premium → Plasma-Zelle, nimmt nichts anderes', () => {
+it('Plasmawerk: Premium → Fusions-Kern', () => {
   const sim = Sim.newGame();
   sim.money = 1e9; sim.stats.reqPower = false; sim.stats.skillGate = false;
   let w: any = null;
   for (let k = 0; k < 60 && !w; k++) w = sim.place('works4', PILE_CX + 30 + (k % 6) * 13, PILE_CY + 20 + Math.floor(k / 6) * 13, 0);
   expect(w).toBeTruthy();
   inject(sim, w, 9, 10);
-  run(sim, 5);
-  const out = [...w.outBuf, ...w.inBuf].filter((it: Item) => it.s === S.plasma).length;
+  run(sim, 8);
+  const out = [...w.outBuf, ...w.inBuf].filter((it: Item) => it.s === S.core).length;
   expect(out).toBeGreaterThan(0);
-  expect(STAGES[S.plasma].value).toBeGreaterThan(STAGES[9].value);
+  expect(STAGES[S.core].fuel).toBe(true);
 });
