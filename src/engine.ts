@@ -10,7 +10,7 @@ import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, resetRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
 import { Cloud } from './net/cloud';
-import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE, NODE_TYPES } from './sim/defs';
+import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE, NODE_TYPES, SKILL_POINTS } from './sim/defs';
 import { GameRenderer, QUALITIES } from './render/world';
 import { saveGame, loadGame, exportFile, readFile, deleteGame } from './storage/idb';
 import { formatMoney } from './render/effects';
@@ -1062,7 +1062,7 @@ export class Engine {
     const st0 = this.sim.stats;
     if ((st0.ctDone ?? 0) > this.ctSeen) { this.ctSeen = st0.ctDone ?? 0; this.toast('📦 Lieferauftrag erfüllt – Belohnung kassiert!', 'good'); sfx.fanfare(); }
     if (st0.skillGate && this.sim.playerLevel > this.lvlSeen) {
-      if (this.lvlSeen > 0) { this.showBanner(`⭐ Level ${this.sim.playerLevel}!`, `+4 Skillpunkte · ${this.sim.skillPoints} frei – im Skilltree ausgeben`); sfx.fanfare(); }
+      if (this.lvlSeen > 0) { this.showBanner(`⭐ Level ${this.sim.playerLevel}!`, `+${SKILL_POINTS} Skillpunkte · ${this.sim.skillPoints} frei – im Skilltree ausgeben`); sfx.fanfare(); }
       this.lvlSeen = this.sim.playerLevel;
     }
     // Prestige: ab 1 Mio $ darf man mit Bonus neu starten (Ziel dann 10 Mio $)

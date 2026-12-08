@@ -384,11 +384,11 @@ export const GOALS: GoalDef[] = [
 export const TRUCK_EVERY: Record<string, number> = { base: 20, sell1: 30, sell2: 24, sell3: 18, sell4: 12, port: 8 };
 
 // ---------------------------------------------------------------- Level & Technologiebaum
-/** Level steigt mit den verkauften Bananen (Level 2 nach 50, Level 5 nach 800, Level 10 nach 4.050, Level 50 nach 120.000) – je Level SKILL_POINTS Skillpunkte */
+/** Level steigt mit den verkauften Bananen (Level 2 nach 50, Level 5 nach 800, Level 10 nach 4.050, Level 50 nach 120.000) – je Level SKILL_POINTS Skillpunkte; Skill-Kosten halbiert, damit Freischalten nicht zu lange dauert */
 export const LEVEL_K = 50;
 /** Verkaufte Bananen, ab denen Level L erreicht ist (anfangs schnell, später langsamer) */
 export const levelStart = (level: number) => LEVEL_K * (level - 1) * (level - 1);
-export const SKILL_POINTS = 4;
+export const SKILL_POINTS = 6; // großzügig: Skilltree soll schnell vorangehen
 export interface SkillNode { id: string; name: string; branch: string; cost: number; req?: string; unlocks: string[]; desc: string }
 export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [
   { id: 'make', name: 'Verarbeiten', icon: '🏭' }, { id: 'collect', name: 'Sammeln', icon: '🦾' }, { id: 'sell', name: 'Verkauf', icon: '💰' },
@@ -397,52 +397,52 @@ export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [
 /** Von Anfang an baubar (neue Spiele) */
 export const START_BUILDINGS = ['base','biogen', 'grab1', 'peeler', 'sell1', 'solarmini', 'splitter', 'merger'];
 export const SKILLS: SkillNode[] = [
-  { id: 'grab2', name: 'Doppelgreifarm', branch: 'collect', cost: 3, unlocks: ['grab2'], desc: 'Schneller sammeln.' },
-  { id: 'vacuum', name: 'Bananensauger', branch: 'collect', cost: 6, req: 'grab2', unlocks: ['vacuum'], desc: 'Saugt Bananen im Radius.' },
-  { id: 'robot', name: 'Sammelroboter', branch: 'collect', cost: 10, req: 'vacuum', unlocks: ['robot'], desc: 'Fährt selbst zu den Bananen.' },
-  { id: 'tower', name: 'Saugturm', branch: 'collect', cost: 14, req: 'vacuum', unlocks: ['tower'], desc: 'Großer Sammelradius.' },
-  { id: 'digger', name: 'Industrieller Bagger', branch: 'collect', cost: 16, req: 'robot', unlocks: ['digger'], desc: 'Gräbt große Mengen ab.' },
-  { id: 'crane', name: 'Portalkran', branch: 'collect', cost: 24, req: 'digger', unlocks: ['crane'], desc: 'Riesiger Sammler.' },
-  { id: 'mega', name: 'Mega-Sammler', branch: 'collect', cost: 30, req: 'crane', unlocks: ['mega'], desc: 'Gewaltige Entnahme.' },
-  { id: 'wheel', name: 'Schaufelradbagger', branch: 'collect', cost: 40, req: 'mega', unlocks: ['wheel'], desc: 'Der größte Sammler.' },
+  { id: 'grab2', name: 'Doppelgreifarm', branch: 'collect', cost: 2, unlocks: ['grab2'], desc: 'Schneller sammeln.' },
+  { id: 'vacuum', name: 'Bananensauger', branch: 'collect', cost: 3, req: 'grab2', unlocks: ['vacuum'], desc: 'Saugt Bananen im Radius.' },
+  { id: 'robot', name: 'Sammelroboter', branch: 'collect', cost: 5, req: 'vacuum', unlocks: ['robot'], desc: 'Fährt selbst zu den Bananen.' },
+  { id: 'tower', name: 'Saugturm', branch: 'collect', cost: 7, req: 'vacuum', unlocks: ['tower'], desc: 'Großer Sammelradius.' },
+  { id: 'digger', name: 'Industrieller Bagger', branch: 'collect', cost: 8, req: 'robot', unlocks: ['digger'], desc: 'Gräbt große Mengen ab.' },
+  { id: 'crane', name: 'Portalkran', branch: 'collect', cost: 12, req: 'digger', unlocks: ['crane'], desc: 'Riesiger Sammler.' },
+  { id: 'mega', name: 'Mega-Sammler', branch: 'collect', cost: 15, req: 'crane', unlocks: ['mega'], desc: 'Gewaltige Entnahme.' },
+  { id: 'wheel', name: 'Schaufelradbagger', branch: 'collect', cost: 20, req: 'mega', unlocks: ['wheel'], desc: 'Der größte Sammler.' },
 
-  { id: 'cutter', name: 'Schneiden & Mixen', branch: 'make', cost: 3, unlocks: ['cutter', 'mixer'], desc: 'Schneidemaschine und Smoothie-Mixer.' },
-  { id: 'fryer', name: 'Chips-Fritteuse', branch: 'make', cost: 4, req: 'cutter', unlocks: ['fryer'], desc: 'Chips: schnelles Geld.' },
-  { id: 'oven', name: 'Backofen', branch: 'make', cost: 5, req: 'cutter', unlocks: ['oven'], desc: 'Gebackene Bananen.' },
-  { id: 'caramel', name: 'Karamellisierer', branch: 'make', cost: 6, req: 'oven', unlocks: ['caramel'], desc: 'Karamell-Stufe.' },
-  { id: 'choco', name: 'Schokoladenmaschine', branch: 'make', cost: 8, req: 'caramel', unlocks: ['choco'], desc: 'Schoko-Stufe.' },
-  { id: 'glaze', name: 'Glasiermaschine', branch: 'make', cost: 10, req: 'choco', unlocks: ['glaze'], desc: 'Glasierte Bananen.' },
-  { id: 'refine', name: 'Veredelungsmaschine', branch: 'make', cost: 12, req: 'glaze', unlocks: ['refine'], desc: 'Veredelte Bananen.' },
-  { id: 'pack', name: 'Verpackungsmaschine', branch: 'make', cost: 15, req: 'refine', unlocks: ['pack'], desc: 'Verpackte Ware.' },
-  { id: 'premium', name: 'Premium-Maschine', branch: 'make', cost: 20, req: 'pack', unlocks: ['premium'], desc: 'Premium-Bananen.' },
-  { id: 'combo1', name: 'Schäl-Schneider', branch: 'make', cost: 4, req: 'cutter', unlocks: ['combo1'], desc: 'Kombi-Maschine: schält und schneidet.' },
-  { id: 'combo2', name: 'Back-Straße', branch: 'make', cost: 8, req: 'caramel', unlocks: ['combo2'], desc: 'Kombi-Maschine: backen und karamellisieren.' },
-  { id: 'combo3', name: 'Edel-Straße', branch: 'make', cost: 18, req: 'refine', unlocks: ['combo3'], desc: 'Kombi-Maschine: Schoko, Glasur, Veredelung.' },
-  { id: 'combo4', name: 'Premium-Straße', branch: 'make', cost: 24, req: 'premium', unlocks: ['combo4'], desc: 'Kombi-Maschine: Verpacken und Premium.' },
-  { id: 'blender', name: 'Zutaten-Mischer', branch: 'make', cost: 6, req: 'cutter', unlocks: ['blender'], desc: 'Banane + Zutat → Chips, Brot, Nektar.' },
-  { id: 'refiner', name: 'Veredler', branch: 'make', cost: 14, req: 'blender', unlocks: ['refiner'], desc: 'Schoko-Chips, Kuchen, Riegel.' },
-  { id: 'plasma', name: 'Plasma-Presse', branch: 'make', cost: 24, req: 'refiner', unlocks: ['plasma'], desc: 'Plasma-Bananenzelle.' },
-  { id: 'synth', name: 'Kern-Synthese', branch: 'make', cost: 40, req: 'plasma', unlocks: ['synth'], desc: 'Fusions-Bananen-Kern.' },
-  { id: 'works1', name: 'Bananenwerk', branch: 'make', cost: 18, req: 'oven', unlocks: ['works1'], desc: 'Großanlage.' },
-  { id: 'works2', name: 'Süßwarenwerk', branch: 'make', cost: 30, req: 'works1', unlocks: ['works2'], desc: 'Großanlage.' },
-  { id: 'works3', name: 'Veredelungswerk', branch: 'make', cost: 45, req: 'works2', unlocks: ['works3'], desc: 'Großanlage.' },
-  { id: 'reactor', name: 'Bananen-Fusionsreaktor', branch: 'make', cost: 60, req: 'works3', unlocks: ['reactor'], desc: 'Das Kraftwerk der Bananen.' },
+  { id: 'cutter', name: 'Schneiden & Mixen', branch: 'make', cost: 2, unlocks: ['cutter', 'mixer'], desc: 'Schneidemaschine und Smoothie-Mixer.' },
+  { id: 'fryer', name: 'Chips-Fritteuse', branch: 'make', cost: 2, req: 'cutter', unlocks: ['fryer'], desc: 'Chips: schnelles Geld.' },
+  { id: 'oven', name: 'Backofen', branch: 'make', cost: 3, req: 'cutter', unlocks: ['oven'], desc: 'Gebackene Bananen.' },
+  { id: 'caramel', name: 'Karamellisierer', branch: 'make', cost: 3, req: 'oven', unlocks: ['caramel'], desc: 'Karamell-Stufe.' },
+  { id: 'choco', name: 'Schokoladenmaschine', branch: 'make', cost: 4, req: 'caramel', unlocks: ['choco'], desc: 'Schoko-Stufe.' },
+  { id: 'glaze', name: 'Glasiermaschine', branch: 'make', cost: 5, req: 'choco', unlocks: ['glaze'], desc: 'Glasierte Bananen.' },
+  { id: 'refine', name: 'Veredelungsmaschine', branch: 'make', cost: 6, req: 'glaze', unlocks: ['refine'], desc: 'Veredelte Bananen.' },
+  { id: 'pack', name: 'Verpackungsmaschine', branch: 'make', cost: 8, req: 'refine', unlocks: ['pack'], desc: 'Verpackte Ware.' },
+  { id: 'premium', name: 'Premium-Maschine', branch: 'make', cost: 10, req: 'pack', unlocks: ['premium'], desc: 'Premium-Bananen.' },
+  { id: 'combo1', name: 'Schäl-Schneider', branch: 'make', cost: 2, req: 'cutter', unlocks: ['combo1'], desc: 'Kombi-Maschine: schält und schneidet.' },
+  { id: 'combo2', name: 'Back-Straße', branch: 'make', cost: 4, req: 'caramel', unlocks: ['combo2'], desc: 'Kombi-Maschine: backen und karamellisieren.' },
+  { id: 'combo3', name: 'Edel-Straße', branch: 'make', cost: 9, req: 'refine', unlocks: ['combo3'], desc: 'Kombi-Maschine: Schoko, Glasur, Veredelung.' },
+  { id: 'combo4', name: 'Premium-Straße', branch: 'make', cost: 12, req: 'premium', unlocks: ['combo4'], desc: 'Kombi-Maschine: Verpacken und Premium.' },
+  { id: 'blender', name: 'Zutaten-Mischer', branch: 'make', cost: 3, req: 'cutter', unlocks: ['blender'], desc: 'Banane + Zutat → Chips, Brot, Nektar.' },
+  { id: 'refiner', name: 'Veredler', branch: 'make', cost: 7, req: 'blender', unlocks: ['refiner'], desc: 'Schoko-Chips, Kuchen, Riegel.' },
+  { id: 'plasma', name: 'Plasma-Presse', branch: 'make', cost: 12, req: 'refiner', unlocks: ['plasma'], desc: 'Plasma-Bananenzelle.' },
+  { id: 'synth', name: 'Kern-Synthese', branch: 'make', cost: 20, req: 'plasma', unlocks: ['synth'], desc: 'Fusions-Bananen-Kern.' },
+  { id: 'works1', name: 'Bananenwerk', branch: 'make', cost: 9, req: 'oven', unlocks: ['works1'], desc: 'Großanlage.' },
+  { id: 'works2', name: 'Süßwarenwerk', branch: 'make', cost: 15, req: 'works1', unlocks: ['works2'], desc: 'Großanlage.' },
+  { id: 'works3', name: 'Veredelungswerk', branch: 'make', cost: 23, req: 'works2', unlocks: ['works3'], desc: 'Großanlage.' },
+  { id: 'reactor', name: 'Bananen-Fusionsreaktor', branch: 'make', cost: 30, req: 'works3', unlocks: ['reactor'], desc: 'Das Kraftwerk der Bananen.' },
 
-  { id: 'sell2', name: 'Großhandel', branch: 'sell', cost: 4, unlocks: ['sell2'], desc: '50 Bananen/s verkaufen.' },
-  { id: 'sell3', name: 'Exportzentrum', branch: 'sell', cost: 15, req: 'sell2', unlocks: ['sell3'], desc: '250 Bananen/s.' },
-  { id: 'sell4', name: 'Globales Vertriebszentrum', branch: 'sell', cost: 30, req: 'sell3', unlocks: ['sell4'], desc: '1.000 Bananen/s.' },
-  { id: 'port', name: 'Bananen-Raumhafen', branch: 'sell', cost: 45, req: 'sell4', unlocks: ['port'], desc: 'Raketen in die ganze Welt.' },
-  { id: 'airport', name: 'Frachtflughafen', branch: 'sell', cost: 15, req: 'sell2', unlocks: ['airport'], desc: 'Fliegt Produkte aus.' },
+  { id: 'sell2', name: 'Großhandel', branch: 'sell', cost: 2, unlocks: ['sell2'], desc: '50 Bananen/s verkaufen.' },
+  { id: 'sell3', name: 'Exportzentrum', branch: 'sell', cost: 8, req: 'sell2', unlocks: ['sell3'], desc: '250 Bananen/s.' },
+  { id: 'sell4', name: 'Globales Vertriebszentrum', branch: 'sell', cost: 15, req: 'sell3', unlocks: ['sell4'], desc: '1.000 Bananen/s.' },
+  { id: 'port', name: 'Bananen-Raumhafen', branch: 'sell', cost: 23, req: 'sell4', unlocks: ['port'], desc: 'Raketen in die ganze Welt.' },
+  { id: 'airport', name: 'Frachtflughafen', branch: 'sell', cost: 8, req: 'sell2', unlocks: ['airport'], desc: 'Fliegt Produkte aus.' },
 
-  { id: 'solar', name: 'Solarfeld', branch: 'power', cost: 2, unlocks: ['solar'], desc: '30 kW tagsüber.' },
-  { id: 'solarpark', name: 'Solarpark', branch: 'power', cost: 6, req: 'solar', unlocks: ['solarpark'], desc: 'Großer Solarpark.' },
-  { id: 'battery', name: 'Akku-Speicher', branch: 'power', cost: 5, req: 'solar', unlocks: ['battery'], desc: 'Strom für die Nacht.' },
-  { id: 'bigbattery', name: 'Großspeicher', branch: 'power', cost: 10, req: 'battery', unlocks: ['bigbattery'], desc: '100 kWh Speicher.' },
-  { id: 'burner', name: 'Schalen-Kraftwerk', branch: 'power', cost: 8, req: 'solar', unlocks: ['burner'], desc: 'Strom aus Bananenschalen.' },
-  { id: 'fusion', name: 'Fusionsreaktor', branch: 'power', cost: 40, req: 'burner', unlocks: ['fusion'], desc: 'Gewaltige Energie.' },
+  { id: 'solar', name: 'Solarfeld', branch: 'power', cost: 1, unlocks: ['solar'], desc: '30 kW tagsüber.' },
+  { id: 'solarpark', name: 'Solarpark', branch: 'power', cost: 3, req: 'solar', unlocks: ['solarpark'], desc: 'Großer Solarpark.' },
+  { id: 'battery', name: 'Akku-Speicher', branch: 'power', cost: 3, req: 'solar', unlocks: ['battery'], desc: 'Strom für die Nacht.' },
+  { id: 'bigbattery', name: 'Großspeicher', branch: 'power', cost: 5, req: 'battery', unlocks: ['bigbattery'], desc: '100 kWh Speicher.' },
+  { id: 'burner', name: 'Schalen-Kraftwerk', branch: 'power', cost: 4, req: 'solar', unlocks: ['burner'], desc: 'Strom aus Bananenschalen.' },
+  { id: 'fusion', name: 'Fusionsreaktor', branch: 'power', cost: 20, req: 'burner', unlocks: ['fusion'], desc: 'Gewaltige Energie.' },
 
-  { id: 'filter', name: 'Filter', branch: 'logi', cost: 2, unlocks: ['filter'], desc: 'Sortiert nach Stufe.' },
-  { id: 'crossing', name: 'Kreuzung', branch: 'logi', cost: 3, unlocks: ['crossing'], desc: 'Bänder kreuzen.' },
-  { id: 'tunnel', name: 'Tunnel', branch: 'logi', cost: 4, req: 'crossing', unlocks: ['tunnelIn', 'tunnelOut'], desc: 'Unter Gebäuden hindurch.' },
-  { id: 'depot', name: 'Zutaten-Lieferstation', branch: 'logi', cost: 5, req: 'blender', unlocks: ['depot'], desc: 'Liefert Zutaten.' },
+  { id: 'filter', name: 'Filter', branch: 'logi', cost: 1, unlocks: ['filter'], desc: 'Sortiert nach Stufe.' },
+  { id: 'crossing', name: 'Kreuzung', branch: 'logi', cost: 2, unlocks: ['crossing'], desc: 'Bänder kreuzen.' },
+  { id: 'tunnel', name: 'Tunnel', branch: 'logi', cost: 2, req: 'crossing', unlocks: ['tunnelIn', 'tunnelOut'], desc: 'Unter Gebäuden hindurch.' },
+  { id: 'depot', name: 'Zutaten-Lieferstation', branch: 'logi', cost: 3, req: 'blender', unlocks: ['depot'], desc: 'Liefert Zutaten.' },
 ];
