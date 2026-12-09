@@ -100,7 +100,7 @@ describe('Förderband-Mechanik', () => {
     const g1 = sim.place('grab2', X, Y, 0)!;            // Ost-West-Linie
     line(sim, X + 2, X + 9, Y + 1, 0);
     const east = sim.place('sell1', X + 10, Y, 0)!;
-    const g2 = sim.place('grab2', X, Y - 6, 0)!;        // zweite Linie: nach Osten, dann nach Süden durch die Kreuzung
+    const g2 = sim.place('grab2', X, Y - 6, 0, { level: 9 })!; // höheres Level: größerer Radius bis zum Berg        // zweite Linie: nach Osten, dann nach Süden durch die Kreuzung
     line(sim, X + 2, X + 4, Y - 5, 0);
     for (let yy = Y - 5; yy <= Y + 4; yy++) if (yy !== Y + 1) sim.placeBelt(X + 5, yy, 1, 0);
     const cross = sim.place('crossing', X + 5, Y + 1, 0)!; // ersetzt das Band
@@ -112,7 +112,7 @@ describe('Förderband-Mechanik', () => {
     // Nichts vermischt: jede Verkaufsstelle bekommt nur Bananen ihrer eigenen Linie
     expect(east.processed).toBeLessThanOrEqual(g1.processed);
     expect(south.processed).toBeLessThanOrEqual(g2.processed);
-    expect(g2.processed - south.processed).toBeLessThanOrEqual(30); // Rest ist noch unterwegs
+    expect(g2.processed - g2.outBuf.length - south.processed).toBeLessThanOrEqual(60); // Rest liegt noch auf den Bändern // Rest ist noch unterwegs
   });
 
   it('Seitliches Einfädeln: Nebenband schiebt sich in Lücken ein', () => {
@@ -152,7 +152,7 @@ describe('Förderband-Mechanik', () => {
     const sim = Sim.newGame();
     sim.money = 1e8;
     const X = eastEdge(sim), Y = PILE_CY - 1;
-    sim.place('vacuum', X, Y, 0);                       // 10/s
+    sim.place('vacuum', X, Y, 0, { level: 3 });         // > 15/s, Radius 5
     line(sim, X + 2, X + 4, Y + 1, 0, 2);               // Turbo 15/s
     const m = sim.place('merger', X + 5, Y + 1, 0)!;    // Stufe 1 – läuft trotzdem im Band-Tempo
     expect(m.level).toBe(1);

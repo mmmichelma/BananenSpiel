@@ -86,15 +86,15 @@ export interface BuildingDef {
 
 const B: BuildingDef[] = [
   // ---------------------------------------------------------------- Sammelmaschinen
-  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 200, w: 2, h: 2, speed: 1, radius: 4, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
-  { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1500, w: 2, h: 2, speed: 3, radius: 5, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
-  { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 8000, w: 2, h: 2, speed: 10, radius: 6, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
-  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 40000, w: 3, h: 3, speed: 25, radius: 7, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
-  { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 180000, w: 3, h: 3, speed: 100, radius: 9, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
-  { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1800000, w: 4, h: 4, speed: 500, radius: 12, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
-  { id: 'tower', name: 'Saugturm', category: 'collector', price: 90000, w: 4, h: 4, speed: 60, radius: 10, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
-  { id: 'crane', name: 'Portalkran', category: 'collector', price: 600000, w: 5, h: 5, speed: 250, radius: 14, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
-  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 6000000, w: 6, h: 6, speed: 1500, radius: 40, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
+  { id: 'grab1', name: 'Kleiner Greifarm', category: 'collector', price: 200, w: 2, h: 2, speed: 1, radius: 3, upgradable: true, desc: 'Greift Bananen aus dem Haufen.' },
+  { id: 'grab2', name: 'Doppelgreifarm', category: 'collector', price: 1500, w: 2, h: 2, speed: 3, radius: 4, upgradable: true, desc: 'Zwei Arme, doppelt so fleißig.' },
+  { id: 'vacuum', name: 'Bananensauger', category: 'collector', price: 8000, w: 2, h: 2, speed: 10, radius: 4, upgradable: true, desc: 'Saugt Bananen durch einen Schlauch.' },
+  { id: 'robot', name: 'Sammelroboter', category: 'collector', price: 40000, w: 3, h: 3, speed: 25, radius: 5, upgradable: true, desc: 'Ein Roboter mit vier Greifern.' },
+  { id: 'digger', name: 'Industrieller Bagger', category: 'collector', price: 180000, w: 3, h: 3, speed: 100, radius: 6, upgradable: true, desc: 'Schaufelt ganze Ladungen.' },
+  { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1800000, w: 4, h: 4, speed: 500, radius: 8, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
+  { id: 'tower', name: 'Saugturm', category: 'collector', price: 90000, w: 4, h: 4, speed: 60, radius: 7, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
+  { id: 'crane', name: 'Portalkran', category: 'collector', price: 600000, w: 5, h: 5, speed: 250, radius: 9, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
+  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 6000000, w: 6, h: 6, speed: 1500, radius: 16, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 200, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 3, h: 3, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
@@ -216,7 +216,7 @@ export const qualityMult = (level: number) => 1 + 0.15 * (level - 1);
 export const UPGRADE_BASE = 0.4;
 export const UPGRADE_GROWTH = 1.7;
 export const upgradeCost = (def: BuildingDef, level: number) => def.price * UPGRADE_BASE * ipow(UPGRADE_GROWTH, level - 1);
-export const collectorRadius = (def: BuildingDef, level: number) => (def.radius || 0) + (level - 1);
+export const collectorRadius = (def: BuildingDef, level: number) => (def.radius || 0) + Math.floor((level - 1) / 2); // +1 Feld alle zwei Level
 // Zwischenspeicher: höchstens 120 – sonst „horten“ sehr schnelle Maschinen tausende Bananen
 export const bufferCap = (speed: number) => Math.min(120, Math.max(4, Math.ceil(speed * 0.6)));
 
