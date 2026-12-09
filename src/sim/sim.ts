@@ -140,6 +140,7 @@ export interface Stats {
   skillGate?: boolean; // neue Spiele: Gebäude erst über den Technologiebaum freischalten
   skills?: string[];   // freigeschaltete Skills
   spCash?: number;     // in Geld umgetauschte Skillpunkte
+  treeDone?: number;   // Level, bei dem der Skilltree komplett war
   handGate?: boolean; // neue Spiele: Sammler/Drohnen erst nach HAND_GATE Hand-Upgrades
   reqPower?: boolean;  // Strom ist Pflicht: ohne Solarmodul läuft keine Maschine (neue Spiele)
   freeKw?: number;     // Gratis-Strom durch Sofort-Bauten
@@ -1346,11 +1347,17 @@ export class Sim {
   /** Automatisierung noch gesperrt? (erst Hände aufrüsten) */
   /** Spielerlevel: je 10.000 verkaufte Bananen eins */
   get playerLevel(): number { return 1 + Math.floor(Math.sqrt(this.stats.sold / LEVEL_K)); }
-  get skillPointsEarned(): number { return (this.playerLevel - 1) * SKILL_POINTS; }
+  /** Skillpunkte: SKILL_POINTS je Level – ist der Skilltree komplett, gibt es danach nur noch 1 Punkt je Level */
+  get skillPointsEarned(): number {
+    const l = this.playerLevel, done = this.stats.treeDone;
+    if (!done || l <= done) return (l - 1) * SKILL_POINTS;
+    return (done - 1) * SKILL_POINTS + (l - done);
+  }
+  get skillTreeComplete(): boolean { const have = this.stats.skills ?? []; return SKILLS.every((k) => have.includes(k.id)); }
   get skillPointsSpent(): number { let n = 0; for (const id of this.stats.skills ?? []) n += SKILLS.find((k) => k.id === id)?.cost ?? 0; return n; }
   get skillPoints(): number { return this.skillPointsEarned - this.skillPointsSpent - (this.stats.spCash ?? 0); }
   /** Geld für einen Skillpunkt – steigt mit dem Level */
-  get skillPointValue(): number { const l = this.playerLevel; return Math.round(2000 * l * l); }
+  get skillPointValue(): number { return 500 * this.playerLevel; }
   /** Skillpunkte gegen Geld tauschen */
   cashSkillPoints(n: number): boolean {
     n = Math.min(Math.floor(n), this.skillPoints);
@@ -2174,6 +2181,7 @@ export class Sim {
     if (this.netDirty) this.rebuild();
     this.tick++;
     if (this.tick % 20 === 1) this.recalcPower();
+    if (this.tick % 20 === 2 && !this.stats.treeDone && this.stats.skillGate && this.skillTreeComplete) this.stats.treeDone = this.playerLevel; // ab jetzt weniger Punkte
     this.stats.time += DT;
     const sec = Math.floor(this.stats.time);
     if (sec !== this.winSec) {

@@ -481,6 +481,7 @@ const DICT = new Map<string, string>(PAIRS);
 
 // Texte mit Zahlen/Namen: Muster -> Übersetzung
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Skilltree komplett – ab jetzt gibt es nur noch \+1 Skillpunkt je Level\. Noch (.+) verkaufte Bananen bis Level (\d+)\.$/, (m) => `Skill tree complete – from now on only +1 skill point per level. ${m[1]} more sold bananas until level ${m[2]}.`],
   [/^Franchise (\d+) \(\+(\d+) %\)$/, (m) => `Franchise ${m[1]} (+${m[2]}%)`], [/^Neues Spiel\+ \(Franchise (\d+): \+(\d+) % Erlös\)$/, (m) => `New Game+ (Franchise ${m[1]}: +${m[2]}% revenue)`], [/^Verkäufe der Fabrik ×([\d.,]+) für 2 Minuten$/, (m) => `Factory sales ×${m[1]} for 2 minutes`],
   [/^⚡ Strommangel: Deine Maschinen laufen nur mit (\d+) %\. Baue ein Solarfeld oder einen Solarpark\.$/, (m) => `⚡ Power shortage: your machines only run at ${m[1]}%. Build a solar field or solar park.`],
   [/^🔎 (\d+) Gebäude sind blockiert – der Ausgang ist voll\. Öffne die Fabrik-Analyse \(📊 oben\) und lass dir zeigen, wo es stockt\.$/, (m) => `🔎 ${m[1]} buildings are blocked – the output is full. Open the factory analysis (📊 at the top) to see where it jams.`],

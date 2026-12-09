@@ -673,3 +673,19 @@ it('Bananen-Fusionsreaktor nimmt Fusions-Kerne an, zahlt sie aus und zündet die
   sim.recalcPower();
   expect((sim as any).fusionOn).toBe(true);
 });
+
+it('Skilltree komplett: danach nur noch 1 Punkt je Level, Punkte nicht zu wertvoll', async () => {
+  const { SKILLS } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.stats.skillGate = true;
+  sim.stats.skills = SKILLS.map((k) => k.id);
+  sim.stats.sold = 16 * 100;               // Level 11
+  const l = sim.playerLevel;
+  for (let i = 0; i < 3; i++) sim.step();
+  expect(sim.stats.treeDone).toBe(l);
+  const e0 = sim.skillPointsEarned;
+  sim.stats.sold = 16 * 400;               // Level 21
+  expect(sim.skillPointsEarned - e0).toBe(sim.playerLevel - l);
+  expect(sim.skillPointValue).toBe(500 * sim.playerLevel);
+  sim.stats.sold = 0;
+});

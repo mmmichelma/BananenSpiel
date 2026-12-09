@@ -1062,7 +1062,7 @@ export class Engine {
     const st0 = this.sim.stats;
     if ((st0.ctDone ?? 0) > this.ctSeen) { this.ctSeen = st0.ctDone ?? 0; this.toast('📦 Lieferauftrag erfüllt – Belohnung kassiert!', 'good'); sfx.fanfare(); }
     if (st0.skillGate && this.sim.playerLevel > this.lvlSeen) {
-      if (this.lvlSeen > 0) { this.showBanner(`⭐ Level ${this.sim.playerLevel}!`, `+${SKILL_POINTS} Skillpunkte · ${this.sim.skillPoints} frei – im Skilltree ausgeben`); sfx.fanfare(); }
+      if (this.lvlSeen > 0) { this.showBanner(`⭐ Level ${this.sim.playerLevel}!`, `+${this.sim.stats.treeDone ? 1 : SKILL_POINTS} Skillpunkt${this.sim.stats.treeDone ? '' : 'e'} · ${this.sim.skillPoints} frei – ${this.sim.stats.treeDone ? 'gegen Geld tauschen' : 'im Skilltree ausgeben'}`); sfx.fanfare(); }
       this.lvlSeen = this.sim.playerLevel;
     }
     // Prestige: ab 1 Mio $ darf man mit Bonus neu starten (Ziel dann 10 Mio $)
