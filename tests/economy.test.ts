@@ -719,3 +719,29 @@ it('Bananen-Fusionsreaktor verkauft seine Premium-Ware sofort (nichts im Ausgang
   expect(sim.stats.sold - sold0).toBe(20);
   expect(sim.money).toBeGreaterThan(m0);
 });
+
+it('Bananen-Fusionsreaktor schickt seine Ware über den Ausgang weiter (zum Raumhafen)', async () => {
+  const { outputCell } = await import('../src/sim/sim');
+  const sim = Sim.newGame();
+  sim.money = 1e10; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let r: any = null;
+  for (let k = 0; k < 60 && !r; k++) {
+    r = sim.place('reactor', PILE_CX + 30 + (k % 4) * 17, PILE_CY + 25 + Math.floor(k / 4) * 17, 0);
+    if (r) { const [ox, oy] = outputCell(r); if (!sim.placeBelt(ox, oy, r.dir, 0)) { sim.demolish(r.id); r = null; } }
+  }
+  expect(r).toBeTruthy();
+  inject(sim, r, 0, 5);
+  const sold0 = sim.stats.sold;
+  run(sim, 2);
+  expect(sim.stats.sold - sold0).toBeLessThan(5); // nicht sofort verkauft, sondern aufs Band
+});
+
+it('Bananen-Raumhafen braucht keine LKW-Straße', () => {
+  const sim = Sim.newGame();
+  sim.money = 1e10; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let p: any = null;
+  for (let k = 0; k < 60 && !p; k++) p = sim.place('port', PILE_CX + 30 + (k % 4) * 13, PILE_CY + 25 + Math.floor(k / 4) * 13, 0);
+  expect(p).toBeTruthy();
+  expect(sim.roadPaths().some((q) => q.id === p.id)).toBe(false);
+  expect(sim.roadRoute(p.id)).toBeNull();
+});

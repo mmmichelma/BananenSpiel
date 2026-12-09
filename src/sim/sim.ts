@@ -1149,7 +1149,7 @@ export class Sim {
 
   private roadVer = 0;
   private stands(): Building[] {
-    return this.buildingList().filter((b) => BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed).sort((a, b) => a.id - b.id);
+    return this.buildingList().filter((b) => BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed && b.type !== 'port').sort((a, b) => a.id - b.id);
   }
   /** Ist die gespeicherte Straße eines Stands noch gültig? (Anschluss vorhanden, kein Gebäude darauf) */
   private roadValid(b: Building): boolean {
@@ -2152,6 +2152,12 @@ export class Sim {
     }
   }
 
+  /** Hängt an einem Ausgang des Gebäudes etwas (Band, Knoten oder Gebäude)? */
+  private hasOutLink(b: Building): boolean {
+    for (const [ox, oy] of outputCells(b)) { const e = this.entAt(ox, oy); if (e && e !== b) return true; }
+    return false;
+  }
+
   private pushOut(b: Building, max = Infinity): number {
     if (!b.outBuf.length) return 0;
     const outs = outputCells(b);
@@ -2340,7 +2346,8 @@ export class Sim {
             const jump = def.only ? 1 : out - it.s;
             it.s = out;
             it.q *= ipow(q, jump);
-            if (b.type === 'reactor') { this.sellFactoryItem(it); b.lastWork = this.stats.time; } // Bananen-Fusionsreaktor verkauft sofort
+            // Bananen-Fusionsreaktor: Ware geht über den Ausgang weiter (z. B. zum Raumhafen); ohne Anschluss verkauft er sofort
+            if (b.type === 'reactor' && !this.hasOutLink(b)) { this.sellFactoryItem(it); b.lastWork = this.stats.time; }
             else b.outBuf.push(it);
             b.progress -= 1;
             b.processed++;
@@ -2920,7 +2927,7 @@ export class Sim {
         b.bucket = s.bu;
         b.pend = s.pe || 0;
         b.truckT = s.tt || 0;
-        if (s.rd) { b.road = s.rd; b.roadJoin = s.rj || 0; }
+        if (s.rd && b.type !== 'port') { b.road = s.rd; b.roadJoin = s.rj || 0; } // Raumhafen: Raketen statt LKW
         b.processed = s.n || 0;
         for (let k = 0; k < s.tr.length; k += 3) b.transit.push({ it: { s: s.tr[k], q: s.tr[k + 1], p: 0, dp: 0 }, t: s.tr[k + 2] });
         if (((d.pv ?? 0) < 2 && (b.type === 'reactor' || b.type === 'port')) || ((d.pv ?? 0) < 4 && RESIZED.has(b.type))) { later.push(b); continue; }

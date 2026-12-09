@@ -1145,7 +1145,7 @@ export class GameRenderer {
         if (v && this.tuning.effects) for (let k = 0; k < 4; k++) this.fx.steam(v.center.clone().setY(1.4 + k * 0.2), '#7dff9a');
       } else if (ev.t === 'truck' && ev.id) {
         const v = this.views.get(ev.id);
-        if (v) { const r = this.sim.roadRoute(v.ent.id); this.yard.callTruck(v.ent.x + Math.floor(v.ent.w / 2) + 0.5, v.ent.y + v.ent.h, r); }
+        if (v && v.ent.type !== 'port') { const r = this.sim.roadRoute(v.ent.id); this.yard.callTruck(v.ent.x + Math.floor(v.ent.w / 2) + 0.5, v.ent.y + v.ent.h, r); }
         if (v && v.model.group.visible) this.fx.money(v.center.clone().setY(v.height + 1.2), ev.value || 0);
       } else if ((ev.t === 'sell' || ev.t === 'flight') && ev.id) {
         this.moneyAcc.set(ev.id, (this.moneyAcc.get(ev.id) || 0) + (ev.value || 0));
