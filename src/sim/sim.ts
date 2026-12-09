@@ -128,7 +128,8 @@ export interface Stats {
   bestStage?: number;  // höchster verkaufter Zustand
   bestProd?: number;   // höchstes verkauftes Bananen-Produkt (ab Stufe 1)
   plan?: number;       // Stufenplan: Bitmaske der geschafften Stufen
-  finale?: boolean;    // Spiel durch das Finale beendet
+  finale?: boolean;    // Finale (alle Ausbau-Stufen) geschafft – Spiel läuft weiter
+  finaleSeen?: boolean; // Finale schon gefeiert
   upgrades?: number;   // Anzahl Aufrüstungen
   gifted?: number;     // per Code geschenktes Geld
   droneSold?: number;  // von Drohnen verkauft
@@ -2792,11 +2793,8 @@ export class Sim {
       this.planEvents.push(i);
     }
     this.stats.plan = mask;
-    if (!this.finished && mask === (1 << PLAN.length) - 1) {
-      this.finished = true;
-      this.stats.finale = true;
-      this.stats.finishedAt = this.stats.time;
-    }
+    // Finale geschafft: wird gefeiert, aber das Spiel geht normal weiter (zu Ende ist es erst, wenn der Berg leer ist)
+    if (!this.stats.finale && mask === (1 << PLAN.length) - 1) this.stats.finale = true;
   }
   private checkGoals() {
     let mask = this.stats.goals ?? 0;
@@ -2881,7 +2879,7 @@ export class Sim {
     if (d.manager) sim.manager = { owned: !!d.manager.owned, on: !!d.manager.on, acc: +d.manager.acc || 0, done: d.manager.done | 0 };
     sim.nextId = d.nextId;
     sim.tick = d.tick;
-    sim.finished = d.finished;
+    sim.finished = d.finished && d.stats.sold >= sim.total; // früher beendete das Finale das Spiel – jetzt geht es weiter
     sim.stats = { ...sim.stats, ...d.stats };
     // Ältere Spielstände, in denen schon Geld-Codes benutzt wurden, gelten als Kreativmodus
     if (sim.stats.creative === undefined && (sim.stats.gifted ?? 0) > 0) sim.stats.creative = true;

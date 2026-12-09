@@ -1081,8 +1081,15 @@ export class Engine {
       this.showBanner('🎆 Geschafft!', 'Du hast Banana Mountain durchgespielt!');
     }
     if (!this.sim.finished) this.victoryShown = false;
+    // Finale (alle Ausbau-Stufen): nur feiern, das Spiel geht weiter
+    if (this.sim.stats.finale && !this.sim.stats.finaleSeen) {
+      this.sim.stats.finaleSeen = true;
+      sfx.fanfare();
+      this.r?.confettiAt(PILE_CX, PILE_CY + 15);
+      this.showBanner('🚀 Finale geschafft!', 'Die Rakete ist gestartet – du kannst einfach weiterspielen.');
+    }
     // Franchise: gewonnene Partien zählen (nicht im Kreativmodus)
-    if (this.sim.finished && !this.sim.stats.creative && !this.sim.stats.fcDone && this.mode !== 'guest') {
+    if ((this.sim.finished || this.sim.stats.finale) && !this.sim.stats.creative && !this.sim.stats.fcDone && this.mode !== 'guest') {
       this.sim.stats.fcDone = true;
       ls.set('bm-franchise', String(Math.min(FRANCHISE_MAX, this.franchiseLevel() + 1)));
       this.showBanner('🏆 Geschafft!', 'Neues Spiel+ bringt dauerhaft mehr Erlös');

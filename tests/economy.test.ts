@@ -336,7 +336,7 @@ describe('Drohnen ausschalten', () => {
 });
 
 describe('Stufenplan und Finale', () => {
-  it('die letzte Stufe löst das Finale aus und beendet das Spiel', async () => {
+  it('die letzte Stufe löst das Finale aus – das Spiel geht aber weiter', async () => {
     const { PLAN } = await import('../src/sim/defs');
     const sim = Sim.newGame();
     expect(sim.planStage()).toBe(0);
@@ -349,7 +349,7 @@ describe('Stufenplan und Finale', () => {
     sim.stats.revenue = 5e8;
     run(sim, 3);
     expect(sim.planDone(PLAN.length - 1)).toBe(true);
-    expect(sim.finished).toBe(true);
+    expect(sim.finished).toBe(false);
     expect(sim.stats.finale).toBe(true);
     expect(sim.planEvents.length).toBeGreaterThan(0);
   });
