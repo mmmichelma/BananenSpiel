@@ -689,3 +689,20 @@ it('Skilltree komplett: danach nur noch 1 Punkt je Level, Punkte nicht zu wertvo
   expect(sim.skillPointValue).toBe(500 * sim.playerLevel);
   sim.stats.sold = 0;
 });
+
+it('Werke nehmen über alle drei Eingänge an, andere Reihen bleiben zu', async () => {
+  const { inputCells } = await import('../src/sim/sim');
+  const { inputRows } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.money = 1e9; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let w: any = null;
+  for (let k = 0; k < 60 && !w; k++) w = sim.place('works1', PILE_CX + 30 + (k % 6) * 12, PILE_CY + 20 + Math.floor(k / 6) * 12, 0);
+  const rows = inputRows('works1');
+  expect(rows.length).toBe(3);
+  const cells = inputCells(w);
+  const tryRow = (r: number) => { const [x, y] = cells[r]; return (sim as any).buildingAccept(w, { s: 0, q: 1, p: 0, dp: 0 }, w.dir, x + 1, y); };
+  for (const r of rows) expect(tryRow(r)).toBe(true);
+  const other = [0, 1, 2, 3, 4, 5, 6, 7].find((r) => !rows.includes(r))!;
+  expect(tryRow(other)).toBe(false);
+  w.inBuf.length = 0;
+});

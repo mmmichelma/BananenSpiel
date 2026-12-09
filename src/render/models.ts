@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { t } from '../i18n';
-import { BUILDINGS, STAGES, BELT_TIERS, RESIZED, outputRows } from '../sim/defs';
+import { BUILDINGS, STAGES, BELT_TIERS, RESIZED, outputRows, inputRows } from '../sim/defs';
 import { INGREDIENTS, RECIPES, ING_BASE, FUSION, AIRPORT } from '../sim/recipes';
 import type { Status } from '../sim/sim';
 import { bananaGeometry, gearGeometry, hazardTexture, dripTexture, labelTexture, canvasTexture, rbox, rboxCopy, paintTexture, brushedTexture, treadTexture, ventTexture } from './assets';
@@ -217,9 +217,9 @@ let PORT_REQ: { input: boolean; output: boolean } | null = null;
 let PORT_TYPE = '';
 function ports(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean) {
   if (PLATE_TARGET) { PORT_REQ = { input, output }; return; }
-  drawPorts(p, w, h, input, output, !!BUILDINGS[PORT_TYPE]?.recipes, BUILDINGS[PORT_TYPE]?.h === h ? outputRows(PORT_TYPE) : undefined);
+  drawPorts(p, w, h, input, output, !!BUILDINGS[PORT_TYPE]?.recipes, BUILDINGS[PORT_TYPE]?.h === h ? outputRows(PORT_TYPE) : undefined, BUILDINGS[PORT_TYPE]?.h === h ? inputRows(PORT_TYPE) : undefined);
 }
-function drawPorts(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean, hoppers: boolean, outRows: number[] = [Math.floor(h / 2)]) {
+function drawPorts(p: THREE.Object3D, w: number, h: number, input: boolean, output: boolean, hoppers: boolean, outRows: number[] = [Math.floor(h / 2)], inRows: number[] = [Math.floor(h / 2)]) {
   const m = mats();
   for (const row of output ? outRows : []) {
     const oz = row + 0.5 - h / 2;
@@ -236,12 +236,12 @@ function drawPorts(p: THREE.Object3D, w: number, h: number, input: boolean, outp
     // Zwei verschiedene Eingänge: der Haupt-Einlass liegt in einer Linie mit dem Ausgang
     // (breiter Bodentunnel, gelb-schwarzer Einzugsrahmen, Gummilamellen). Jeder weitere Einlass
     // ist ein erhöhter Trichter mit schräger Rampe, blauer Markierung und eigener Status-LED.
-    const mainRow = Math.floor(h / 2);
     for (let ly = 0; ly < h; ly++) {
-      if (ly !== mainRow && !hoppers) continue; // nur Rezept-Maschinen haben einen Zutaten-Trichter
+      const isMain = inRows.includes(ly);
+      if (!isMain && !hoppers) continue; // nur Rezept-Maschinen haben einen Zutaten-Trichter
       const z = ly + 0.5 - h / 2;
       const g = group(p, -w / 2 + 0.13, 0.16, z);
-      if (ly === mainRow) {
+      if (isMain) {
         box(g, 0.28, 0.06, 0.74, m.steel, 0, 0.03, 0);                       // Schwelle
         box(g, 0.28, 0.34, 0.07, m.hazard, 0, 0.2, -0.33);                   // Rahmen links
         box(g, 0.28, 0.34, 0.07, m.hazard, 0, 0.2, 0.33);                    // Rahmen rechts
@@ -2618,7 +2618,7 @@ function createModelRaw(type: string): Model {
   m.group.add(wrap);
   m.detail = wrap;
   const req = PORT_REQ as { input: boolean; output: boolean } | null;
-  if (req) { const pg = new THREE.Group(); drawPorts(pg, BUILDINGS[type].w, BUILDINGS[type].h, req.input, req.output, !!BUILDINGS[type].recipes, outputRows(type)); wrap.add(pg); PORT_REQ = null; }
+  if (req) { const pg = new THREE.Group(); drawPorts(pg, BUILDINGS[type].w, BUILDINGS[type].h, req.input, req.output, !!BUILDINGS[type].recipes, outputRows(type), inputRows(type)); wrap.add(pg); PORT_REQ = null; }
   decorate(type, wrap, m.height * sy - 0.15 * (sy - 1));
   m.lod.scale.y = sy;
   m.lod.position.y *= sy;

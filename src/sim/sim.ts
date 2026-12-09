@@ -9,7 +9,7 @@ import {
   TOTAL, TOTAL_L2, MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, PILE_RING, DT, DX, DY, STAGES,
   LEGACY_MAP, BUILDINGS, BuildingDef, BELT_TIERS, MAX_LEVEL, TUNNEL_RANGE, LOGISTIC_CAP, NODE_TYPES, nodeTierCost,
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
-  isIngredient, SIM_HZ, TRUCK_EVERY, RESIZED, outputRows,
+  isIngredient, SIM_HZ, TRUCK_EVERY, RESIZED, outputRows, inputRows,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
   HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_K, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
@@ -2106,7 +2106,7 @@ export class Sim {
           b.transit.push({ it, t: 0 });
           return true;
         }
-        if (moveDir !== b.dir || this.inputRow(b, tx, ty) !== Math.floor(def.h / 2)) return false; // nur durchs Eingangstor
+        if (moveDir !== b.dir || !inputRows(b.type).includes(this.inputRow(b, tx, ty))) return false; // nur durch die Eingangstore (Werke: drei)
         if (def.only ? it.s !== def.inStage : it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
         if (b.inBuf.length >= bufferCap(this.speedOf(def, b.level))) return false;
         b.inBuf.push(it);

@@ -110,7 +110,7 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Port B (blau)</dt><dd>Zutat: {[...new Set(RECIPES.filter((r) => r.machine === b.type).map((r) => INGREDIENTS[r.ing - ING_BASE].name))].join(', ')}</dd>
           {(() => { const n = sim.recipeNeeds(b); return n.banana || n.ing.length ? <><dt>Es fehlt</dt><dd className="bad">{n.banana ? 'Bananen-Ware (Port A)' : n.ing.map((s) => STAGES[s].name).join(' oder ') + ' (Port B)'}</dd></> : null; })()}
         </>}
-        {cat === 'machine' && !def.recipes && def.h > 1 && <><dt>Band anschließen</dt><dd>nur mittig an der grünen Pfeil-Seite (1 Band breit)</dd></>}
+        {cat === 'machine' && !def.recipes && def.h > 1 && <><dt>Band anschließen</dt><dd>{b.type.startsWith('works') ? 'an einem der 3 grünen Eingänge – 3 Ausgänge gegenüber' : 'nur mittig an der grünen Pfeil-Seite (1 Band breit)'}</dd></>}
         {cat === 'machine' && <><dt>Eingang</dt><dd>{b.inBuf.length} / {bufferCap(speed)} {b.inBuf.length ? `(${stageSummary(b.inBuf)})` : ''}</dd></>}
         {(cat === 'collector' || cat === 'machine') && <><dt>Ausgang</dt><dd>{b.outBuf.length} / {bufferCap(speed)} {b.outBuf.length ? `(${stageSummary(b.outBuf)})` : ''}</dd></>}
         {cat === 'storage' && <><dt>Bestand</dt><dd>{fmtInt(b.inBuf.length)} / {fmtInt(def.capacity!)}</dd><dt>Inhalt</dt><dd>{stageSummary(b.inBuf)}</dd><dt>Ausgabe</dt><dd>{def.rate}/s</dd></>}

@@ -172,6 +172,8 @@ export function outputRows(type: string): number[] {
   if (type.startsWith('works')) return [mid, mid - 3, mid + 3].filter((r) => r >= 0 && r < d.h);
   return [mid];
 }
+/** Eingangs-Reihen (lokal, an der Eingangsseite): die großen Werke haben drei Eingänge, alle anderen einen in der Mitte */
+export function inputRows(type: string): number[] { return outputRows(type); }
 export const RESIZED = new Set(["cutter", "fryer", "oven", "caramel", "choco", "glaze", "refine", "pack", "premium", "blender", "refiner", "plasma", "synth", "combo1", "combo2", "combo3", "combo4", "works1", "works2", "works3"]);
 
 export interface BeltTier {

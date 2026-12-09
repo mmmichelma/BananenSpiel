@@ -2,7 +2,7 @@
  * Der 3D-Renderer. Liest die Simulation, verändert sie aber nie.
  */
 import * as THREE from 'three';
-import { MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, BUILDINGS, machineSpeed, collectorRadius, DX, DY, dayPhaseAt } from '../sim/defs';
+import { MAP_W, MAP_H, PILE_CX, PILE_CY, PILE_R, BUILDINGS, machineSpeed, collectorRadius, DX, DY, dayPhaseAt, inputRows } from '../sim/defs';
 import { AIRPORT, FUSION } from '../sim/recipes';
 import { Sim, Building, Ent, outputCell, outputCells, inputCells, hasInput, hasOutput, rotatedSize, tileIndex, Blueprint } from '../sim/sim';
 import { PileView } from './pileView';
@@ -939,7 +939,7 @@ export class GameRenderer {
     else if (t === 'filter') { place(b.x + DX[b.dir], b.y + DY[b.dir], b.dir, outMat); for (const d of [(b.dir + 1) % 4, (b.dir + 3) % 4]) place(b.x + DX[d], b.y + DY[d], d, outMat); }
     else if (hasOutput(t)) { for (const [ox, oy] of outputCells(b)) place(ox, oy, b.dir, outMat); }
     if (t === 'merger') { for (const d of [b.dir, (b.dir + 1) % 4, (b.dir + 3) % 4]) place(b.x - DX[d], b.y - DY[d], d, inMat); }
-    else if (hasInput(t)) { const cells = inputCells(b); const mainRow = Math.floor(cells.length / 2); cells.forEach(([ix, iy], i) => place(ix, iy, b.dir, i === mainRow ? inMat : sideMat, i !== mainRow)); }
+    else if (hasInput(t)) { const cells = inputCells(b); const rows = BUILDINGS[t].category === 'machine' || BUILDINGS[t].category === 'storage' ? inputRows(t) : [Math.floor(cells.length / 2)]; cells.forEach(([ix, iy], i) => place(ix, iy, b.dir, rows.includes(i) ? inMat : sideMat, !rows.includes(i))); }
   }
 
   private updatePreview() {
