@@ -706,3 +706,16 @@ it('Werke nehmen über alle drei Eingänge an, andere Reihen bleiben zu', async 
   expect(tryRow(other)).toBe(false);
   w.inBuf.length = 0;
 });
+
+it('Bananen-Fusionsreaktor verkauft seine Premium-Ware sofort (nichts im Ausgang)', () => {
+  const sim = Sim.newGame();
+  sim.money = 1e10; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let r: any = null;
+  for (let k = 0; k < 60 && !r; k++) r = sim.place('reactor', PILE_CX + 30 + (k % 4) * 17, PILE_CY + 25 + Math.floor(k / 4) * 17, 0);
+  inject(sim, r, 0, 20);
+  const m0 = sim.money, sold0 = sim.stats.sold;
+  run(sim, 3);
+  expect(r.outBuf.length).toBe(0);
+  expect(sim.stats.sold - sold0).toBe(20);
+  expect(sim.money).toBeGreaterThan(m0);
+});

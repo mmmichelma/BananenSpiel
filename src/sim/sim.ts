@@ -2340,7 +2340,8 @@ export class Sim {
             const jump = def.only ? 1 : out - it.s;
             it.s = out;
             it.q *= ipow(q, jump);
-            b.outBuf.push(it);
+            if (b.type === 'reactor') { this.sellFactoryItem(it); b.lastWork = this.stats.time; } // Bananen-Fusionsreaktor verkauft sofort
+            else b.outBuf.push(it);
             b.progress -= 1;
             b.processed++;
             worked = true;
