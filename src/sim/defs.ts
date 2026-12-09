@@ -354,7 +354,7 @@ export const PLAN: PlanStage[] = [
   { name: 'Fusion', icon: '⚛', desc: 'Plasma-Zellen, Fusions-Kerne und der Reaktor liefern gewaltigen Strom.', reward: 120000000, goals: [
     { text: 'Stelle eine Plasma-Zelle her (Plasma-Presse)', metric: 'bestProd', target: 26 },
     { text: 'Verbrenne 20 Fusions-Kerne im Reaktor', metric: 'fuel', target: 20 } ] },
-  { name: 'Finale: Weltmarkt', icon: '🚀', desc: 'Baue den Bananen-Raumhafen. Erreichst du den Umsatz, startet die Rakete und die Welt gehört den Bananen.', reward: 0, goals: [
+  { name: 'Finale: Weltmarkt', icon: '🚀', desc: 'Baue den Bananen-Raumhafen und erreiche den großen Umsatz. Das Spiel ist erst zu Ende, wenn der ganze Bananenberg weg ist.', reward: 0, goals: [
     { text: 'Baue einen Bananen-Raumhafen', metric: 'ports', target: 1 },
     { text: 'Verbrenne 100 Fusions-Kerne im Reaktor', metric: 'fuel', target: 100 },
     { text: 'Erreiche 500.000.000 $ Gesamtumsatz', metric: 'revenue', target: 5e8 } ] },
