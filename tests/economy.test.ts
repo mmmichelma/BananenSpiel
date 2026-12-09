@@ -707,7 +707,7 @@ it('Werke nehmen über alle drei Eingänge an, andere Reihen bleiben zu', async 
   w.inBuf.length = 0;
 });
 
-it('Bananen-Fusionsreaktor verkauft seine Premium-Ware sofort (nichts im Ausgang)', () => {
+it('Bananen-Fusionsreaktor verkauft nichts selbst – die Ware wartet im Ausgang', () => {
   const sim = Sim.newGame();
   sim.money = 1e10; sim.stats.reqPower = false; sim.stats.skillGate = false;
   let r: any = null;
@@ -715,9 +715,9 @@ it('Bananen-Fusionsreaktor verkauft seine Premium-Ware sofort (nichts im Ausgang
   inject(sim, r, 0, 20);
   const m0 = sim.money, sold0 = sim.stats.sold;
   run(sim, 3);
-  expect(r.outBuf.length).toBe(0);
-  expect(sim.stats.sold - sold0).toBe(20);
-  expect(sim.money).toBeGreaterThan(m0);
+  expect(r.outBuf.length).toBe(20);
+  expect(sim.stats.sold - sold0).toBe(0);
+  void m0;
 });
 
 it('Bananen-Fusionsreaktor schickt seine Ware über den Ausgang weiter (zum Raumhafen)', async () => {

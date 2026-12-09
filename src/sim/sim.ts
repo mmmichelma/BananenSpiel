@@ -2152,12 +2152,6 @@ export class Sim {
     }
   }
 
-  /** Hängt an einem Ausgang des Gebäudes etwas (Band, Knoten oder Gebäude)? */
-  private hasOutLink(b: Building): boolean {
-    for (const [ox, oy] of outputCells(b)) { const e = this.entAt(ox, oy); if (e && e !== b) return true; }
-    return false;
-  }
-
   private pushOut(b: Building, max = Infinity): number {
     if (!b.outBuf.length) return 0;
     const outs = outputCells(b);
@@ -2347,8 +2341,7 @@ export class Sim {
             it.s = out;
             it.q *= ipow(q, jump);
             // Bananen-Fusionsreaktor: Ware geht über den Ausgang weiter (z. B. zum Raumhafen); ohne Anschluss verkauft er sofort
-            if (b.type === 'reactor' && !this.hasOutLink(b)) { this.sellFactoryItem(it); b.lastWork = this.stats.time; }
-            else b.outBuf.push(it);
+            b.outBuf.push(it);
             b.progress -= 1;
             b.processed++;
             worked = true;
@@ -2483,14 +2476,11 @@ export class Sim {
   private reactorBurn(b: Building) {
     if (!b.enabled) return;
     if (b.pend > 0) b.pend = Math.max(0, b.pend - DT);
-    const market = this.marketOn ? marketMult(this.tick) : 1;
-    const link = this.hasOutLink(b);
     while (b.transit.length) {
-      if (link && b.outBuf.length >= 40) break; // Ausgang staut: Kerne warten im Lager
+      if (b.outBuf.length >= 40) break; // Ausgang staut: Kerne warten im Lager
       const it = b.transit.shift()!.it;
       this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1;
-      if (link) b.outBuf.push(it); // gezündeter Kern geht hinten raus (zum Raumhafen)
-      else { this.inFactory--; this.stats.factorySold++; this.registerSale(stageValue(it) * market); }
+      b.outBuf.push(it); // gezündeter Kern geht hinten raus (zum Raumhafen) – kein Sofortverkauf
       b.pend = FUSION.coreSecs; // Fusion brennt nach dem letzten Kern noch so lange weiter
       b.lastWork = this.stats.time;
     }
