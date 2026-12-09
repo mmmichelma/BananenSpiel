@@ -537,6 +537,7 @@ export class Sim {
     for (const b of this.buildings) {
       const def = BUILDINGS[b.type];
       if (!b.enabled) continue;
+      if (b.type === 'reactor' && b.pend > 0) { supply += FUSION.kw; fusion = true; } // brennender Kern im Bananen-Fusionsreaktor
       if (b.type === 'fusion') { if (b.progress > 0) { supply += FUSION.kw; fusion = true; } }
       else if (b.type === 'biogen') { if (b.progress > 0) supply += def.kw!; }
       else if (def.store) cap += def.store;
@@ -2091,6 +2092,12 @@ export class Sim {
       }
       case 'machine': {
         if (def.recipes) return this.recipeAccept(b, def, it, moveDir, tx, ty);
+        // Bananen-Fusionsreaktor: nimmt auch Fusions-Kerne aus dem Plasmawerk (Vorrat im Kern-Lager)
+        if (b.type === 'reactor' && STAGES[it.s].fuel) {
+          if (moveDir !== b.dir || this.inputRow(b, tx, ty) !== Math.floor(def.h / 2) || b.transit.length >= FUSION.hopper * 2) return false;
+          b.transit.push({ it, t: 0 });
+          return true;
+        }
         if (moveDir !== b.dir || this.inputRow(b, tx, ty) !== Math.floor(def.h / 2)) return false; // nur durchs Eingangstor
         if (def.only ? it.s !== def.inStage : it.s < def.inStage! || it.s >= (def.outStage ?? def.inStage! + 1)) return false;
         if (b.inBuf.length >= bufferCap(this.speedOf(def, b.level))) return false;
@@ -2278,6 +2285,7 @@ export class Sim {
         break;
       }
       case 'machine': {
+        if (b.type === 'reactor') this.reactorBurn(b);
         if (b.enabled && this.power.factor <= 0) { b.status = 'nopower'; break; }
         const speed = this.speedOf(def, b.level);
         const cap = bufferCap(speed);
@@ -2450,6 +2458,22 @@ export class Sim {
     }
     if (worked) b.lastWork = t;
     b.busy += ((active || worked ? 1 : 0) - b.busy) * 0.03;
+  }
+
+  /** Bananen-Fusionsreaktor: verwertet Fusions-Kerne sofort – zahlt ihren Wert aus und hält die Fusion am Laufen (Strom, +Erlös, +Tempo) */
+  private reactorBurn(b: Building) {
+    if (!b.enabled) return;
+    if (b.pend > 0) b.pend = Math.max(0, b.pend - DT);
+    const market = this.marketOn ? marketMult(this.tick) : 1;
+    while (b.transit.length) {
+      const it = b.transit.shift()!.it;
+      this.inFactory--;
+      this.stats.factorySold++;
+      this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1;
+      this.registerSale(stageValue(it) * market);
+      b.pend = FUSION.coreSecs; // Fusion brennt nach dem letzten Kern noch so lange weiter
+      b.lastWork = this.stats.time;
+    }
   }
 
   // ---------------------------------------------------------------- Zutaten & Shop

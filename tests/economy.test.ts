@@ -652,3 +652,24 @@ it('Werke haben drei Ausgänge und verteilen die Ware reihum', async () => {
   const counts = outs.map(([x, y]) => { let n = 0; for (let i = 0; i < 4; i++) { const e: any = sim.entAt(x + i, y); n += e?.items?.length ?? 0; } return n; });
   for (const c of counts) expect(c).toBeGreaterThan(0);
 });
+
+it('Bananen-Fusionsreaktor nimmt Fusions-Kerne an, zahlt sie aus und zündet die Fusion', async () => {
+  const sim = Sim.newGame();
+  sim.money = 1e10; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let r: any = null;
+  for (let k = 0; k < 60 && !r; k++) r = sim.place('reactor', PILE_CX + 30 + (k % 4) * 17, PILE_CY + 25 + Math.floor(k / 4) * 17, 0);
+  expect(r).toBeTruthy();
+  const { mainInputCell } = await import('../src/sim/sim');
+  const [ix, iy] = mainInputCell(r);
+  sim.placeBelt(ix, iy, r.dir, 4);
+  const belt: any = sim.entAt(ix, iy);
+  // ein Kern aus dem Berg (Bilanz bleibt exakt)
+  inject(sim, { inBuf: belt.items }, S.core, 1);
+  belt.items[0].p = 0.95;
+  const m0 = sim.money, burned0 = sim.stats.fuelBurned ?? 0;
+  run(sim, 2);
+  expect(sim.stats.fuelBurned ?? 0).toBe(burned0 + 1);
+  expect(sim.money - m0).toBeGreaterThan(STAGES[S.core].value * 0.5);
+  sim.recalcPower();
+  expect((sim as any).fusionOn).toBe(true);
+});
