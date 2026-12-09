@@ -2220,6 +2220,8 @@ export class Sim {
     this.tickManager();
     this.tickBuilder();
 
+    // Selbstheilung: Spielstände, die früher durch das Finale beendet wurden, laufen weiter
+    if (this.finished && this.stats.sold < this.total) this.finished = false;
     if (!this.finished && this.stats.sold === this.total) {
       this.finished = true;
       this.stats.finishedAt = this.stats.time;
