@@ -794,7 +794,7 @@ export class Sim {
     const bm = this.stats.bm;
     if (!bm || !bm.on || this.tick % (SIM_HZ * 4) !== 0 || this.handLocked) return;
     for (const d of this.buildings) {
-      if (BUILDINGS[d.type].category !== 'collector' || !d.enabled || d.type === 'wheel') continue;
+      if (BUILDINGS[d.type].category !== 'collector' || !d.enabled) continue;
       if (this.pileInRange(d.type, d.x, d.y, d.level, 1) > 0) continue;
       // Nur dort wieder andocken, wo der Sammler vorher angeschlossen war:
       // seine eigene Bandlinie, sonst das Band bzw. Gebäude direkt an seinem Ausgang

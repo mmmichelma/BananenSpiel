@@ -753,3 +753,32 @@ it('Gezündete Fusions-Kerne gehen hinten aus dem Reaktor raus und der Raumhafen
   expect(sim.stats.fuelBurned).toBe(10);
   expect(p.processed).toBe(10);
 });
+
+it('Bau-Manager zieht auch leergeräumte Schaufelradbagger um', async () => {
+  const { Sim, tileIndex } = await import('../src/sim/sim');
+  const { applyCmd } = await import('../src/sim/commands');
+  const { SIM_HZ, PILE_CX, PILE_CY, TOTAL } = await import('../src/sim/defs');
+  const sim = Sim.newGame();
+  sim.money = 1e12; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  expect(applyCmd(sim, 'me', { k: 'builder' })).toBe(true);
+  // Bagger am Ostrand des Berges, Band nach Osten
+  const { outputCell } = await import('../src/sim/sim');
+  let col: any = null;
+  for (let x = PILE_CX + 60; x > PILE_CX && !col; x--) col = (sim as any).pileInRange('wheel', x, PILE_CY - 3, 1, 8) >= 8 ? sim.place('wheel', x, PILE_CY - 3, 0) : null;
+  expect(col).toBeTruthy();
+  const [ox, oy] = outputCell(col);
+  for (let i = 0; i < 12; i++) expect(sim.placeBelt(ox + i, oy, 0, 0)).toBeTruthy();
+  const mid = tileIndex(PILE_CX, PILE_CY);
+  const r = 20;
+  for (let y = col.y - r; y <= col.y + r + 6; y++) for (let x = col.x - r; x <= col.x + r + 6; x++) {
+    const i = tileIndex(x, y);
+    if (i !== mid && sim.pile[i] && Math.hypot(x - col.x - 3, y - col.y - 3) < r) { sim.pile[mid] += sim.pile[i]; sim.pile[i] = 0; }
+  }
+  sim.recountPile();
+  for (const b of sim.buildingList()) b.radTiles = null;
+  for (let i = 0; i < SIM_HZ * 12; i++) sim.step();
+  expect(sim.stats.bm!.moved ?? 0).toBeGreaterThan(0);
+  expect(sim.get(col.id)).toBeUndefined();
+  expect(sim.buildingList().filter((b) => b.type === 'wheel').length).toBe(1);
+  expect(sim.audit().total).toBe(TOTAL);
+});
