@@ -752,6 +752,12 @@ it('Gezündete Fusions-Kerne gehen hinten aus dem Reaktor raus und der Raumhafen
   run(sim, 40);
   expect(sim.stats.fuelBurned).toBe(10);
   expect(p.processed).toBe(10);
+  // was rauskommt, ist ein neues Produkt: die Sternen-Banane – nur der Raumhafen nimmt sie
+  const acc = (b: any, s: number) => (sim as any).buildingAccept(b, { s, q: 1, p: 0, dp: 0 }, 0);
+  const stand: any = sim.place('sell4', ox + 30, oy + 20, 0) ?? sim.place('sell2', ox + 30, oy + 20, 0);
+  expect(stand).toBeTruthy();
+  expect(acc(stand, S.star)).toBe(false);
+  expect(acc(stand, S.core)).toBe(false);
 });
 
 it('Bau-Manager zieht auch leergeräumte Schaufelradbagger um', async () => {

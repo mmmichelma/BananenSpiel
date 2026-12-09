@@ -65,13 +65,15 @@ export const PRODUCTS: ProductDef[] = [
   { id: 'plasma', name: 'Plasma-Bananenzelle', short: 'Plasma-Zelle', color: '#37e6c8', value: 700, tier: 3, icon: '🔋' },
   // Stufe 4 – Finale: Brennstoff für den Fusionsreaktor
   { id: 'core', name: 'Fusions-Bananen-Kern', short: 'Fusions-Kern', color: '#9b5cff', value: 4000, tier: 4, icon: '⚛️', fuel: true },
+  // Stufe 5 – aus dem Bananen-Fusionsreaktor: wird nur am Bananen-Raumhafen verkauft
+  { id: 'star', name: 'Sternen-Banane', short: 'Sternen-Banane', color: '#ffe066', value: 12000, tier: 4, icon: '🌟' },
 ];
 
 // Zustands-Nummern der Produkte (nach PRODUCTS-Reihenfolge)
 export const S = {
   crisps: PROD_BASE, bread: PROD_BASE + 1, nectar: PROD_BASE + 2,
   chocCrisps: PROD_BASE + 3, cake: PROD_BASE + 4, bar: PROD_BASE + 5,
-  plasma: PROD_BASE + 6, core: PROD_BASE + 7,
+  plasma: PROD_BASE + 6, core: PROD_BASE + 7, star: PROD_BASE + 8,
   // bisherige Stufen, die als Banane-Eingang dienen
   peeled: 1, sliced: 2,
 } as const;

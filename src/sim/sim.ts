@@ -13,7 +13,7 @@ import {
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
   HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_K, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
-import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, PROD_BASE, INGREDIENTS } from './recipes';
+import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, PROD_BASE, INGREDIENTS, S as PS } from './recipes';
 
 const RECIPES_BY: Record<string, Recipe[]> = {};
 for (const r of RECIPES) (RECIPES_BY[r.machine] ??= []).push(r);
@@ -2070,7 +2070,7 @@ export class Sim {
 
   // Flughafen: nimmt nur hochwertige Bananenware (keine Zutaten, keinen Reaktor-Brennstoff)
   airportTakes(it: Item): boolean {
-    return !isIngredient(it.s) && !STAGES[it.s].fuel && STAGES[it.s].value >= AIRPORT.minValue;
+    return !isIngredient(it.s) && !STAGES[it.s].fuel && it.s !== PS.star && STAGES[it.s].value >= AIRPORT.minValue;
   }
 
   private buildingAccept(b: Building, it: Item, moveDir: number, tx = -1, ty = -1): boolean {
@@ -2086,7 +2086,7 @@ export class Sim {
         return false; // Fusionsreaktor braucht keinen Brennstoff mehr
       }
       case 'sell': {
-        if (isIngredient(it.s) || (STAGES[it.s].fuel && b.type !== 'port')) return false; // Zutaten nie; Fusions-Kerne nur am Raumhafen
+        if (isIngredient(it.s) || STAGES[it.s].fuel || (it.s === PS.star && b.type !== 'port')) return false; // Zutaten und Kerne nie; Sternen-Bananen nur am Raumhafen
         if (b.bucket < 1 || !b.enabled) return false;
         b.bucket -= 1;
         this.sellFactoryItem(it, b);
@@ -2469,7 +2469,8 @@ export class Sim {
       if (b.outBuf.length >= 40) break; // Ausgang staut: Kerne warten im Lager
       const it = b.transit.shift()!.it;
       this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1;
-      b.outBuf.push(it); // gezündeter Kern geht hinten raus (zum Raumhafen) – kein Sofortverkauf
+      it.s = PS.star; // aus dem Kern wird eine Sternen-Banane
+      b.outBuf.push(it); // geht hinten raus zum Raumhafen – kein Sofortverkauf
       b.pend = FUSION.coreSecs; // Fusion brennt nach dem letzten Kern noch so lange weiter
       b.lastWork = this.stats.time;
     }

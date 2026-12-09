@@ -254,6 +254,7 @@ export function stageVisuals(): StageVisual[] {
     { geo: bar('#8a5a2a', '#3a7b4a'), mat: m(0.5) },                                                    // 25 Riegel
     { geo: cell(), mat: m(0.25, 0.4, '#0a6a5a') },                                                      // 26 Plasma-Zelle
     { geo: core(), mat: m(0.2, 0.4, '#5a2ab0') },                                                       // 27 Fusions-Kern
+    { geo: banana({ body: '#ffe066', tip: '#ff9f1a', stem: '#ffb020', radius: 0.075 }), mat: m(0.15, 0.6, '#ffb000') }, // 28 Sternen-Banane (leuchtend gold)
   ];
   return [
     { geo: banana({}), mat: m(0.55) },
