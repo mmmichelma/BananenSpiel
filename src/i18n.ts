@@ -281,7 +281,7 @@ const PAIRS: [string, string][] = [
   ['Förderbandverbinder', 'Merger'], ['Führt bis zu drei Bänder fair zu einem zusammen.', 'Fairly merges up to three belts into one.'], ['Filter', 'Filter'],
   ['Gewählte Zustände gehen geradeaus, alle anderen zur Seite.', 'Selected stages go straight, all others to the side.'], ['Kreuzung', 'Crossing'], ['Zwei Bänder kreuzen sich, ohne sich zu vermischen.', 'Two belts cross without mixing.'],
   ['Tunnel-Eingang', 'Tunnel entrance'], ['Unterirdisches Band – verbindet sich mit dem nächsten Ausgang (max. 6 Felder).', 'Underground belt – connects to the next exit (max. 6 tiles).'], ['Tunnel-Ausgang', 'Tunnel exit'], ['Ende eines unterirdischen Bandes.', 'End of an underground belt.'],
-  ['Standard', 'Standard'], ['Schnell', 'Fast'], ['Turbo', 'Turbo'], ['Industriell', 'Industrial'], ['Hyper', 'Hyper'],
+  ['Standard', 'Standard'], ['Schnell', 'Fast'], ['Turbo', 'Turbo'], ['Industriell', 'Industrial'], ['Hyper', 'Hyper'], ['Quanten', 'Quantum'], ['Plasma', 'Plasma'],
   ['Geschickte Finger', 'Nimble fingers'], ['Du musst weniger weit ziehen, um einen Streifen abzuschälen.', 'You need to pull less to peel off a strip.'], ['Profi-Schältechnik', 'Pro peeling technique'],
   ['Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.', 'One pull peels 2 strips – all 3 at the highest level.'], ['Mehr Hände', 'More hands'], ['Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.', 'You hold one more banana. All are peeled at once.'],
   ['Bananenzange', 'Banana tongs'], ['Ein Klick auf den Berg füllt alle freien Hände.', 'One click on the mountain fills all free hands.'], ['Verkaufskorb', 'Sales basket'],

@@ -1180,7 +1180,7 @@ function nodeDeck(d: THREE.Group) {
     if (tier === lastTier) return;
     lastTier = tier;
     ringMat.color.set(BELT_TIERS[tier].color);
-    ringMat.emissive.set(tier === 4 ? BELT_TIERS[tier].color : '#000000');
+    ringMat.emissive.set(tier >= 4 ? BELT_TIERS[tier].color : '#000000');
   };
 }
 

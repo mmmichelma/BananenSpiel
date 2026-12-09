@@ -52,7 +52,7 @@ export class BeltView {
       // Rahmen: Farben (Wangen in Stufenfarbe, Stahlkante, dunkles Bett) stecken in den Vertex-Farben
       const frameMat = new THREE.MeshStandardMaterial({
         color: '#ffffff', vertexColors: true, roughness: 0.35, metalness: 0.45,
-        emissive: tier.name === 'Hyper' ? tier.color : '#000000', emissiveIntensity: 0.18,
+        emissive: BELT_TIERS.indexOf(tier) >= 4 ? tier.color : '#000000', emissiveIntensity: 0.18,
       });
       this.tiers.push({
         tex, texCurve,
