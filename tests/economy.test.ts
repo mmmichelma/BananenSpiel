@@ -745,3 +745,21 @@ it('Bananen-Raumhafen braucht keine LKW-Straße', () => {
   expect(sim.roadPaths().some((q) => q.id === p.id)).toBe(false);
   expect(sim.roadRoute(p.id)).toBeNull();
 });
+
+it('Gezündete Fusions-Kerne gehen hinten aus dem Reaktor raus und der Raumhafen verkauft sie', async () => {
+  const { outputCell } = await import('../src/sim/sim');
+  const sim = Sim.newGame();
+  sim.money = 1e10; sim.stats.reqPower = false; sim.stats.skillGate = false;
+  let r: any = null;
+  for (let k = 0; k < 60 && !r; k++) r = sim.place('reactor', PILE_CX + 30 + (k % 4) * 17, PILE_CY + 25 + Math.floor(k / 4) * 17, 0);
+  const [ox, oy] = outputCell(r);
+  for (let i = 0; i < 6; i++) expect(sim.placeBelt(ox + i, oy, 0, 0)).toBeTruthy();
+  const p: any = sim.place('port', ox + 6, oy - 5, 0);
+  expect(p).toBeTruthy();
+  const tmp = { inBuf: [] as Item[] };
+  inject(sim, tmp, S.core, 10);
+  for (const it of tmp.inBuf) r.transit.push({ it, t: 0 });
+  run(sim, 40);
+  expect(sim.stats.fuelBurned).toBe(10);
+  expect(p.processed).toBe(10);
+});

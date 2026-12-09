@@ -674,3 +674,19 @@ html.compact .hint, html.compact .players, html.compact .peel, html.touch .peel,
 html.compact .peel, html.touch .peel { max-height: calc(100vh - var(--topbar-h, 58px) - 90px); overflow-y: auto; }
 .hint { width: max-content; max-width: min(640px, calc(100vw - 24px)); }
 .toasts, html.compact .toasts { top: calc(var(--topbar-h, 64px) + 8px); width: min(560px, calc(100vw - 24px)); }
+
+/* Obere Leiste schlanker */
+.topbar, html.compact .topbar { padding: 4px 8px; gap: 8px; top: 6px; }
+.brand b { font-size: 13px; }
+.brand small { font-size: 10px; }
+.brand svg, .brand img { width: 22px; height: 22px; }
+.chips, html.compact .chips { gap: 4px; }
+.chip, html.compact .chip { padding: 3px 8px; font-size: 12px; gap: 4px; }
+.chip svg { width: 14px; height: 14px; }
+.chip .emoji-ico { font-size: 12px; }
+.top-actions, html.compact .top-actions { gap: 3px; }
+.icon-btn, html.compact .icon-btn, .top-actions .icon-btn { padding: 4px 7px; font-size: 12px; border-radius: 8px; gap: 4px; }
+.icon-btn svg { width: 15px; height: 15px; }
+@media (max-width: 1600px) {
+  .top-actions .hide-sm, .brand > div, .top-actions .fps { display: none; }
+}

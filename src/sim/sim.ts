@@ -2089,7 +2089,7 @@ export class Sim {
         return true;
       }
       case 'sell': {
-        if (isIngredient(it.s) || STAGES[it.s].fuel) return false; // Zutaten und Reaktor-Brennstoff werden nicht verkauft
+        if (isIngredient(it.s) || (STAGES[it.s].fuel && b.type !== 'port')) return false; // Zutaten nie; Fusions-Kerne nur am Raumhafen
         if (b.bucket < 1 || !b.enabled) return false;
         b.bucket -= 1;
         this.sellFactoryItem(it, b);
@@ -2484,12 +2484,13 @@ export class Sim {
     if (!b.enabled) return;
     if (b.pend > 0) b.pend = Math.max(0, b.pend - DT);
     const market = this.marketOn ? marketMult(this.tick) : 1;
+    const link = this.hasOutLink(b);
     while (b.transit.length) {
+      if (link && b.outBuf.length >= 40) break; // Ausgang staut: Kerne warten im Lager
       const it = b.transit.shift()!.it;
-      this.inFactory--;
-      this.stats.factorySold++;
       this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1;
-      this.registerSale(stageValue(it) * market);
+      if (link) b.outBuf.push(it); // gezündeter Kern geht hinten raus (zum Raumhafen)
+      else { this.inFactory--; this.stats.factorySold++; this.registerSale(stageValue(it) * market); }
       b.pend = FUSION.coreSecs; // Fusion brennt nach dem letzten Kern noch so lange weiter
       b.lastWork = this.stats.time;
     }
