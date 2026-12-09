@@ -192,6 +192,9 @@ export const BELT_TIERS: BeltTier[] = [
   { name: 'Hyper', price: 4500, cap: 20, speed: 10, color: '#19d3e6' },
   { name: 'Quanten', price: 25000, cap: 30, speed: 15, color: '#ff4fd8' },
   { name: 'Plasma', price: 120000, cap: 60, speed: 15, color: '#7dff3a' },
+  { name: 'Warp', price: 600000, cap: 200, speed: 15, color: '#ff8a1f' },
+  { name: 'Gravitron', price: 3000000, cap: 800, speed: 15, color: '#ffffff' },
+  { name: 'Singularität', price: 15000000, cap: 2000, speed: 15, color: '#b026ff' },
 ];
 export const beltThroughput = (t: number) => BELT_TIERS[t].cap * BELT_TIERS[t].speed;
 

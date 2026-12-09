@@ -210,7 +210,8 @@ export class BeltView {
       const rot = -b.dir * Math.PI / 2;
       const cr = c(rot), sr = sn(rot);
       const lanes = BELT_TIERS[b.tier].cap > 6;
-      for (let k = 0; k < b.items.length; k++) {
+      const step = Math.max(1, Math.ceil(b.items.length / 24)); // sehr volle Bänder: nur jede n-te Banane zeichnen (sieht gleich voll aus)
+      for (let k = 0; k < b.items.length; k += step) {
         const it = b.items[k];
         const p = Math.max(0, Math.min(1, it.p - it.dp * (1 - alpha)));
         beltPath(b.curve, p, this.tmp);

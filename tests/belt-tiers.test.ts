@@ -1,8 +1,9 @@
 import { it, expect } from 'vitest';
 import { Sim } from '../src/sim/sim';
-import { PILE_CX, PILE_CY, SIM_HZ, BELT_TIERS, beltThroughput } from '../src/sim/defs';
-it('Neue Band-Stufen Quanten und Plasma schaffen ihren Durchsatz', () => {
-  for (const tier of [4, 5, 6]) {
+import { PILE_CX, PILE_CY, SIM_HZ, BELT_TIERS, beltThroughput, BUILDINGS } from '../src/sim/defs';
+it('Neue Band-Stufen (Quanten bis Gravitron) schaffen ihren Durchsatz', () => {
+  const old = BUILDINGS.port.rate; BUILDINGS.port.rate = 1e6; // Raumhafen soll nicht bremsen
+  for (const tier of [4, 5, 6, 7, 8]) {
     const sim = Sim.newGame(); sim.money = 1e12; sim.stats.reqPower = false; sim.stats.skillGate = false; sim.noRoads = true;
     let p: any = null, X = 0, Y = 0;
     for (let k = 0; k < 60 && !p; k++) { X = PILE_CX + 40 + (k % 4) * 14; Y = PILE_CY + 25 + Math.floor(k / 4) * 14; p = sim.place('port', X + 10, Y - 5, 0); }
@@ -18,4 +19,5 @@ it('Neue Band-Stufen Quanten und Plasma schaffen ihren Durchsatz', () => {
     }
     expect((p.processed - n0) / 5).toBeGreaterThan(beltThroughput(tier) * 0.95);
   }
+  BUILDINGS.port.rate = old;
 });
