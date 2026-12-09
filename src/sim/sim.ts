@@ -540,7 +540,7 @@ export class Sim {
       const def = BUILDINGS[b.type];
       if (!b.enabled) continue;
       if (b.type === 'reactor' && b.pend > 0) { supply += FUSION.kw; fusion = true; } // brennender Kern im Bananen-Fusionsreaktor
-      if (b.type === 'fusion') { if (b.progress > 0) { supply += FUSION.kw; fusion = true; } }
+      if (b.type === 'fusion') supply += FUSION.kw; // Kraftwerk: liefert ständig Strom, braucht keinen Brennstoff
       else if (b.type === 'biogen') { if (b.progress > 0) supply += def.kw!; }
       else if (def.store) cap += def.store;
       else if (def.kw) supply += b.type.startsWith('solar') ? def.kw * sun : def.kw;
@@ -2082,11 +2082,8 @@ export class Sim {
         return true;
       }
       case 'power': {
-        // Fusionsreaktor: nimmt nur Fusions-Kerne an (von jeder Seite)
         if (b.type === 'biogen') { if (it.s !== 0 || b.inBuf.length >= 20) return false; b.inBuf.push(it); return true; }
-        if (b.type !== 'fusion' || !STAGES[it.s].fuel || b.inBuf.length >= FUSION.hopper) return false;
-        b.inBuf.push(it);
-        return true;
+        return false; // Fusionsreaktor braucht keinen Brennstoff mehr
       }
       case 'sell': {
         if (isIngredient(it.s) || (STAGES[it.s].fuel && b.type !== 'port')) return false; // Zutaten nie; Fusions-Kerne nur am Raumhafen
@@ -2388,18 +2385,10 @@ export class Sim {
         }
         if (b.type === 'fusion') {
           // Ein Kern brennt FUSION.coreSecs lang (progress = Restzeit). Ist er verbraucht, kommt der nächste aus dem Trichter.
-          if (b.enabled) {
-            if (b.progress > 0) b.progress = Math.max(0, b.progress - DT);
-            if (b.progress <= 0 && b.inBuf.length) {
-              b.inBuf.shift();
-              this.inFactory--;
-              this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1;
-              this.registerSale(0); // der Kern zählt als verbrauchte Banane (Bananen-Bilanz bleibt exakt)
-              b.progress = FUSION.coreSecs;
-            }
-            if (b.progress <= 0 && b.status === 'working') this.events.push({ t: 'fusionOut', id: b.id });
-            b.status = b.progress > 0 ? 'working' : 'blocked'; // blocked = Kern fehlt, Reaktor ist heruntergefahren
-          } else b.status = 'off';
+          // Läuft wie die anderen Kraftwerke ohne Brennstoff. Alte Spielstände: übrige Kerne im Trichter werden verbraucht.
+          while (b.inBuf.length) { b.inBuf.shift(); this.inFactory--; this.stats.fuelBurned = (this.stats.fuelBurned ?? 0) + 1; this.registerSale(0); }
+          b.progress = b.enabled ? FUSION.coreSecs : 0;
+          b.status = b.enabled ? 'working' : 'off';
           worked = b.progress > 0;
           break;
         }

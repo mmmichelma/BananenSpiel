@@ -29,7 +29,7 @@ export function EconomyModal({ engine, onClose }: { engine: Engine; onClose: () 
   };
   const aps = sim.buildingList().filter((b) => b.type === 'airport');
   const fus = sim.buildingList().filter((b) => b.type === 'fusion');
-  const burning = fus.filter((b) => b.progress > 0).length;
+  const burning = fus.filter((b) => b.enabled).length;
   const sellValue = (s: number) => STAGES[s].value;
 
   return (
@@ -134,15 +134,13 @@ export function EconomyModal({ engine, onClose }: { engine: Engine; onClose: () 
             {aps.length === 0 && <p className="note">Noch kein Flughafen gebaut: Leiste „Export“ → Frachtflughafen ({formatMoney(BUILDINGS.airport.price)}). Bänder können von allen Seiten anliefern.</p>}
           </section>
           <section className="robot-card">
-            <div className="robot-head"><span className="robot-ico">⚛️</span><div><b>Fusionsreaktor</b><small>Verbrennt Fusions-Bananen-Kerne ({FUSION.coreSecs} s pro Kern). Solange er brennt: +{fmtInt(FUSION.kw)} kW Strom, +{Math.round(FUSION.valueBonus * 100)} % Erlös, +{Math.round(FUSION.speedBonus * 100)} % Tempo für alle Maschinen und Sammler.</small></div></div>
+            <div className="robot-head"><span className="robot-ico">⚛️</span><div><b>Fusionsreaktor</b><small>Kraftwerk ohne Brennstoff: liefert ständig +{fmtInt(FUSION.kw)} kW Strom. Die Fusion mit +{Math.round(FUSION.valueBonus * 100)} % Erlös und +{Math.round(FUSION.speedBonus * 100)} % Tempo zündet im Bananen-Fusionsreaktor, wenn du ihm Fusions-Kerne gibst.</small></div></div>
             <div className="robot-stats">
               <span>Reaktoren <b>{fus.length}</b></span>
-              <span>Brennen <b>{burning}</b></span>
-              <span>Kerne verbrannt <b>{fmtInt(sim.stats.fuelBurned ?? 0)}</b></span>
+              <span>In Betrieb <b>{burning}</b></span>
               <span>Leistung <b>{fmtNum(burning * FUSION.kw / 1000, 1)} MW</b></span>
             </div>
-            {fus.length === 0 && <p className="note">Noch kein Reaktor gebaut: Leiste „Strom“ → Fusionsreaktor ({formatMoney(BUILDINGS.fusion.price)}). Führe die Fusions-Bananen-Kerne per Band hinein.</p>}
-            {fus.some((b) => b.status === 'blocked') && <p className="note bad-note">⚠ Ein Reaktor ist heruntergefahren: Es fehlt ein Fusions-Bananen-Kern.</p>}
+            {fus.length === 0 && <p className="note">Noch kein Reaktor gebaut: Leiste „Strom“ → Fusionsreaktor ({formatMoney(BUILDINGS.fusion.price)}).</p>}
           </section>
         </div>
       )}

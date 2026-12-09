@@ -162,40 +162,30 @@ describe('Flughafen', () => {
 });
 
 describe('Fusionsreaktor', () => {
-  it('Kerne liefern Strom, +Erlös und +Tempo; ohne Kern fährt er herunter', () => {
+  it('liefert wie die anderen Kraftwerke ständig Strom, ohne Brennstoff', () => {
     const sim = Sim.newGame();
     sim.stats.reqPower = true;
     sim.money = 1e9;
-    const f = sim.place('fusion', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
-    expect(f).toBeTruthy();
     sim.recalcPower();
     const base = sim.power.supply;
-    expect(sim.fusionOn).toBe(false);
-    inject(sim, f, S.core, 2);
+    const f = sim.place('fusion', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
+    expect(f).toBeTruthy();
     run(sim, 3);
     sim.recalcPower();
-    expect(sim.fusionOn).toBe(true);
     expect(sim.power.supply).toBe(base + FUSION.kw);
     expect(f.status).toBe('working');
-    run(sim, FUSION.coreSecs * 2 + 2);
-    expect(sim.stats.fuelBurned).toBe(2);
-    expect(f.status).toBe('blocked');
+    run(sim, 60);
     sim.recalcPower();
-    expect(sim.fusionOn).toBe(false);
-    expect(sim.power.supply).toBe(base);
-    // verbrannte Kerne zählen als verbrauchte Bananen
-    expect(sim.stats.sold).toBe(2);
+    expect(sim.power.supply).toBe(base + FUSION.kw); // läuft weiter, ganz ohne Kerne
   });
 
-  it('nimmt nur Fusions-Kerne an', () => {
+  it('nimmt nichts an', () => {
     const sim = Sim.newGame();
     sim.money = 1e9;
     const f = sim.place('fusion', eastEdge(sim) + 3, PILE_CY + 8, 0)!;
     const acc = (s: number) => (sim as unknown as { buildingAccept(b: unknown, it: Item, d: number): boolean }).buildingAccept(f, { s, q: 1, p: 0, dp: 0 }, 0);
-    expect(acc(S.core)).toBe(true);
-    expect(acc(S.plasma)).toBe(false);
+    expect(acc(S.core)).toBe(false);
     expect(acc(9)).toBe(false);
-    expect(acc(ING.helium)).toBe(false);
   });
 });
 

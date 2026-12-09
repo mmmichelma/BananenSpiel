@@ -137,7 +137,7 @@ const B: BuildingDef[] = [
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 20000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 6000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete ins Weltall (5.000/s) – ohne LKW und Straße. Ideal hinter dem Bananen-Fusionsreaktor.' },
   { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 500000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
-  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 5000000, w: 11, h: 11, big: true, desc: 'Verbrennt Fusions-Bananen-Kerne: gewaltiger Strom, +50 % Erlös, +25 % Tempo.' },
+  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 20000000, w: 11, h: 11, big: true, desc: 'Riesiges Kraftwerk: liefert ständig 6.000 kW Strom – ganz ohne Brennstoff, wie die anderen Kraftwerke.' },
   // ---------------------------------------------------------------- Zutaten
   { id: 'depot', name: 'Zutaten-Lieferstation', category: 'supply', price: 1500, w: 2, h: 2, rate: 6, desc: 'Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.' },
   // ---------------------------------------------------------------- Lager

@@ -1052,12 +1052,8 @@ export class Engine {
       if (ev && !this.syncing) this.showBanner(ev.kind === 'hype' ? '🔥 Bananen-Hype!' : '📉 Überangebot', ev.kind === 'hype' ? `Verkäufe der Fabrik ×${ev.mult} für 2 Minuten` : 'Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei');
     }
     // Fusionsreaktor: Hinweis beim Zünden und beim Herunterfahren (Kern fehlt)
-    const fus = this.sim.buildingList().filter((b) => b.type === 'fusion' && b.enabled);
-    const burning = fus.some((b) => b.progress > 0);
-    if (fus.length && burning !== this.fusionWas && !this.syncing) {
-      if (burning) { this.showBanner('⚛ Fusionsreaktor zündet!', 'Gewaltige Energie · +50 % Erlös · +25 % Tempo'); this.r?.shake(0.4); sfx.fanfare(); }
-      else if (this.fusionWas) this.toast('⚛ Reaktor heruntergefahren – es fehlt ein Fusions-Bananen-Kern!', 'bad');
-    }
+    const burning = this.sim.fusionOn; // brennender Kern im Bananen-Fusionsreaktor
+    if (burning && !this.fusionWas && !this.syncing) { this.showBanner('⚛ Fusion zündet!', 'Gewaltige Energie · +50 % Erlös · +25 % Tempo'); this.r?.shake(0.4); sfx.fanfare(); }
     this.fusionWas = burning;
     const st0 = this.sim.stats;
     if ((st0.ctDone ?? 0) > this.ctSeen) { this.ctSeen = st0.ctDone ?? 0; this.toast('📦 Lieferauftrag erfüllt – Belohnung kassiert!', 'good'); sfx.fanfare(); }

@@ -132,11 +132,8 @@ export function InfoPanel({ engine }: { engine: Engine }) {
           <dt>Nimmt an</dt><dd>Ware ab {AIRPORT.minValue} $ von allen Seiten – keine Zutaten, keine Fusions-Kerne</dd>
         </>}
         {b.type === 'fusion' && <>
-          <dt>Brennstoff</dt><dd>{b.inBuf.length} / {FUSION.hopper} Fusions-Bananen-Kerne</dd>
-          <dt>Aktueller Kern</dt><dd>{b.progress > 0 ? `noch ${Math.ceil(b.progress)} s` : '–'}</dd>
-          <dt>Leistung</dt><dd className={b.progress > 0 ? '' : 'bad'}>{b.progress > 0 ? `+${fmtInt(FUSION.kw)} kW · +${Math.round(FUSION.valueBonus * 100)} % Erlös · +${Math.round(FUSION.speedBonus * 100)} % Tempo` : 'Heruntergefahren – Fusions-Bananen-Kern fehlt!'}</dd>
-          <dt>Verbrannt</dt><dd>{fmtInt(sim.stats.fuelBurned ?? 0)} Kerne</dd>
-          <dt>Nimmt an</dt><dd>nur Fusions-Bananen-Kerne, von allen Seiten</dd>
+          <dt>Leistung</dt><dd>{b.enabled ? `+${fmtInt(FUSION.kw)} kW` : 'aus'}</dd>
+          <dt>Brennstoff</dt><dd>keiner nötig – läuft wie die anderen Kraftwerke</dd>
         </>}
         {b.type === 'tunnelOut' && <><dt>Puffer</dt><dd>{b.outBuf.length} / {LOGISTIC_CAP}</dd></>}
         {NODE_TYPES.has(b.type) && <>
