@@ -465,7 +465,7 @@ const PAIRS: [string, string][] = [
   ['Strom & Speicher', 'Power & storage'],
   ['Verkaufe 25 von Hand geschälte', 'Sell 25 hand-peeled'],
   ['Kaufe Hand-Upgrades in der Werkstatt', 'Buy hand upgrades in the workshop'],
-  ['Level & Skilltree: jedes Level bringt 8 Skillpunkte, das erste schon nach 16 verkauften Bananen', 'Level & skill tree: every level gives 8 skill points, the first after just 16 sold bananas'],
+  ['Level & Skilltree: jedes Level bringt Skillpunkte – mit verkauften Bananen steigst du auf', 'Level & skill tree: every level gives skill points – sell bananas to level up'], ['Punkte gegen Geld tauschen geht erst ab Level', 'Trading points for money unlocks at level'],
   ['Jedes Level bringt +8 Skillpunkte – anfangs geht es schnell (Level 2 nach 16 verkauften Bananen), später brauchst du mehr.', 'Every level gives +8 skill points – it starts fast (level 2 after 16 sold bananas), later you need more.'],
   ['Veredeln: Rezept-Maschinen (Leiste „Produktion“) brauchen', 'Refining: recipe machines (“Production” bar) need'],
   ['eine Banane + eine Zutat', 'one banana + one ingredient'],

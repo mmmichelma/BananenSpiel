@@ -2,7 +2,7 @@
  * Level & Technologiebaum: Skillpunkte (3 je Level, ein Level je 10.000 verkaufte Bananen) schalten Gebäude frei.
  */
 import type { Engine } from '../engine';
-import { SKILLS, SKILL_BRANCHES, levelStart, SKILL_POINTS, BUILDINGS } from '../sim/defs';
+import { SKILLS, SKILL_BRANCHES, levelStart, SKILL_POINTS, BUILDINGS, SP_CASH_LEVEL } from '../sim/defs';
 import { Modal } from './Modals';
 import { fmtInt, formatMoney } from './format';
 
@@ -16,9 +16,10 @@ export function SkillModal({ engine, onClose }: { engine: Engine; onClose: () =>
       <div className="robots">
         <section className="robot-card">
           <div className="robot-head"><span className="robot-ico">🌳</span><div><b>Level {sim.playerLevel} · {sim.skillPoints} Skillpunkte frei</b>
-            <small>{sim.stats.treeDone ? `Skilltree komplett – ab jetzt gibt es nur noch +1 Skillpunkt je Level. Noch ${fmtInt(span - into)} verkaufte Bananen bis Level ${sim.playerLevel + 1}.` : <>Jedes Level bringt +{SKILL_POINTS} Skillpunkte – anfangs geht es schnell (Level 2 nach 16 verkauften Bananen), später brauchst du mehr. Noch {fmtInt(span - into)} verkaufte Bananen bis Level {sim.playerLevel + 1}.</>}</small></div></div>
+            <small>{sim.stats.treeDone ? `Skilltree komplett – ab jetzt gibt es nur noch +1 Skillpunkt je Level. Noch ${fmtInt(span - into)} verkaufte Bananen bis Level ${sim.playerLevel + 1}.` : <>Jedes Level bringt +{SKILL_POINTS} Skillpunkte – anfangs geht es schnell (Level 2 nach {levelStart(2)} verkauften Bananen), später brauchst du mehr. Noch {fmtInt(span - into)} verkaufte Bananen bis Level {sim.playerLevel + 1}.</>}</small></div></div>
           <div className="bar sold"><i style={{ width: `${(into / span) * 100}%` }} /></div>
-          {sim.skillPoints > 0 && <div className="actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          {sim.skillPoints > 0 && sim.playerLevel < SP_CASH_LEVEL && <p className="note">💰 Punkte gegen Geld tauschen geht erst ab Level {SP_CASH_LEVEL}.</p>}
+          {sim.skillPoints > 0 && sim.playerLevel >= SP_CASH_LEVEL && <div className="actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             <button className="btn ghost" onClick={() => engine.run({ k: 'spCash', n: 1 })}>💰 1 Punkt → {formatMoney(sim.skillPointValue)}</button>
             {sim.skillPoints > 1 && <button className="btn ghost" onClick={() => engine.run({ k: 'spCash', n: sim.skillPoints })}>💰 Alle {sim.skillPoints} Punkte → {formatMoney(sim.skillPoints * sim.skillPointValue)}</button>}
           </div>}

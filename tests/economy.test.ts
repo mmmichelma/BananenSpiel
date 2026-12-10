@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sim, tileIndex, Item } from '../src/sim/sim';
-import { TOTAL, MAP_W, PILE_CX, PILE_CY, SIM_HZ, STAGES, isIngredient } from '../src/sim/defs';
+import { TOTAL, MAP_W, PILE_CX, PILE_CY, SIM_HZ, STAGES, isIngredient, levelStart, SKILL_POINTS, SP_CASH_LEVEL } from '../src/sim/defs';
 import { AIRPORT, FUSION, RECIPES, INGREDIENTS, PRODUCTS, ING, S } from '../src/sim/recipes';
 import { validCmd, applyCmd } from '../src/sim/commands';
 
@@ -388,12 +388,12 @@ it('Level & Skilltree: Gebäude gesperrt bis zum Freischalten', async () => {
   expect(sim.place('grab2', X, Y, 0)).toBeNull();          // gesperrt
   expect(sim.place('sell1', X, Y + 8, 0)).toBeTruthy();    // Startgebäude
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'grab2' })).toBe(false); // keine Skillpunkte
-  sim.stats.sold = 16;                                      // Level 2 → 8 Punkte
+  sim.stats.sold = levelStart(2);                           // Level 2 → SKILL_POINTS Punkte
   expect(sim.playerLevel).toBe(2);
-  expect(sim.skillPoints).toBe(8);
+  expect(sim.skillPoints).toBe(SKILL_POINTS);
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'vacuum' })).toBe(false); // Voraussetzung fehlt
   expect(applyCmd(sim, 'me', { k: 'skill', id: 'grab2' })).toBe(true);
-  expect(sim.skillPoints).toBe(6);
+  expect(sim.skillPoints).toBe(SKILL_POINTS - 2);
   expect(sim.place('grab2', X, Y, 0)).toBeTruthy();
   sim.stats.sold = 0; sim.stats.skills = [...(sim.stats.skills ?? [])]; // Bilanz wieder stimmig
   const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
@@ -611,7 +611,9 @@ it('Plasmawerk: Premium → Fusions-Kern', () => {
 
 it('Skillpunkte lassen sich gegen Geld tauschen', () => {
   const sim = Sim.newGame();
-  sim.stats.skillGate = true; sim.stats.sold = 16 * 9; // Level 4 → 24 Punkte
+  sim.stats.skillGate = true; sim.stats.sold = levelStart(4);
+  expect(applyCmd(sim, 'me', { k: 'spCash', n: 1 })).toBe(false); // am Anfang gesperrt
+  sim.stats.sold = levelStart(SP_CASH_LEVEL);
   const pts = sim.skillPoints, val = sim.skillPointValue, m0 = sim.money;
   expect(pts).toBeGreaterThan(2);
   expect(validCmd({ k: 'spCash', n: 2 })).toBe(true);

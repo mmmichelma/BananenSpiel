@@ -18,6 +18,7 @@ export interface Me { token: string; id: string; name: string }
 export interface Friend { id: string; name: string; status: 'friend' | 'incoming' | 'outgoing' }
 export interface OnlineUser { id: string; name: string; world: string | null; ready?: boolean; host?: boolean }
 export interface Invites { guests: { id: string; name: string }[]; worlds: { id: string; name: string }[] }
+export interface SharedWorld { id: string; name: string; creator: string; sold: number; members: { id: string; name: string }[] }
 export interface LeaderRow { name: string; sold: number; revenue: number }
 
 function errText(e: unknown): string {
@@ -31,10 +32,11 @@ export class Online {
   me: Me | null = null;
   friends: Friend[] = [];
   invites: Invites = { guests: [], worlds: [] }; // Gemeinsame Welten: wen ich eingeladen habe, und wo ich eingeladen bin
+  shared: SharedWorld[] = []; // gemeinsame Welten, in denen ich Mitglied bin
   users = new Map<string, OnlineUser>(); // wer gerade online ist
   onChange: () => void = () => {};
   /** Jemand möchte in meine Fabrik (nur wenn ich gerade Gastgeber bin) */
-  onJoinRequest: (r: { from: string; name: string; nonce: string }) => void = () => {};
+  onJoinRequest: (r: { from: string; name: string; nonce: string; world?: string }) => void = () => {};
   private pendingJoin = new Map<string, (ok: boolean) => void>();
   private lobby: RealtimeChannel | null = null;
   private myWorld: string | null = null;
@@ -81,6 +83,7 @@ export class Online {
     await this.leaveLobby();
     this.me = null;
     this.friends = [];
+    this.shared = [];
   }
 
   // ---------------------------------------------------------------- Freunde
@@ -119,6 +122,34 @@ export class Online {
     for (const u of this.users.values()) if (u.world === owner && u.host && u.id !== this.me?.id) return u;
     return null;
   }
+  // ---------------------------------------------------------------- Gemeinsame Welten (getrennt von der eigenen Fabrik)
+  async refreshShared() {
+    if (!this.me) return;
+    try { this.shared = await this.rpc<SharedWorld[]>('bm_shared_list', { p_token: this.me.token }); this.onChange(); } catch { /* später erneut */ }
+  }
+  async createShared(name: string): Promise<string> {
+    const id = await this.rpc<string>('bm_shared_create', { p_token: this.me!.token, p_name: name });
+    await this.refreshShared();
+    return id;
+  }
+  async inviteShared(world: string, guest: string) {
+    await this.rpc('bm_shared_invite', { p_token: this.me!.token, p_world: world, p_guest: guest });
+    await this.refreshShared();
+    this.lobby?.send({ type: 'broadcast', event: 'shared', payload: { to: guest } });
+  }
+  async leaveShared(world: string, member?: string) {
+    await this.rpc('bm_shared_leave', { p_token: this.me!.token, p_world: world, p_member: member ?? this.me!.id });
+    await this.refreshShared();
+    if (member) this.lobby?.send({ type: 'broadcast', event: 'shared', payload: { to: member } });
+  }
+  sharedMembers(world: string) { return this.rpc<string[]>('bm_shared_members_of', { p_token: this.me!.token, p_world: world }); }
+  loadShared(world: string) { return this.rpc<SaveData | null>('bm_shared_load', { p_token: this.me!.token, p_world: world }); }
+  saveShared(world: string, data: SaveData) {
+    return this.rpc('bm_shared_save', { p_token: this.me!.token, p_world: world, p_data: data, p_sold: data.stats.sold, p_revenue: data.stats.revenue });
+  }
+  /** Wer ist gerade in dieser Welt (laut Lobby)? */
+  playersIn(world: string) { return [...this.users.values()].filter((u) => u.world === world); }
+
   leaderboard() { return this.rpc<LeaderRow[]>('bm_leaderboard'); }
 
   // ---------------------------------------------------------------- Fabriken
@@ -148,9 +179,12 @@ export class Online {
     ch.on('broadcast', { event: 'friends' }, ({ payload }) => {
       if (payload?.to === me.id || payload?.all) this.refreshFriends();
     });
+    ch.on('broadcast', { event: 'shared' }, ({ payload }) => {
+      if (payload?.to === me.id) this.refreshShared();
+    });
     // Beitritt nur auf Anfrage: der Gastgeber bekommt die Anfrage, der Gast die Antwort
     ch.on('broadcast', { event: 'joinreq' }, ({ payload }) => {
-      if (payload?.to === me.id && typeof payload.from === 'string' && typeof payload.nonce === 'string') this.onJoinRequest({ from: payload.from, name: String(payload.name ?? '').slice(0, 24), nonce: payload.nonce });
+      if (payload?.to === me.id && typeof payload.from === 'string' && typeof payload.nonce === 'string') this.onJoinRequest({ from: payload.from, name: String(payload.name ?? '').slice(0, 24), nonce: payload.nonce, world: typeof payload.world === 'string' ? payload.world : undefined });
     });
     ch.on('broadcast', { event: 'joinans' }, ({ payload }) => {
       if (payload?.to !== me.id) return;
@@ -161,16 +195,17 @@ export class Online {
     ch.subscribe((status) => { if (status === 'SUBSCRIBED') this.track(); });
     await this.refreshFriends();
     await this.refreshInvites();
+    await this.refreshShared();
   }
 
   /** Beitritt bei einem Gastgeber anfragen: true = erlaubt, false = abgelehnt oder keine Antwort */
-  requestJoin(owner: string, timeoutMs = 45000): Promise<boolean> {
+  requestJoin(owner: string, world?: string, timeoutMs = 45000): Promise<boolean> {
     const me = this.me!;
     const nonce = Math.random().toString(36).slice(2, 12);
     return new Promise((resolve) => {
       const t = setTimeout(() => { this.pendingJoin.delete(nonce); resolve(false); }, timeoutMs);
       this.pendingJoin.set(nonce, (ok) => { clearTimeout(t); resolve(ok); });
-      this.lobby?.send({ type: 'broadcast', event: 'joinreq', payload: { to: owner, from: me.id, name: me.name, nonce } });
+      this.lobby?.send({ type: 'broadcast', event: 'joinreq', payload: { to: owner, from: me.id, name: me.name, nonce, world } });
     });
   }
   answerJoin(to: string, nonce: string, ok: boolean) {

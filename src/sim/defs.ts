@@ -335,10 +335,10 @@ export type GoalMetric = 'handUp' | 'accu' | 'powerRev' | 'ports' | 'revenue' | 
 export interface PlanGoal { text: string; metric: GoalMetric; target: number }
 export interface PlanStage { name: string; icon: string; desc: string; reward: number; goals: PlanGoal[] }
 export const PLAN: PlanStage[] = [
-  { name: 'Handarbeit', icon: '🖐', desc: 'Schäle von Hand und rüste deine Hände in der Werkstatt auf.', reward: 5000, goals: [
+  { name: 'Handarbeit', icon: '🖐', desc: 'Schäle von Hand und rüste deine Hände in der Werkstatt auf.', reward: 400, goals: [
     { text: 'Verkaufe 25 von Hand geschälte Bananen', metric: 'peeled', target: 25 },
     { text: 'Kaufe Hand-Upgrades in der Werkstatt', metric: 'handUp', target: 3 } ] },
-  { name: 'Die erste Fabrik', icon: '🏭', desc: 'Sammler holen Bananen, Schäler und Bänder bringen sie zur Base.', reward: 20000, goals: [
+  { name: 'Die erste Fabrik', icon: '🏭', desc: 'Sammler holen Bananen, Schäler und Bänder bringen sie zur Base.', reward: 4000, goals: [
     { text: 'Besitze 3 Sammelmaschinen', metric: 'collectors', target: 3 },
     { text: 'Besitze 2 Produktionsmaschinen', metric: 'machines', target: 2 },
     { text: 'Verlege 30 Förderbänder', metric: 'belts', target: 30 },
@@ -401,10 +401,12 @@ export const TRUCK_EVERY: Record<string, number> = { base: 20, sell1: 30, sell2:
 
 // ---------------------------------------------------------------- Level & Technologiebaum
 /** Level steigt mit den verkauften Bananen (Level 2 nach 16, Level 5 nach 256, Level 10 nach 1.296, Level 50 nach 38.416) – je Level SKILL_POINTS Skillpunkte; Skill-Kosten halbiert, damit Freischalten nicht zu lange dauert */
-export const LEVEL_K = 16;
+export const LEVEL_K = 20;
 /** Verkaufte Bananen, ab denen Level L erreicht ist (anfangs schnell, später langsamer) */
 export const levelStart = (level: number) => LEVEL_K * (level - 1) * (level - 1);
-export const SKILL_POINTS = 8; // großzügig: Skilltree soll schnell vorangehen
+export const SKILL_POINTS = 6;
+/** Skillpunkte in Geld tauschen geht erst ab diesem Level (sonst überspringt man die Handarbeit) */
+export const SP_CASH_LEVEL = 15;
 export interface SkillNode { id: string; name: string; branch: string; cost: number; req?: string; unlocks: string[]; desc: string }
 export const SKILL_BRANCHES: { id: string; name: string; icon: string }[] = [
   { id: 'make', name: 'Verarbeiten', icon: '🏭' }, { id: 'collect', name: 'Sammeln', icon: '🦾' }, { id: 'sell', name: 'Verkauf', icon: '💰' },

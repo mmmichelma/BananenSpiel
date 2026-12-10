@@ -11,7 +11,7 @@ import {
   machineSpeed, qualityMult, upgradeCost, collectorRadius, bufferCap, ipow,
   isIngredient, SIM_HZ, TRUCK_EVERY, RESIZED, outputRows, inputRows,
   MANUAL_UPGRADES, ManualUpgradeId, AUTOGRAB_RATE, APPRENTICE_RATE, GOALS, PLAN, GoalMetric,
-  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_K, SKILL_POINTS, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
+  HAND_GATE, FACTORY_SALE, dayPhaseAt, daylightAt, POWER_SELL, sunAt, powerPriceAt, DRONE_MAX, DRONE_VALUE, DRONE_GRAB, droneCost, DRONE_SPEED, DRONE_CAP, DRONE_UP_COST, MANAGER_COST, FRANCHISE_BONUS, SIDE_STAGE, SCENARIOS, LEVEL_K, SKILL_POINTS, SP_CASH_LEVEL, SKILLS, START_BUILDINGS, GRID_KW, MIN_POWER, powerDemand, marketMult, RESEARCH, researchCost, researchMult,
 } from './defs';
 import { RECIPES, Recipe, AIRPORT, FUSION, ING_BUFFER, ING_BASE, PROD_BASE, INGREDIENTS, S as PS } from './recipes';
 
@@ -1356,11 +1356,12 @@ export class Sim {
   }
   get skillTreeComplete(): boolean { const have = this.stats.skills ?? []; return SKILLS.every((k) => have.includes(k.id)); }
   get skillPointsSpent(): number { let n = 0; for (const id of this.stats.skills ?? []) n += SKILLS.find((k) => k.id === id)?.cost ?? 0; return n; }
-  get skillPoints(): number { return this.skillPointsEarned - this.skillPointsSpent - (this.stats.spCash ?? 0); }
+  get skillPoints(): number { return Math.max(0, this.skillPointsEarned - this.skillPointsSpent - (this.stats.spCash ?? 0)); }
   /** Geld für einen Skillpunkt – steigt mit dem Level */
   get skillPointValue(): number { return 500 * this.playerLevel; }
   /** Skillpunkte gegen Geld tauschen */
   cashSkillPoints(n: number): boolean {
+    if (this.playerLevel < SP_CASH_LEVEL) return false;
     n = Math.min(Math.floor(n), this.skillPoints);
     if (n <= 0) return false;
     this.money += n * this.skillPointValue;

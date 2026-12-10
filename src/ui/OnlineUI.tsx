@@ -76,12 +76,12 @@ export function StartScreen({ engine, onDone }: { engine: Engine; onDone: () => 
 // ---------------------------------------------------------------- Freunde
 export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () => void }) {
   const net = engine.net;
-  const [tab, setTab] = useState<'friends' | 'top'>('friends');
+  const [tab, setTab] = useState<'friends' | 'shared' | 'top'>(engine.shared ? 'shared' : 'friends');
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [top, setTop] = useState<LeaderRow[] | null>(null);
 
-  useEffect(() => { net.refreshFriends(); net.refreshInvites(); }, [net]);
+  useEffect(() => { net.refreshFriends(); net.refreshInvites(); net.refreshShared(); }, [net]);
   useEffect(() => {
     if (tab === 'top') net.leaderboard().then(setTop).catch(() => setTop([]));
   }, [tab, net]);
@@ -103,11 +103,13 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
     <div className="modal-bg" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal">
         <div className="panel-head"><b>Freunde</b><button className="x" onClick={onClose}><IconClose /></button></div>
+        {!net.me ? <MiniLogin engine={engine} /> : <>
         <div className="seg wide">
           <button className={tab === 'friends' ? 'active' : ''} onClick={() => setTab('friends')}>Freunde{incoming.length ? ` (${incoming.length} neu)` : ''}</button>
+          <button className={tab === 'shared' ? 'active' : ''} onClick={() => setTab('shared')}>Gemeinsame Welten</button>
           <button className={tab === 'top' ? 'active' : ''} onClick={() => setTab('top')}>Bestenliste</button>
         </div>
-        {tab === 'friends' ? (
+        {tab === 'shared' ? <SharedWorlds engine={engine} onClose={onClose} /> : tab === 'friends' ? (
           <>
             <p className="note">Du bist angemeldet als <b>{net.me?.name}</b>. Gib deinen Namen an Freunde weiter, damit sie dich hinzufügen können.</p>
             <form className="row-form" onSubmit={add}>
@@ -123,7 +125,7 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
                 <button className="btn small ghost" onClick={() => net.answer(f.id, false)}>Ablehnen</button>
               </div>
             ))}
-            {net.invites.worlds.length > 0 && <h4>Gemeinsame Welten</h4>}
+            {net.invites.worlds.length > 0 && <h4>Einladungen in Fabriken</h4>}
             {net.invites.worlds.map((w) => {
               const here = engine.worldOwner === w.id;
               const live = !!net.findHost(w.id) || (net.isOnline(w.id) && net.worldOf(w.id) === w.id);
@@ -164,7 +166,7 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
                 <button className="btn small ghost" onClick={() => net.removeFriend(f.id)}>Zurückziehen</button>
               </div>
             ))}
-            {engine.mode === 'guest' && <button className="btn ghost wide" onClick={() => { engine.goHome(); onClose(); }}>Zurück in meine Fabrik</button>}
+            {(engine.mode === 'guest' || engine.shared) && <button className="btn ghost wide" onClick={() => { engine.goHome(); onClose(); }}>Zurück in meine Fabrik</button>}
           </>
         ) : (
           <div className="leader">
@@ -178,8 +180,103 @@ export function FriendsModal({ engine, onClose }: { engine: Engine; onClose: () 
             ))}
           </div>
         )}
+        </>}
       </div>
     </div>
+  );
+}
+
+// Anmeldung ohne Wechsel der Fabrik (PC-Version: man spielt offline weiter)
+function MiniLogin({ engine }: { engine: Engine }) {
+  const [name, setName] = useState('');
+  const [pass, setPass] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async (register: boolean) => {
+    if (!name.trim() || !pass) return;
+    setBusy(true); setErr('');
+    try { await engine.net.login(name.trim(), pass, register); await engine.net.joinLobby(null); engine.emit(); }
+    catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <div className="login-form">
+      <p className="note">Für gemeinsame Welten brauchst du ein Spielerkonto (ohne E-Mail). Deine eigene Fabrik bleibt, wie sie ist.</p>
+      <label>Spielername<input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="username" /></label>
+      <label>Passwort<input type="password" value={pass} onChange={(e) => setPass(e.target.value)} maxLength={72} autoComplete="current-password" /></label>
+      {err && <div className="form-error">{err}</div>}
+      <div className="confirm"><button className="btn" disabled={busy} onClick={() => go(false)}>Anmelden</button><button className="btn ghost" disabled={busy} onClick={() => go(true)}>Konto erstellen</button></div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Gemeinsame Welten
+function SharedWorlds({ engine, onClose }: { engine: Engine; onClose: () => void }) {
+  const net = engine.net;
+  const [name, setName] = useState('');
+  const [inviteFor, setInviteFor] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const friends = net.friends.filter((f) => f.status === 'friend');
+  const create = (e: React.FormEvent) => {
+    e.preventDefault();
+    engine.createShared(name.trim() || `Welt von ${net.me?.name ?? ''}`);
+    setName('');
+    onClose();
+  };
+  return (
+    <>
+      <p className="note">Eine gemeinsame Welt ist eine <b>eigene, neue Fabrik</b> – getrennt von deiner. Alle Eingeladenen können jederzeit hinein, auch wenn du offline bist. Gespeichert wird für alle zusammen.</p>
+      <form className="row-form" onSubmit={create}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name der neuen Welt" maxLength={30} />
+        <button className="btn">Neue Welt</button>
+      </form>
+      {msg && <div className={'form-msg' + (msg.bad ? ' bad' : '')}>{msg.text}</div>}
+      {!net.shared.length && <p className="note">Du bist noch in keiner gemeinsamen Welt. Lege eine an oder lass dich von einem Freund einladen.</p>}
+      {net.shared.map((w) => {
+        const here = engine.shared?.id === w.id;
+        const inside = net.playersIn(w.id);
+        const mine = w.creator === net.me?.id;
+        const open = inviteFor === w.id;
+        const candidates = friends.filter((f) => !w.members.some((m) => m.id === f.id));
+        return (
+          <div key={w.id} className="shared-world">
+            <div className="friend">
+              <span className={'dot' + (inside.length ? ' on' : '')} />
+              <div className="fname">
+                <b>{w.name}</b>
+                <small>{here ? 'du bist hier' : inside.length ? `${inside.length} gerade drin – spring rein` : 'niemand drin'} · {fmtInt(w.sold)} verkauft</small>
+              </div>
+              {!here && <button className="btn small" onClick={() => { engine.enterShared(w.id, w.name); onClose(); }}>Betreten</button>}
+              <button className="btn small ghost" onClick={() => setInviteFor(open ? null : w.id)}>Einladen</button>
+              <button className="btn small ghost" title="Welt verlassen" onClick={async () => {
+                if (!confirm(`„${w.name}“ verlassen? ${w.members.length <= 1 ? 'Du bist der Letzte – die Welt wird gelöscht.' : 'Die anderen spielen weiter.'}`)) return;
+                if (here) await engine.goHome();
+                net.leaveShared(w.id).catch((e) => setMsg({ text: (e as Error).message, bad: true }));
+              }}>✕</button>
+            </div>
+            <div className="members">
+              {w.members.map((m) => (
+                <span key={m.id} className={'member' + (net.playersIn(w.id).some((u) => u.id === m.id) ? ' on' : '')}>
+                  {m.name}{m.id === w.creator ? ' ★' : ''}
+                  {mine && m.id !== net.me?.id && <button title="Aus der Welt entfernen" onClick={() => { if (confirm(`${m.name} aus „${w.name}“ entfernen?`)) net.leaveShared(w.id, m.id).catch(() => {}); }}>✕</button>}
+                </span>
+              ))}
+            </div>
+            {open && (
+              <div className="members">
+                {!candidates.length && <small className="note">Alle Freunde sind schon drin – füge unter „Freunde“ neue hinzu.</small>}
+                {candidates.map((f) => (
+                  <button key={f.id} className="btn small" onClick={() => net.inviteShared(w.id, f.id)
+                    .then(() => setMsg({ text: `${f.name} ist jetzt in „${w.name}“ und kann jederzeit hinein.` }))
+                    .catch((e) => setMsg({ text: (e as Error).message, bad: true }))}>+ {f.name}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {engine.shared && <button className="btn ghost wide" onClick={() => { engine.goHome(); onClose(); }}>Zurück in meine Fabrik</button>}
+    </>
   );
 }
 
@@ -197,7 +294,7 @@ export function PlayersBar({ engine }: { engine: Engine }) {
   return (
     <div className="players">
       <span className="where">
-        {!engine.netOk ? '⚠ Verbindung unterbrochen …' : engine.syncing ? 'Verbinde …' : engine.mode === 'host' ? (engine.roomMode ? `Deine Fabrik · Code ${engine.roomCode.toUpperCase()}` : 'Deine Fabrik') : `Fabrik von ${engine.worldOwnerName}`}
+        {!engine.netOk ? '⚠ Verbindung unterbrochen …' : engine.syncing ? 'Verbinde …' : engine.shared ? `🌍 ${engine.shared.name}` : engine.mode === 'host' ? (engine.roomMode ? `Deine Fabrik · Code ${engine.roomCode.toUpperCase()}` : 'Deine Fabrik') : `Fabrik von ${engine.worldOwnerName}`}
       </span>
       {engine.players.map((p) => (
         <span key={p.id} className="pl" style={{ borderColor: color(p.id) }} title={p.name}>
