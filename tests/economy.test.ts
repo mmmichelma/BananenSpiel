@@ -788,3 +788,17 @@ it('Bau-Manager zieht auch leergeräumte Schaufelradbagger um', async () => {
   expect(sim.buildingList().filter((b) => b.type === 'wheel').length).toBe(1);
   expect(sim.audit().total).toBe(TOTAL);
 });
+
+it('Spielende kommt, sobald der Berg leer und die Fabrik leer ist – auch wenn die Zahl nicht genau stimmt', async () => {
+  const { Sim } = await import('../src/sim/sim');
+  const sim = Sim.newGame();
+  let n = 0;
+  for (let i = 0; i < sim.pile.length; i++) { n += sim.pile[i]; sim.pile[i] = 0; }
+  sim.recountPile();
+  sim.stats.sold = n - 12345; // älterer Spielstand: Bilanz passt nicht exakt
+  expect(sim.finished).toBe(false);
+  for (let i = 0; i < 80; i++) sim.step();
+  expect(sim.finished).toBe(true);
+  const copy = Sim.deserialize(JSON.parse(JSON.stringify(sim.serialize())));
+  expect(copy.finished).toBe(true);
+});

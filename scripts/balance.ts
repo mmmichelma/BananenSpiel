@@ -100,13 +100,20 @@ function newChain(colType: string): boolean {
     const cost = BUILDINGS[colType].price + 2 * BELT_TIERS[0].price + BUILDINGS.sell1.price;
     if (sim.money < cost) return false;
     const [ox, oy] = outputCell({ x, y, dir: 1, type: colType });
-    if (!sim.cellFree(ox, oy) || !sim.canPlace('sell1', x, oy + 1, 1)) continue;
+    // Verkaufsstände dürfen nicht nah am Berg stehen: Band bis zum ersten erlaubten Platz
+    let sy = oy + 1;
+    while (sy < MAP_H - 4 && !sim.canPlace('sell1', x, sy, 1)) sy++;
+    if (sy >= MAP_H - 4 || sim.money < cost + (sy - oy) * BELT_TIERS[0].price) continue;
+    let free = true;
+    for (let yy = oy; yy < sy; yy++) if (!sim.cellFree(ox, yy)) free = false;
+    if (!free) continue;
     const col = sim.place(colType, x, y, 1);
     if (!col) continue;
-    const belt = sim.placeBelt(ox, oy, 1, 0);
-    const sell = sim.place('sell1', x, oy + 1, 1);
-    if (!belt || !sell) { throw new Error('Linie konnte nicht gebaut werden'); }
-    chains.push({ x, col, machines: [], belts: [belt.id], sell, tier: 0 });
+    const ids: number[] = [];
+    for (let yy = oy; yy < sy; yy++) { const b = sim.placeBelt(ox, yy, 1, 0); if (!b) throw new Error('Band'); ids.push(b.id); }
+    const sell = sim.place('sell1', x, sy, 1);
+    if (!sell) { throw new Error('Linie konnte nicht gebaut werden'); }
+    chains.push({ x, col, machines: [], belts: ids, sell, tier: 0 });
     note(`Neue Linie #${chains.length} mit ${BUILDINGS[colType].name}`);
     return true;
   }
@@ -287,7 +294,7 @@ for (let i = 0; i < END && !sim.finished; i++) {
     if (manualOn && factoryIncome > 15) { manualOn = false; note('Bot hört mit der Handarbeit auf (Fabrik bringt mehr).'); }
     for (let k = 0; k < 5; k++) {
       let did = ensurePower();
-      if (!did && manualOn && chains.length === 0 && sim.money < 254 && sim.money < 60) did = buyManual();
+      if (!did && manualOn && (sim.handLocked || (chains.length === 0 && sim.money < 60))) did = buyManual();
       if (!did) did = factoryBuy();
       if (!did && manualOn && chains.length > 0) did = buyManual();
       if (!did) break;

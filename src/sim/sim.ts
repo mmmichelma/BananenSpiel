@@ -2217,11 +2217,15 @@ export class Sim {
     this.tickManager();
     this.tickBuilder();
 
-    // Selbstheilung: Spielstände, die früher durch das Finale beendet wurden, laufen weiter
-    if (this.finished && this.stats.sold < this.total) this.finished = false;
-    if (!this.finished && this.stats.sold === this.total) {
-      this.finished = true;
-      this.stats.finishedAt = this.stats.time;
+    // Spielende: der Berg ist weg und nichts ist mehr unterwegs (nicht an eine exakte Zahl gebunden –
+    // ältere Spielstände hatten teils andere Berggrößen)
+    if (this.finished && this.pileRemaining > 0) this.finished = false;
+    if (!this.finished && this.tick % 40 === 0 && this.pileRemaining === 0 && this.stats.sold > 0) {
+      const a = this.audit();
+      if (a.pile === 0 && a.factory === 0 && a.manual === 0) {
+        this.finished = true;
+        this.stats.finishedAt = this.stats.time;
+      }
     }
   }
 
@@ -2870,7 +2874,7 @@ export class Sim {
     if (d.manager) sim.manager = { owned: !!d.manager.owned, on: !!d.manager.on, acc: +d.manager.acc || 0, done: d.manager.done | 0 };
     sim.nextId = d.nextId;
     sim.tick = d.tick;
-    sim.finished = d.finished && d.stats.sold >= sim.total; // früher beendete das Finale das Spiel – jetzt geht es weiter
+    sim.finished = !!d.finished && sim.pileRemaining === 0; // früher beendete das Finale das Spiel – jetzt geht es weiter
     sim.stats = { ...sim.stats, ...d.stats };
     // Ältere Spielstände, in denen schon Geld-Codes benutzt wurden, gelten als Kreativmodus
     if (sim.stats.creative === undefined && (sim.stats.gifted ?? 0) > 0) sim.stats.creative = true;

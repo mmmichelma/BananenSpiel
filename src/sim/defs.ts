@@ -94,7 +94,7 @@ const B: BuildingDef[] = [
   { id: 'mega', name: 'Mega-Sammler', category: 'collector', price: 1800000, w: 4, h: 4, speed: 500, radius: 8, upgradable: true, desc: 'Ein riesiges Schaufelrad.' },
   { id: 'tower', name: 'Saugturm', category: 'collector', price: 90000, w: 4, h: 4, speed: 60, radius: 7, upgradable: true, big: true, desc: 'Ein hoher Turm mit schwenkbarem Saugrüssel.' },
   { id: 'crane', name: 'Portalkran', category: 'collector', price: 600000, w: 5, h: 5, speed: 250, radius: 9, upgradable: true, big: true, desc: 'Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg.' },
-  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 6000000, w: 6, h: 6, speed: 300, radius: 16, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
+  { id: 'wheel', name: 'Schaufelradbagger', category: 'collector', price: 6000000, w: 6, h: 6, speed: 750, radius: 16, upgradable: true, big: true, desc: 'Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg.' },
   // ---------------------------------------------------------------- Produktion
   { id: 'peeler', name: 'Schälmaschine', category: 'machine', price: 200, w: 2, h: 2, speed: 3, inStage: 0, upgradable: true, desc: 'Roh → Geschält' },
   { id: 'cutter', name: 'Schneidemaschine', category: 'machine', price: 600, w: 3, h: 3, speed: 3, inStage: 1, upgradable: true, desc: 'Geschält → Geschnitten' },
@@ -137,7 +137,7 @@ const B: BuildingDef[] = [
   { id: 'burner', name: 'Schalen-Kraftwerk', category: 'power', price: 20000, w: 5, h: 5, kw: 400, big: true, desc: 'Verbrennt Bananenschalen: 400 kW Strom.' },
   { id: 'port', name: 'Bananen-Raumhafen', category: 'sell', price: 6000000, w: 11, h: 11, rate: 5000, big: true, desc: 'Schießt Bananen per Rakete ins Weltall (5.000/s) – ohne LKW und Straße. Ideal hinter dem Bananen-Fusionsreaktor.' },
   { id: 'airport', name: 'Frachtflughafen', category: 'export', price: 500000, w: 22, h: 9, big: true, desc: 'Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus.' },
-  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 20000000, w: 11, h: 11, big: true, desc: 'Riesiges Kraftwerk: liefert ständig 6.000 kW Strom – ganz ohne Brennstoff, wie die anderen Kraftwerke.' },
+  { id: 'fusion', name: 'Fusionsreaktor', category: 'power', price: 8000000, w: 11, h: 11, big: true, desc: 'Riesiges Kraftwerk: liefert ständig 6.000 kW Strom – ganz ohne Brennstoff, wie die anderen Kraftwerke.' },
   // ---------------------------------------------------------------- Zutaten
   { id: 'depot', name: 'Zutaten-Lieferstation', category: 'supply', price: 1500, w: 2, h: 2, rate: 6, desc: 'Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück.' },
   // ---------------------------------------------------------------- Lager
