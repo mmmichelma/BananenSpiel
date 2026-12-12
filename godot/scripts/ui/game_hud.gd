@@ -82,8 +82,8 @@ func _init(e: GameEngine) -> void:
 	peel.position = Vector2(14, 80)
 	root.add_child(peel)
 	_menu()
-	for k in ["skills", "research", "robots", "goals", "settings"]:
-		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel, "settings": SettingsPanel}[k].new(eng)
+	for k in ["skills", "research", "robots", "goals", "settings", "economy"]:
+		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel, "settings": SettingsPanel, "economy": EconomyPanel}[k].new(eng)
 		panels[k] = m
 		root.add_child(m)
 	_tracker()
@@ -490,7 +490,7 @@ func _menu() -> void:
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
-	for it in [["goals", "Fortschritt"], ["skills", "Skilltree"], ["research", "Forschung"], ["robots", "Roboter"], ["settings", "Einstellungen"]]:
+	for it in [["goals", "Fortschritt"], ["skills", "Skilltree"], ["research", "Forschung"], ["robots", "Roboter"], ["economy", "Wirtschaft"], ["settings", "Einstellungen"]]:
 		var b := _tool_btn(g, it[1], func():
 			menu_panel.visible = false
 			panels[it[0]].open())
