@@ -61,6 +61,8 @@ func _process(_d: float) -> bool:
 				eng.select([e.id])
 				eng.gv.cam.merge({"tx": e.x, "tz": e.y, "dist": 40.0}, true)
 				break
+	if frames == 22 and OS.get_environment("NIGHT") != "":
+		eng.sim.tick = int(OS.get_environment("NIGHT"))
 	if frames == 25 and OS.get_environment("WALK") != "":
 		eng.joy = Vector2(0.3, -1)
 	if frames == 60 and OS.get_environment("WALK") != "":

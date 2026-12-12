@@ -8,7 +8,7 @@ const SUN_DUSK := Color("#ff9a5a")
 const SUN_NIGHT := Color("#7f9cff")
 const SUN_E := 0.75
 const AMB_DAY := Color("#a6b4e8")     # Schattenfarbe: kühles Lavendel
-const AMB_NIGHT := Color("#2a3260")
+const AMB_NIGHT := Color("#5464a8")
 const HAZE := Color("#b9d6f2")        # Dunst in der Ferne
 const HAZE_NIGHT := Color("#141a36")
 const SUN_DIR := Vector3(-0.55, -0.62, -0.56)
@@ -84,7 +84,7 @@ func _high_end() -> void:
 
 ## Lichter nach Tageszeit (day 0 Nacht … 1 Tag, dusk Dämmerungsanteil)
 func set_day(day: float, dusk: float) -> void:
-	sun.light_energy = 0.12 + (SUN_E - 0.12) * day
+	sun.light_energy = 0.22 + (SUN_E - 0.22) * day
 	sun.light_color = SUN_NIGHT.lerp(SUN_COLOR, day).lerp(SUN_DUSK, minf(0.7, dusk * 0.7))
 	env.ambient_light_color = AMB_NIGHT.lerp(AMB_DAY, day).lerp(Color("#c7a0c8"), dusk * 0.4)
 	env.ambient_light_energy = 0.3 + 0.15 * day

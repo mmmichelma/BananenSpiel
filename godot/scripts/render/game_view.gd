@@ -249,7 +249,20 @@ func render(dt: float, alpha: float) -> void:
 	_sync_buildings()
 	pile.sync()
 	pile.update(dt, camera.global_position)
-	if day_night:
-		pass # TODO Tag/Nacht wie updateDayNight
+	_update_day_night()
 	belts.update(sim, time, alpha, view_rect)
 	_update_buildings(dt)
+
+## Tag und Nacht wie auf der Website: dieselbe Tageszeit wie in der Simulation (Strom-Verkauf)
+var _last_day := -1.0
+func _update_day_night() -> void:
+	if day_night:
+		day_phase = Defs.day_phase_at(sim.tick)
+	var p := day_phase if day_night else 0.5
+	var sn := sin((p - 0.25) * TAU)
+	var day := smoothstep(-0.25, 0.35, sn)
+	var dusk := maxf(0.0, 1.0 - absf(sn) * 4.0) * (1.0 - absf(day - 0.5) * 2.0 + 0.3)
+	if absf(day - _last_day) < 0.002 and dusk < 0.01:
+		return
+	_last_day = day
+	env.set_day(day, dusk)

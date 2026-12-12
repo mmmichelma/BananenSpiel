@@ -48,7 +48,10 @@ const LOOK_OPTIONS := {
 }
 const CHAR_SCALE := 0.58
 const SETTINGS := "user://settings.json"
-var settings := {"look": DEFAULT_LOOK.duplicate(), "view": "walk"}
+var settings := {"look": DEFAULT_LOOK.duplicate(), "view": "walk",
+	"quality": 2 if OS.has_feature("mobile") else 3, "res": 1.0, "fov": 42, "fps": 0, "show_fps": false, "day_night": true,
+	"cam_follow": true, "invert_y": false, "sens": 1.0, "master": 0.8, "sfx": 0.8, "music": 0.5, "music_on": true}
+var fps_lbl: Label
 var view := "walk"
 var player := {"x": 0.0, "y": 0.0, "z": 0.0, "vx": 0.0, "vy": 0.0, "vz": 0.0, "yaw": 0.0, "air": false, "speed": 0.0}
 var joy := Vector2.ZERO        # virtueller Joystick (-1 … 1)
@@ -82,6 +85,7 @@ func _ready() -> void:
 		player.z = b.y - 8.0
 		gv.cam.merge({"tx": b.x + 2.0, "tz": b.y - 6.0, "dist": 70.0, "yaw": 0.0, "pitch": 0.9}, true)
 	set_view(settings.get("view", "walk"))
+	apply_settings()
 	net = NetPlay.new(self)
 	add_child(net)
 	net.changed.connect(func(): changed.emit())
@@ -100,6 +104,45 @@ func _load_settings() -> void:
 			if lk.has(k) and LOOK_OPTIONS.has(k) and settings.look[k] in LOOK_OPTIONS[k]:
 				lk[k] = settings.look[k]
 	settings.look = lk
+
+## Grafik, Ton und Kamera nach den Einstellungen setzen
+func apply_settings() -> void:
+	var q: int = int(settings.quality)
+	var vp := get_viewport()
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
+	vp.scaling_3d_scale = clampf(float(settings.res), 0.5, 1.5) * [0.75, 0.9, 1.0, 1.0][q]
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	var env := gv.env
+	env.sun.shadow_enabled = q > 0
+	env.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 1 else (DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if WorldEnv.HIGH else DirectionalLight3D.SHADOW_ORTHOGONAL)
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	if WorldEnv.HIGH:
+		env.env.ssao_enabled = q >= 2
+		env.env.glow_enabled = q >= 1
+		RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_HIGH][q], q == 3, 0.5, 2, 50, 300)
+	gv.camera.fov = float(settings.fov)
+	gv.day_night = bool(settings.day_night)
+	Engine.max_fps = int(settings.fps)
+	var mb := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_volume_db(mb, linear_to_db(maxf(0.0001, float(settings.master))))
+	var sx := get_node_or_null("/root/Sfx")
+	if sx:
+		sx.volume = float(settings.sfx)
+		sx.set_music(bool(settings.music_on), float(settings.music))
+	if fps_lbl:
+		fps_lbl.visible = bool(settings.show_fps)
+
+## Geräusch abspielen (grab, peel, sell, buy, build, demolish, upgrade, click, fanfare)
+func snd(name: String) -> void:
+	var sx := get_node_or_null("/root/Sfx")
+	if sx:
+		sx.play(name)
+
+func set_setting(k: String, v) -> void:
+	settings[k] = v
+	apply_settings()
+	save_settings()
 
 func save_settings() -> void:
 	var f := FileAccess.open(SETTINGS, FileAccess.WRITE)
@@ -222,7 +265,7 @@ func _update_walk(dt: float) -> void:
 		p.yaw = lerp_angle(p.yaw, target, 1.0 - exp(-12.0 * dt))
 	# Kamera schwenkt beim Vorwärtslaufen hinter die Figur
 	var fwd := ix * fx + iz * fz
-	if fwd > 0.25 and p.speed > 1.0 and Time.get_ticks_msec() - last_cam_drag > 1200:
+	if settings.cam_follow and fwd > 0.25 and p.speed > 1.0 and Time.get_ticks_msec() - last_cam_drag > 1200:
 		var behind := atan2(-p.vx, -p.vz)
 		c.yaw = lerp_angle(c.yaw, behind, 1.0 - exp(-2.6 * dt * fwd))
 		c.pitch += (0.36 - c.pitch) * (1.0 - exp(-1.5 * dt))
@@ -397,7 +440,13 @@ func _process(dt: float) -> void:
 		emit_t = 0.0
 		changed.emit()
 
+const CMD_SOUND := {"take": "grab", "peel": "peel", "sellHand": "sell", "place": "build", "belts": "build", "paste": "build",
+	"demolish": "demolish", "upgrade": "upgrade", "research": "upgrade", "skill": "fanfare", "drone": "buy", "droneUp": "upgrade",
+	"manager": "buy", "builder": "buy", "buyHand": "buy", "unlockIng": "buy", "beltsAll": "upgrade", "spCash": "sell"}
+
 func run(cmd: Dictionary) -> bool:
+	if CMD_SOUND.has(cmd.get("k", "")):
+		snd(CMD_SOUND[cmd.k])
 	if net.mode != "offline":
 		net.run(cmd)
 		changed.emit()
@@ -984,7 +1033,8 @@ func _move(idx: int, pos: Vector2) -> void:
 		return
 	var moved: float = (pos - p.start).length()
 	if gesture == "rotate":
-		gv.rotate_cam(-(pos.x - prev.x) * 0.006, (pos.y - prev.y) * 0.004 * (1.2 if view == "walk" else 1.0))
+		var sens: float = float(settings.sens)
+		gv.rotate_cam(-(pos.x - prev.x) * 0.006 * sens, (pos.y - prev.y) * 0.004 * (1.2 if view == "walk" else 1.0) * sens * (-1.0 if settings.invert_y else 1.0))
 		return
 	if view == "walk" and gesture == "pending" and moved > 6:
 		gesture = "rotate"

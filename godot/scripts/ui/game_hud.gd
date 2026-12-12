@@ -82,11 +82,20 @@ func _init(e: GameEngine) -> void:
 	peel.position = Vector2(14, 80)
 	root.add_child(peel)
 	_menu()
-	for k in ["skills", "research", "robots", "goals"]:
-		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel}[k].new(eng)
+	for k in ["skills", "research", "robots", "goals", "settings"]:
+		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel, "settings": SettingsPanel}[k].new(eng)
 		panels[k] = m
 		root.add_child(m)
 	_tracker()
+	var fl := Label.new()
+	fl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	fl.position = Vector2(-90, -30)
+	fl.add_theme_font_size_override("font_size", 16)
+	fl.add_theme_color_override("font_outline_color", UiTheme.CREAM)
+	fl.add_theme_constant_override("outline_size", 6)
+	fl.visible = bool(eng.settings.get("show_fps", false))
+	root.add_child(fl)
+	eng.fps_lbl = fl
 	online = OnlinePanel.new(eng)
 	root.add_child(online)
 	eng.changed.connect(refresh)
@@ -481,7 +490,7 @@ func _menu() -> void:
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
-	for it in [["goals", "Fortschritt"], ["skills", "Skilltree"], ["research", "Forschung"], ["robots", "Roboter"]]:
+	for it in [["goals", "Fortschritt"], ["skills", "Skilltree"], ["research", "Forschung"], ["robots", "Roboter"], ["settings", "Einstellungen"]]:
 		var b := _tool_btn(g, it[1], func():
 			menu_panel.visible = false
 			panels[it[0]].open())
@@ -705,6 +714,8 @@ func _status(s: String) -> String:
 
 func _process(_dt: float) -> void:
 	joy_draw.queue_redraw()
+	if eng.fps_lbl.visible:
+		eng.fps_lbl.text = "%d FPS" % Engine.get_frames_per_second()
 	if Engine.get_process_frames() % 6 == 0:
 		_refresh_tracker()
 	var tt := eng.tooltip
