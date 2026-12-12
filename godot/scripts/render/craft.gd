@@ -4,7 +4,7 @@ extends RefCounted
 ## Ersetzt für die wichtigsten Typen das alte three.js-Modell. Bewegliche Teile tragen dieselben
 ## Namen wie früher (Meta "nm" + "mv"), damit die Animationen in ModelInst unverändert laufen.
 
-const TYPES := ["grab1", "grab2", "peeler", "cutter", "oven", "sell1", "sell2", "storage", "buffer", "silo"]
+const TYPES := ["grab1", "grab2", "peeler", "cutter", "oven", "sell1", "sell2", "storage"]
 
 # Palette
 const C_BASE := Color("#7d776e")

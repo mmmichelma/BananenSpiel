@@ -5,6 +5,7 @@ class_name Defs
 static var D: Dictionary = {}
 static var BUILDINGS: Dictionary = {}
 static var BUILDING_LIST: Array = []
+const REMOVED := ["buffer", "silo"]
 static var STAGES: Array = []
 static var BELT_TIERS: Array = []
 static var RECIPES_BY: Dictionary = {}
@@ -60,6 +61,8 @@ static func load_all() -> void:
 	# BUILDING_LIST soll dieselben Objekte wie BUILDINGS nutzen
 	for i in BUILDING_LIST.size():
 		BUILDING_LIST[i] = BUILDINGS[BUILDING_LIST[i]["id"]]
+	# Nicht mehr baubar (Spielstände mit diesen Gebäuden werden beim Laden bereinigt)
+	BUILDING_LIST = BUILDING_LIST.filter(func(b): return not REMOVED.has(b["id"]))
 	STAGES = D["STAGES"]
 	BELT_TIERS = D["BELT_TIERS"]
 	for r in D["RECIPES"]:

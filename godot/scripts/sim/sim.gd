@@ -3846,5 +3846,9 @@ static func deserialize(d0) -> Sim:
 		sim.fixSideFeeds()
 	if _num(sim.stats.get("freeStore")) > 1:
 		sim.stats["freeStore"] = 1
+	# Puffer und Silo gibt es nicht mehr: abreißen, Geld zurück, Inhalt zur Bergung
+	for e in sim.ents.values().duplicate():
+		if e.kind == "building" and Defs.REMOVED.has(e.type):
+			sim.demolish(e.id)
 	sim.ensureRoads()
 	return sim
