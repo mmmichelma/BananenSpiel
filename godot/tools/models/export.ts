@@ -8,10 +8,12 @@
 import * as THREE from 'three';
 (globalThis as unknown as { __NOFLAT: boolean }).__NOFLAT = true;
 import { LAMP_MATS, __mats, __builders, __raw, __probes } from './models.named';
+import { Sim } from '../../../src/sim/sim';
+import { GameRenderer } from '../../../src/render/world';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 type J = Record<string, unknown>;
-declare global { interface Window { exportModel: (type: string) => J; exportShared: () => J; modelTypes: string[]; ready: boolean } }
+declare global { interface Window { exportWorld: () => J; exportModel: (type: string) => J; exportShared: () => J; modelTypes: string[]; ready: boolean } }
 
 const mats = __mats();
 for (const [k, m] of Object.entries(mats)) m.name = k;
@@ -39,7 +41,9 @@ function texRef(t: THREE.Texture | null): J | null {
       const c = t.image as HTMLCanvasElement;
       img = 'img' + imgIds.size;
       imgIds.set(t.image, img);
-      textures[img] = { png: c.toDataURL('image/png').split(',')[1], w: c.width, h: c.height };
+      // große Bilder als WebP (viel kleiner), kleine verlustfrei als PNG
+      const big = c.width * c.height > 300000;
+      textures[img] = big ? { webp: c.toDataURL('image/webp', 0.9).split(',')[1], w: c.width, h: c.height } : { png: c.toDataURL('image/png').split(',')[1], w: c.width, h: c.height };
     }
     id = img;
     texIds.set(t, id);
@@ -64,6 +68,11 @@ function matRef(m: THREE.Material): number {
     if (t) j[k] = texRef(t);
   }
   if (s.bumpScale !== undefined && s.bumpMap) j.bumpScale = s.bumpScale;
+  if ((m as THREE.PointsMaterial).isPointsMaterial) { j.size = (m as THREE.PointsMaterial).size; j.att = (m as THREE.PointsMaterial).sizeAttenuation; }
+  if (m.blending === THREE.AdditiveBlending) j.add = 1;
+  if (!m.depthTest) j.dt = 0;
+  if (m.polygonOffset) j.po = m.polygonOffsetFactor;
+  if ((m as THREE.MeshStandardMaterial).envMapIntensity !== undefined && (m as THREE.MeshStandardMaterial).envMapIntensity !== 1) j.env = (m as THREE.MeshStandardMaterial).envMapIntensity;
   if (s.type === 'MeshPhysicalMaterial') { j.transmission = s.transmission; j.clearcoat = s.clearcoat; j.ior = s.ior; j.thickness = s.thickness; }
   id = materials.length;
   materials.push(j);
@@ -114,10 +123,24 @@ function geoRef(g: THREE.BufferGeometry): number {
     const t = PARAM_TYPES[g.type](a);
     if (sameGeo(g, t)) j = { t: g.type, a };
   }
+  // Hallenboden: Ebene mit Helligkeits-Rauschen in den Vertex-Farben – Godot rechnet die Farben selbst nach
+  if (!j && g.type === 'PlaneGeometry' && p && g.attributes.color && g.attributes.position.count > 10000) {
+    const a = Object.values(p) as number[];
+    const t = new THREE.PlaneGeometry(...a);
+    const pos = g.attributes.position;
+    j = { t: 'PlaneGeometry', a, colorFn: 'floor', rotX: -Math.PI / 2, tr: [pos.getX(0) - t.attributes.position.getX(0), 0, pos.getZ(0) - (-t.attributes.position.getY(0))] };
+  }
   if (j) stats.param++;
   else {
     // Rohdaten
     const a = g.attributes;
+    // gleiche Form wie eine schon exportierte, nur andere Farben (z. B. Bandrahmen je Stufe)
+    const key = posKey(g);
+    const twin = key ? shapeIds.get(key) : undefined;
+    if (twin !== undefined && a.color) {
+      j = { t: 'same', of: twin, col: b64(new Float32Array(a.color.array as ArrayLike<number>)), colSize: a.color.itemSize };
+      id = geometries.length; geometries.push(j); geoIds.set(g, id); stats.raw++; return id;
+    }
     j = { t: 'raw', pos: b64(a.position.array as Float32Array) };
     if (a.normal) j.nor = b64(a.normal.array as Float32Array);
     if (a.uv) j.uv = b64(a.uv.array as Float32Array);
@@ -130,7 +153,16 @@ function geoRef(g: THREE.BufferGeometry): number {
   id = geometries.length;
   geometries.push(j);
   geoIds.set(g, id);
+  if (j.t === 'raw') { const k = posKey(g); if (k && !shapeIds.has(k)) shapeIds.set(k, id); }
   return id;
+}
+const shapeIds = new Map<string, number>();
+function posKey(g: THREE.BufferGeometry): string | null {
+  const p = g.attributes.position.array as Float32Array;
+  if (p.length < 3000) return null;
+  let h = 0;
+  for (let i = 0; i < p.length; i += 7) h = (Math.imul(h, 31) + Math.round(p[i] * 1e4)) | 0;
+  return p.length + ':' + h + ':' + (g.index ? g.index.count : 0) + ':' + (g.attributes.uv ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- Knoten
@@ -145,7 +177,14 @@ function node(o: THREE.Object3D, moving: Set<THREE.Object3D>): J {
   if (EMIT.has(o)) j.em = EMIT.get(o);
   const mesh = o as THREE.Mesh;
   if (mesh.isMesh) {
-    if ((o as THREE.InstancedMesh).isInstancedMesh) j.inst = 1;
+    const im = o as THREE.InstancedMesh;
+    if (im.isInstancedMesh) {
+      const n = im.count;
+      j.inst = { n, cap: im.instanceMatrix.count, m: b64(new Float32Array((im.instanceMatrix.array as Float32Array).subarray(0, n * 16))) };
+      if (im.instanceColor) (j.inst as J).c = b64(new Float32Array((im.instanceColor.array as Float32Array).subarray(0, n * 3)));
+    }
+    if (mesh.renderOrder) j.ro = mesh.renderOrder;
+    if (!mesh.frustumCulled) j.nf = 1;
     j.g = geoRef(mesh.geometry);
     j.m = Array.isArray(mesh.material) ? mesh.material.map(matRef) : matRef(mesh.material);
     if (mesh.castShadow) j.c = 1;
@@ -154,6 +193,12 @@ function node(o: THREE.Object3D, moving: Set<THREE.Object3D>): J {
     const l = o as THREE.PointLight;
     j.light = { type: l.type, color: l.color.getHexString(), intensity: l.intensity, distance: l.distance ?? 0, decay: l.decay ?? 2 };
   } else if ((o as THREE.Sprite).isSprite) j.sprite = matRef((o as THREE.Sprite).material);
+  else if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine) {
+    const pl = o as THREE.Points;
+    j.prim = (o as THREE.Points).isPoints ? 'points' : (o as THREE.LineSegments).isLineSegments ? 'lines' : 'strip';
+    j.g = geoRef(pl.geometry);
+    j.m = matRef(pl.material as THREE.Material);
+  }
   if (o.children.length) j.ch = o.children.map((c) => node(c, moving));
   return j;
 }
@@ -182,6 +227,7 @@ function movingParts(m: ReturnType<typeof __raw>): Set<THREE.Object3D> {
 window.exportModel = (type: string) => {
   geometries = [];
   geoIds.clear();
+  shapeIds.clear();
   stats = { param: 0, raw: 0, rawBytes: 0 };
   const m = __raw(type);
   m.group.remove(m.lod);
@@ -194,6 +240,39 @@ window.exportModel = (type: string) => {
   return { root, geometries, height: m.height, lamp: 'lamp', emitters: m.emitters.map((e) => e.name), stats };
 };
 window.exportShared = () => ({ materials, textures });
+
+// ---------------------------------------------------------------- Welt (statische Teile der three.js-Szene)
+// Ein leeres Spiel wird mit dem echten Renderer aufgebaut; alle Objekte bekommen den Namen ihres Feldes
+// (z. B. "yard.huts", "r.grid"), damit Godot die beweglichen Teile findet.
+function nameFields(owner: string, obj: Record<string, unknown>) {
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    const nm = (o: unknown, n: string) => { const x = o as THREE.Object3D; if (x && x.isObject3D && !x.name) x.name = n; };
+    if (Array.isArray(v)) v.forEach((x, i) => { if (Array.isArray(x)) x.forEach((y, k2) => nm(y, `${owner}.${k}_${i}_${k2}`)); else nm(x, `${owner}.${k}_${i}`); });
+    else nm(v, `${owner}.${k}`);
+  }
+}
+window.exportWorld = () => {
+  geometries = [];
+  geoIds.clear();
+  shapeIds.clear();
+  stats = { param: 0, raw: 0, rawBytes: 0 };
+  const canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 64;
+  const sim = new Sim();
+  const r = new GameRenderer(canvas, sim) as unknown as Record<string, unknown>;
+  const owners: Record<string, unknown> = { r, yard: r.yard, env: r.env, belts: r.belts, fx: r.fx, drones: r.drones, victory: r.victory };
+  for (const [k, o] of Object.entries(owners)) nameFields(k, o as Record<string, unknown>);
+  // Belt-Stufen: Meshes je Stufe
+  (r.belts as { tiers: { surface: THREE.Object3D[]; frame: THREE.Object3D[] }[] }).tiers.forEach((t, i) => {
+    t.surface.forEach((m, k) => { m.name = `belts.surface_${i}_${k}`; });
+    t.frame.forEach((m, k) => { m.name = `belts.frame_${i}_${k}`; });
+  });
+  const scene = r.scene as THREE.Scene;
+  const skip = new Set<THREE.Object3D>([(r.pile as { group: THREE.Object3D }).group, (r.player as { root: THREE.Object3D }).root, r.camera as THREE.Object3D]);
+  const root = { n: 'world', ch: scene.children.filter((c) => !skip.has(c)).map((c) => node(c, new Set())) };
+  return { root, geometries, stats };
+};
 declare global { interface Window { geoTests: () => J[] } }
 window.geoTests = () => {
   const raw = (g: THREE.BufferGeometry) => {

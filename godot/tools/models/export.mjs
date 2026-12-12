@@ -22,7 +22,7 @@ await page.goto('http://localhost:8131/godot/tools/models/export.html');
 await page.waitForFunction(() => window.ready, null, { timeout: 120000 });
 writeFileSync(path.join(root, 'godot/tests/diff/geo.json'), JSON.stringify(await page.evaluate(() => window.geoTests())));
 let types = await page.evaluate(() => window.modelTypes);
-if (process.argv.length > 2) types = process.argv.slice(2);
+if (process.argv.length > 2) types = process.argv.slice(2).filter((t) => t !== 'world');
 let total = 0;
 for (const t of types) {
   const r = await page.evaluate((t) => window.exportModel(t), t);
@@ -30,6 +30,12 @@ for (const t of types) {
   total += s.length;
   writeFileSync(path.join(out, t + '.json'), s);
   console.log(t.padEnd(12), String(Math.round(s.length / 1024)).padStart(5) + ' KB', JSON.stringify(r.stats));
+}
+if (process.argv.length <= 2 || process.argv.includes('world')) {
+  const w = await page.evaluate(() => window.exportWorld());
+  const s = JSON.stringify(w);
+  writeFileSync(path.join(root, 'godot/assets/world.json'), s);
+  console.log('Welt', Math.round(s.length / 1024), 'KB', JSON.stringify(w.stats));
 }
 const shared = await page.evaluate(() => window.exportShared());
 writeFileSync(path.join(out, 'shared.json'), JSON.stringify(shared));

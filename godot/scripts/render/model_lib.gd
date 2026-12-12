@@ -22,8 +22,7 @@ static func _tex(id: String) -> ImageTexture:
 	if _imgs.has(id):
 		return _imgs[id]
 	var t: Dictionary = _shared["textures"][id]
-	var img := Image.new()
-	img.load_png_from_buffer(Marshalls.base64_to_raw(t["png"]))
+	var img := _image(id)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_imgs[id] = tex
@@ -41,6 +40,44 @@ static func is_wire(i: int) -> bool:
 	return bool(_shared["materials"][i].get("wire", false))
 
 ## Material aus einer three.js-Beschreibung (wie im Export) erzeugen
+static func _image(id: String) -> Image:
+	var t: Dictionary = _shared["textures"][id]
+	var img := Image.new()
+	if t.has("webp"):
+		img.load_webp_from_buffer(Marshalls.base64_to_raw(t["webp"]))
+	else:
+		img.load_png_from_buffer(Marshalls.base64_to_raw(t["png"]))
+	return img
+
+## Höhenbild (bumpMap) als Normalen-Textur
+static func _bump_tex(id: String, scale: float) -> ImageTexture:
+	var key := "bump:%s:%f" % [id, scale]
+	if _imgs.has(key):
+		return _imgs[key]
+	var img := _image(id)
+	img.convert(Image.FORMAT_RGBA8)
+	img.bump_map_to_normal_map(clampf(scale * 1.5, 0.5, 8.0))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_imgs[key] = tex
+	return tex
+
+## Transparenz-Bild (alphaMap, Grünkanal) als weißes Bild mit Alpha
+static func _alpha_tex(id: String) -> ImageTexture:
+	var key := "alpha:" + id
+	if _imgs.has(key):
+		return _imgs[key]
+	var src := _image(id)
+	src.convert(Image.FORMAT_RGBA8)
+	var img := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGBA8)
+	for y in src.get_height():
+		for x in src.get_width():
+			img.set_pixel(x, y, Color(1, 1, 1, src.get_pixel(x, y).g))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_imgs[key] = tex
+	return tex
+
 static func make(j: Dictionary) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.resource_name = j["name"]
@@ -80,6 +117,24 @@ static func make(j: Dictionary) -> StandardMaterial3D:
 		m.emission_enabled = true
 		if tr == null:
 			tr = j["emissiveMap"]
+	if j.has("bumpMap"):
+		m.normal_enabled = true
+		m.normal_texture = _bump_tex(j["bumpMap"]["img"], float(j.get("bumpScale", 1.0)))
+		if tr == null:
+			tr = j["bumpMap"]
+	if j.has("alphaMap") and not j.has("map"):
+		m.albedo_texture = _alpha_tex(j["alphaMap"]["img"])
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		if tr == null:
+			tr = j["alphaMap"]
+	if j.get("add", 0):
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if j.get("dt", 1) == 0:
+		m.no_depth_test = true
+	if j.has("size"):
+		m.use_point_size = true
+		m.point_size = float(j["size"]) * (8.0 if j.get("att", true) else 1.0)
 	if tr != null:
 		# three: uv' = uv·repeat + offset (v nach oben) · Godot: v nach unten
 		var rx: float = tr["rep"][0]
