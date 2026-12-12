@@ -137,7 +137,7 @@ func _chip(parent: Control, c: Color) -> Label:
 	p.add_theme_stylebox_override("panel", UiTheme.chip(c))
 	var l := Label.new()
 	l.add_theme_font_override("font", UiTheme.font_bold)
-	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_font_size_override("font_size", 17)
 	p.add_child(l)
 	parent.add_child(p)
 	return l
@@ -351,16 +351,16 @@ func _walk_controls() -> void:
 	act_box.add_theme_constant_override("separation", 12)
 	act_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(act_box)
-	use_btn = _action("Nehmen", func(): eng.use(), UiTheme.BANANA, 92)
-	_action("Schälen", func(): eng.peel_next(), UiTheme.CREAM, 74)
-	_action("Springen", func(): eng.jump(), Color("#9ad0ff"), 74)
+	use_btn = _action("Nehmen", func(): eng.use(), UiTheme.BANANA, 72)
+	_action("Schälen", func(): eng.peel_next(), UiTheme.CREAM, 58)
+	_action("Springen", func(): eng.jump(), Color("#9ad0ff"), 58)
 
 func _action(text: String, cb: Callable, c: Color, sz: float) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(sz * 1.5, sz)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_theme_font_size_override("font_size", 20 if sz > 80 else 17)
+	b.add_theme_font_size_override("font_size", 17 if sz > 64 else 15)
 	c = UiTheme.role(c)
 	var st := UiTheme.box(c, int(sz / 2), 1, 3, 6)
 	b.add_theme_stylebox_override("normal", st)
@@ -548,7 +548,7 @@ func _tracker() -> void:
 	tracker.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	tracker.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tracker.offset_top = 66
-	tracker.custom_minimum_size = Vector2(430, 78)
+	tracker.custom_minimum_size = Vector2(360, 64)
 	tracker.add_theme_stylebox_override("normal", UiTheme.box(Color("#fffaf0"), 16, 3, 4, 8))
 	tracker.add_theme_stylebox_override("hover", UiTheme.box(Color("#fff3c4"), 16, 3, 4, 8))
 	tracker.add_theme_stylebox_override("pressed", UiTheme.box(Color("#ffe9a0"), 16, 3, 2, 8))
@@ -571,7 +571,7 @@ func _tracker() -> void:
 	tr_text.add_theme_font_override("font", UiTheme.font_bold)
 	tr_text.add_theme_font_size_override("font_size", 17)
 	tr_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tr_text.custom_minimum_size.x = 400
+	tr_text.custom_minimum_size.x = 330
 	v.add_child(tr_text)
 	tr_bar = ProgressBar.new()
 	tr_bar.show_percentage = false
@@ -587,8 +587,8 @@ func _tut_card() -> void:
 	tut_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	tut_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tut_card.offset_top = 66
-	tut_card.custom_minimum_size = Vector2(470, 0)
-	tut_card.add_theme_stylebox_override("panel", UiTheme.box(Color("#fff3c4"), 16, 3, 4, 12))
+	tut_card.custom_minimum_size = Vector2(380, 0)
+	tut_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 10, 1, 3, 10))
 	tut_card.visible = false
 	root.add_child(tut_card)
 	var v := VBoxContainer.new()
@@ -610,11 +610,11 @@ func _tut_card() -> void:
 	h.add_child(sk)
 	tut_title = Label.new()
 	tut_title.add_theme_font_override("font", UiTheme.font_bold)
-	tut_title.add_theme_font_size_override("font_size", 20)
+	tut_title.add_theme_font_size_override("font_size", 17)
 	v.add_child(tut_title)
 	tut_text = Label.new()
 	tut_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tut_text.custom_minimum_size.x = 440
+	tut_text.custom_minimum_size.x = 350
 	tut_text.add_theme_font_size_override("font_size", 16)
 	v.add_child(tut_text)
 	tut_bar = ProgressBar.new()
@@ -646,6 +646,45 @@ func _refresh_tracker() -> void:
 	tr_text.text = t[1]
 	tr_bar.value = t[2]
 
+# ---------------------------------------------------------------- Leiste
+## Konzept: Die Leiste zeigt nur, was es schon gibt. Ein neues Feature erscheint
+## erst, wenn es freigeschaltet ist, und wird einmal kurz hervorgehoben.
+## „Klare Oberfläche“ blendet alles außer dem Geld aus.
+var chip_flash := {}
+
+func _bar_chips(sim: Sim, r: Dictionary) -> void:
+	var clean: bool = bool(eng.settings.get("clean_ui", false))
+	var want := {
+		"rate": float(r.income) > 0.0,
+		"pile": true,
+		"power": float(sim.power.demand) > 0.0,
+		"level": sim.playerLevel() > 1 or sim.skillPoints() > 0,
+		"hands": sim.handsOf(eng.pid) > 1,
+	}
+	var lbls := {"rate": rate_lbl, "pile": pile_lbl, "power": power_lbl, "level": level_lbl, "hands": hands_lbl}
+	var seen: Array = eng.settings.get("seen_chips", [])
+	var now := Time.get_ticks_msec()
+	for k in want:
+		var p: Control = (lbls[k] as Label).get_parent()
+		var on: bool = bool(want[k])
+		if on and not (k in seen) and not title.visible:
+			seen.append(k)
+			eng.settings["seen_chips"] = seen
+			eng.save_settings()
+			chip_flash[k] = now + 5000
+		if k == "hands" and eng.view != "walk":
+			on = false
+		p.visible = on and not clean
+		var hot: bool = int(chip_flash.get(k, 0)) > now
+		var bg: Color = UiTheme.CREAM
+		if k == "power" and float(sim.power.factor) < 1.0:
+			bg = Color("#ffd0c8")
+		var st := UiTheme.chip(bg)
+		if hot:
+			st.border_color = UiTheme.BANANA_DARK
+			st.set_border_width_all(2)
+		p.add_theme_stylebox_override("panel", st)
+
 # ---------------------------------------------------------------- Aktualisieren
 func refresh() -> void:
 	var sim := eng.sim
@@ -654,11 +693,9 @@ func refresh() -> void:
 	rate_lbl.text = "+%s/s" % Fmt.money(r.income)
 	pile_lbl.text = "Berg: %s" % Fmt.int_(sim.pileRemaining)
 	power_lbl.text = "Strom %s / %s kW" % [Fmt.int_(sim.power.demand), Fmt.int_(sim.power.supply)]
-	power_lbl.get_parent().add_theme_stylebox_override("panel", UiTheme.chip(Color("#ffd0c8") if sim.power.factor < 1.0 else UiTheme.CREAM))
 	level_lbl.text = "Lv %d · %d SP" % [sim.playerLevel(), sim.skillPoints()]
 	hands_lbl.text = "Hände %d/%d" % [sim.getManual(eng.pid).slots.size(), sim.handsOf(eng.pid)]
-	hands_lbl.get_parent().visible = eng.view == "walk"
-	rate_lbl.get_parent().visible = get_viewport().get_visible_rect().size.x > 1500 or eng.view == "build"
+	_bar_chips(sim, r)
 	peel.refresh()
 	_refresh_tracker()
 	if sim != sim_ref:
@@ -702,7 +739,7 @@ func refresh() -> void:
 	# Bau-Leiste
 	var t := eng.tool
 	for k in tab_btns:
-		if tab_btns[k].get_meta("on", null) != (tab == k):
+		if not tab_btns[k].has_meta("on") or tab_btns[k].get_meta("on") != (tab == k):
 			tab_btns[k].set_meta("on", tab == k)
 			UiTheme.tint(tab_btns[k], UiTheme.BANANA if tab == k else UiTheme.CREAM)
 	tool_btns["select"].modulate = Color(1, 1, 1) if t.kind == "select" and not t.get("box", false) else Color(1, 1, 1, 0.7)

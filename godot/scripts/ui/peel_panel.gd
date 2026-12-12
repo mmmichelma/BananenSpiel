@@ -23,7 +23,7 @@ var mini_btn: Button
 func _init(e: GameEngine) -> void:
 	eng = e
 	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 20, 1, 5, 12))
-	custom_minimum_size = Vector2(300, 0)
+	custom_minimum_size = Vector2(250, 0)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	add_child(body)
@@ -33,7 +33,7 @@ func _init(e: GameEngine) -> void:
 	var t := Label.new()
 	t.text = "Schälbereich"
 	t.add_theme_font_override("font", UiTheme.font_bold)
-	t.add_theme_font_size_override("font_size", 22)
+	t.add_theme_font_size_override("font_size", 19)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	hands_lbl = Label.new()
@@ -50,7 +50,7 @@ func _init(e: GameEngine) -> void:
 		var b := Button.new()
 		b.text = tb[1]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 46)
+		b.custom_minimum_size = Vector2(0, 38)
 		b.pressed.connect(func():
 			tab = tb[0]
 			refresh())
@@ -60,7 +60,7 @@ func _init(e: GameEngine) -> void:
 	peel_box.add_theme_constant_override("separation", 8)
 	body.add_child(peel_box)
 	stage = Control.new()
-	stage.custom_minimum_size = Vector2(280, 200)
+	stage.custom_minimum_size = Vector2(230, 150)
 	stage.mouse_filter = Control.MOUSE_FILTER_STOP
 	stage.draw.connect(_draw_stage)
 	stage.gui_input.connect(_stage_input)
@@ -76,13 +76,13 @@ func _init(e: GameEngine) -> void:
 	peel_box.add_child(row)
 	grab_btn = Button.new()
 	grab_btn.text = "Banane nehmen"
-	grab_btn.custom_minimum_size = Vector2(0, 54)
+	grab_btn.custom_minimum_size = Vector2(0, 44)
 	grab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.tint(grab_btn, UiTheme.CREAM)
 	grab_btn.pressed.connect(_grab)
 	row.add_child(grab_btn)
 	sell_btn = Button.new()
-	sell_btn.custom_minimum_size = Vector2(0, 54)
+	sell_btn.custom_minimum_size = Vector2(0, 44)
 	sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.tint(sell_btn, UiTheme.BANANA)
 	sell_btn.pressed.connect(_sell)
@@ -91,7 +91,7 @@ func _init(e: GameEngine) -> void:
 	shop.add_theme_constant_override("separation", 6)
 	body.add_child(shop)
 	mini_btn = Button.new()
-	mini_btn.custom_minimum_size = Vector2(0, 56)
+	mini_btn.custom_minimum_size = Vector2(0, 46)
 	mini_btn.visible = false
 	mini_btn.pressed.connect(func(): set_open(true))
 	add_child(mini_btn)
@@ -101,7 +101,7 @@ func set_open(v: bool) -> void:
 	open = v
 	body.visible = v
 	mini_btn.visible = not v
-	custom_minimum_size = Vector2(300 if v else 0, 0)
+	custom_minimum_size = Vector2(250 if v else 0, 0)
 	refresh()
 
 func _sold() -> int:

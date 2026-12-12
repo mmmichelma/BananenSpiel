@@ -51,7 +51,8 @@ const CHAR_SCALE := 0.58
 const SETTINGS := "user://settings.json"
 var settings := {"look": DEFAULT_LOOK.duplicate(), "view": "walk",
 	"quality": 2 if OS.has_feature("mobile") else 3, "res": 1.0, "fov": 42, "fps": 0, "show_fps": false, "day_night": true,
-	"cam_follow": true, "invert_y": false, "sens": 1.0, "master": 0.8, "sfx": 0.8, "music": 0.5, "music_on": true}
+	"cam_follow": true, "invert_y": false, "sens": 1.0, "master": 0.8, "sfx": 0.8, "music": 0.5, "music_on": true,
+	"ui_scale": 0.8, "clean_ui": false, "seen_chips": []}
 var fps_lbl: Label
 var view := "walk"
 var player := {"x": 0.0, "y": 0.0, "z": 0.0, "vx": 0.0, "vy": 0.0, "vz": 0.0, "yaw": 0.0, "air": false, "speed": 0.0}
@@ -66,7 +67,7 @@ var last_auto_sell := 0
 var joy_area := Rect2()        # Bildschirmbereich des Joysticks (von der Oberfläche gesetzt)
 var joy_center := Vector2.ZERO
 var joy_idx = null
-const JOY_R := 70.0
+const JOY_R := 56.0
 
 func _ready() -> void:
 	Defs.load_all()
@@ -137,6 +138,7 @@ func apply_settings() -> void:
 		sx.set_music(bool(settings.music_on), float(settings.music))
 	if fps_lbl:
 		fps_lbl.visible = bool(settings.show_fps)
+	get_tree().root.content_scale_factor = clampf(float(settings.get("ui_scale", 0.8)), 0.6, 1.2)
 
 ## Geräusch abspielen (grab, peel, sell, buy, build, demolish, upgrade, click, fanfare)
 func snd(name: String) -> void:

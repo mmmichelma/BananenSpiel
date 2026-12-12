@@ -41,7 +41,7 @@ static func box(bg: Color, radius := 16, border := 3, shadow := 4, pad := 10) ->
 	# Weicher, moderner Stil: feiner heller Rand statt dicker dunkler Linie, sanfter Schatten
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
-	s.set_corner_radius_all(radius)
+	s.set_corner_radius_all(mini(radius, 10))  # Konzept: sachlich, kleine Radien
 	s.set_border_width_all(1 if border > 0 else 0)
 	s.border_color = Color(bg.darkened(0.12), 0.7 * bg.a) if bg.a > 0.0 else Color(0, 0, 0, 0)
 	s.border_blend = false
@@ -50,8 +50,8 @@ static func box(bg: Color, radius := 16, border := 3, shadow := 4, pad := 10) ->
 	s.shadow_offset = Vector2(0, maxf(1.0, shadow * 0.6))
 	if shadow > 0:
 		s.shadow_size = 2 + shadow * 2
-	s.content_margin_left = pad + 4
-	s.content_margin_right = pad + 4
+	s.content_margin_left = pad + 2
+	s.content_margin_right = pad + 2
 	s.content_margin_top = pad
 	s.content_margin_bottom = pad
 	s.anti_aliasing = true
@@ -60,16 +60,16 @@ static func box(bg: Color, radius := 16, border := 3, shadow := 4, pad := 10) ->
 static func get_theme() -> Theme:
 	if _theme != null:
 		return _theme
-	var base: FontFile = load("res://assets/fonts/Fredoka.ttf")
+	var base: FontFile = load("res://assets/fonts/Inter.ttf")
 	font = FontVariation.new()
 	font.base_font = base
-	font.variation_opentype = {"wght": 500}
+	font.variation_opentype = {"wght": 450}
 	font_bold = FontVariation.new()
 	font_bold.base_font = base
-	font_bold.variation_opentype = {"wght": 650}
+	font_bold.variation_opentype = {"wght": 620}
 	var t := Theme.new()
 	t.default_font = font
-	t.default_font_size = 18
+	t.default_font_size = 16
 	# Knöpfe
 	t.set_stylebox("normal", "Button", box(CREAM, 12, 1, 1, 8))
 	t.set_stylebox("hover", "Button", box(Color.WHITE, 12, 1, 1, 8))
@@ -83,12 +83,12 @@ static func get_theme() -> Theme:
 	t.set_color("font_pressed_color", "Button", INK)
 	t.set_color("font_disabled_color", "Button", MUTED)
 	t.set_font("font", "Button", font_bold)
-	t.set_font_size("font_size", "Button", 18)
+	t.set_font_size("font_size", "Button", 16)
 	# Karten
 	t.set_stylebox("panel", "PanelContainer", box(CREAM, 18, 3, 5, 10))
 	t.set_stylebox("panel", "Panel", box(CREAM, 18, 3, 5, 10))
 	t.set_color("font_color", "Label", INK)
-	t.set_font_size("font_size", "Label", 18)
+	t.set_font_size("font_size", "Label", 16)
 	# Leisten
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0)
@@ -108,7 +108,7 @@ static func tint(b: Button, c0: Color) -> void:
 	b.add_theme_stylebox_override("pressed", p)
 
 static func chip(c: Color) -> StyleBoxFlat:
-	return box(role(c), 22, 1, 1, 6)
+	return box(role(c), 8, 1, 1, 5)
 
 ## Hintergrund für Karten/Zeilen: nur neutral, gut oder schlecht (ganz blass)
 static func soft(c: Color) -> Color:
