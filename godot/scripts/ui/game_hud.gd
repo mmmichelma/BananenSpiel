@@ -1,0 +1,444 @@
+class_name GameHud
+extends CanvasLayer
+## Spieloberfläche im Comic-Stil: oben Geld/Bananen/Strom/Level, unten die Bau-Leiste mit Kategorien
+## und Karten, rechts das Auswahl-Fenster, Hinweise oben in der Mitte, Tooltip am Finger.
+
+const TABS := [
+	["collector", "Sammeln", Color("#ffd23f")],
+	["belt", "Bänder", Color("#9ad0ff")],
+	["machine", "Produktion", Color("#ff9f6b")],
+	["logistic", "Logistik", Color("#c9a7ff")],
+	["sell", "Verkauf", Color("#7fdc8a")],
+	["power", "Strom", Color("#ffe27a")],
+	["accu", "Akku", Color("#a8e6d8")],
+	["supply", "Zutaten", Color("#ffb3c8")],
+	["export", "Export", Color("#b8c4d6")],
+]
+
+var eng: GameEngine
+var root := Control.new()
+var money_lbl: Label
+var pile_lbl: Label
+var power_lbl: Label
+var level_lbl: Label
+var rate_lbl: Label
+var hands_lbl: Label
+var tab := ""
+var tab_btns := {}
+var items_box: HBoxContainer
+var items_scroll: ScrollContainer
+var tool_btns := {}
+var rotate_btn: Button
+var undo_btn: Button
+var sel_panel: PanelContainer
+var sel_title: Label
+var sel_sub: Label
+var sel_up: Button
+var sel_toggle: Button
+var toast_box: VBoxContainer
+var tip: PanelContainer
+var tip_lbl: Label
+var menu_panel: PanelContainer
+var item_cache := ""
+var peel: PeelPanel
+
+func _init(e: GameEngine) -> void:
+	eng = e
+	layer = 5
+	root.theme = UiTheme.get_theme()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_top_bar()
+	_build_bar()
+	_selection_panel()
+	_toasts()
+	_tooltip()
+	peel = PeelPanel.new(eng)
+	peel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	peel.position = Vector2(14, 80)
+	root.add_child(peel)
+	_menu()
+	eng.changed.connect(refresh)
+	eng.ui_hit = _hit
+	eng.toast.connect(show_toast)
+
+# ---------------------------------------------------------------- oben
+func _chip(parent: Control, c: Color) -> Label:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.chip(c))
+	var l := Label.new()
+	l.add_theme_font_override("font", UiTheme.font_bold)
+	l.add_theme_font_size_override("font_size", 20)
+	p.add_child(l)
+	parent.add_child(p)
+	return l
+
+func _top_bar() -> void:
+	var bar := HBoxContainer.new()
+	bar.position = Vector2(14, 12)
+	bar.add_theme_constant_override("separation", 10)
+	root.add_child(bar)
+	money_lbl = _chip(bar, UiTheme.BANANA)
+	rate_lbl = _chip(bar, UiTheme.CREAM)
+	pile_lbl = _chip(bar, UiTheme.CREAM)
+	power_lbl = _chip(bar, UiTheme.CREAM)
+	level_lbl = _chip(bar, UiTheme.CREAM)
+	hands_lbl = _chip(bar, UiTheme.CREAM)
+	var right := HBoxContainer.new()
+	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	right.position = Vector2(-14, 12)
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.add_theme_constant_override("separation", 10)
+	root.add_child(right)
+	var menu_btn := Button.new()
+	menu_btn.text = "  Menü  "
+	menu_btn.custom_minimum_size = Vector2(0, 52)
+	menu_btn.pressed.connect(func(): menu_panel.visible = not menu_panel.visible)
+	right.add_child(menu_btn)
+
+# ---------------------------------------------------------------- unten: Bau-Leiste
+func _tool_btn(parent: Control, text: String, cb: Callable, c := UiTheme.CREAM) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 58)
+	UiTheme.tint(b, c)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+func _build_bar() -> void:
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	col.offset_left = 12
+	col.offset_right = -12
+	col.offset_bottom = -12
+	col.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	col.add_theme_constant_override("separation", 8)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(col)
+	# Karten der gewählten Kategorie
+	items_scroll = ScrollContainer.new()
+	items_scroll.custom_minimum_size = Vector2(0, 150)
+	items_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	items_scroll.visible = false
+	col.add_child(items_scroll)
+	items_box = HBoxContainer.new()
+	items_box.add_theme_constant_override("separation", 10)
+	items_scroll.add_child(items_box)
+	# Leiste mit Werkzeugen und Kategorien
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 22, 3, 5, 8))
+	col.add_child(bar)
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, 66)
+	bar.add_child(sc)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	sc.add_child(row)
+	tool_btns["select"] = _tool_btn(row, "Auswahl", func(): _set_tab(""); eng.set_tool({"kind": "select"}))
+	tool_btns["box"] = _tool_btn(row, "Mehrere", func(): _set_tab(""); eng.set_tool({"kind": "select", "box": true}))
+	row.add_child(VSeparator.new())
+	for t in TABS:
+		var b := _tool_btn(row, t[1], _set_tab.bind(t[0]), t[2])
+		tab_btns[t[0]] = b
+	row.add_child(VSeparator.new())
+	rotate_btn = _tool_btn(row, "Drehen", func(): eng.rotate_tool())
+	undo_btn = _tool_btn(row, "Zurück", func(): eng.undo())
+	tool_btns["demolish"] = _tool_btn(row, "Abriss", func():
+		_set_tab("")
+		eng.set_tool({"kind": "select"} if eng.tool.kind == "demolish" else {"kind": "demolish"}), Color("#ff8a80"))
+
+func _set_tab(t: String) -> void:
+	tab = "" if tab == t else t
+	item_cache = ""
+	refresh()
+
+func _items() -> Array:
+	var out: Array = []
+	var sim := eng.sim
+	var t := eng.tool
+	if tab == "belt":
+		for i in Defs.BELT_TIERS.size():
+			var b: Dictionary = Defs.BELT_TIERS[i]
+			out.append({"key": "belt%d" % i, "name": "%s-Band" % b.name, "price": float(b.price),
+				"sub": "%s/s · %s/Feld" % [Fmt.num(Defs.belt_throughput(i), 0), Fmt.money(b.price)],
+				"active": t.kind == "belt" and int(t.get("tier", -1)) == i,
+				"pick": func(): eng.set_tool({"kind": "belt", "tier": i, "dir": int(t.get("dir", 0)) if t.kind == "belt" else 0})})
+	elif tab != "":
+		for d in Defs.BUILDING_LIST:
+			if d.category != tab or d.get("hidden", false):
+				continue
+			var sub := ""
+			if not sim.isUnlocked(d.id):
+				sub = "Im Skilltree freischalten"
+			elif d.category == "collector" and sim.handLocked():
+				sub = "Erst %d Hand-Upgrades (%d/%d)" % [Defs.HAND_GATE, sim.handUpgrades(), Defs.HAND_GATE]
+			elif d.category == "collector":
+				sub = "%s/s · Radius %s" % [str(d.get("speed", "")), str(d.get("radius", ""))]
+			elif d.category == "machine":
+				sub = "%s/s · %s" % [str(d.get("speed", "")), str(d.get("desc", ""))]
+			elif d.category == "accu":
+				sub = "speichert %s kWh" % Fmt.num(float(d.get("store", 0)), 0)
+			elif d.category == "power":
+				sub = ("+%s kW" % str(d.kw)) if d.get("kw", 0) else "Kern-Brennstoff"
+			elif d.category == "supply":
+				sub = "%s/s · wählt eine Zutat" % str(d.get("rate", ""))
+			elif d.category == "sell":
+				sub = "%s/s" % str(d.get("rate", ""))
+			elif d.has("capacity"):
+				sub = "%s Plätze" % Fmt.num(float(d.capacity), 0)
+			var id: String = d.id
+			out.append({"key": id, "name": d.name, "price": float(d.price), "sub": sub, "locked": not sim.isUnlocked(id),
+				"active": t.kind == "build" and t.get("type", "") == id,
+				"pick": func():
+					if not sim.isUnlocked(id):
+						eng.toast.emit("%s ist noch gesperrt – im Skilltree freischalten (Skillpunkte: %d)." % [d.name, sim.skillPoints()], "bad")
+						return
+					eng.set_tool({"kind": "build", "type": id, "dir": int(t.get("dir", 0)) if t.kind == "build" else 0})})
+	return out
+
+func _card(it: Dictionary, color: Color) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(190, 140)
+	b.clip_contents = true
+	var money := eng.sim.money
+	var bg := color.lerp(Color.WHITE, 0.55)
+	if it.get("active", false):
+		bg = color
+	if money < it.price or it.get("locked", false):
+		bg = UiTheme.CREAM2
+	UiTheme.tint(b, bg)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 12
+	v.offset_right = -10
+	v.offset_top = 10
+	v.offset_bottom = -8
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var n := Label.new()
+	n.text = it.name
+	n.add_theme_font_override("font", UiTheme.font_bold)
+	n.add_theme_font_size_override("font_size", 19)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(n)
+	var s := Label.new()
+	s.text = it.sub
+	s.add_theme_font_size_override("font_size", 14)
+	s.add_theme_color_override("font_color", UiTheme.INK.lightened(0.25))
+	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.max_lines_visible = 2
+	v.add_child(s)
+	var p := Label.new()
+	p.text = Fmt.money(it.price) + ("" if money >= it.price else "  · fehlt " + Fmt.money(it.price - money))
+	p.add_theme_font_override("font", UiTheme.font_bold)
+	p.add_theme_font_size_override("font_size", 16)
+	p.add_theme_color_override("font_color", UiTheme.INK if money >= it.price else UiTheme.BERRY.darkened(0.2))
+	v.add_child(p)
+	b.pressed.connect(func():
+		it.pick.call()
+		item_cache = ""
+		refresh())
+	return b
+
+# ---------------------------------------------------------------- rechts: Auswahl
+func _selection_panel() -> void:
+	sel_panel = PanelContainer.new()
+	sel_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	sel_panel.offset_right = -14
+	sel_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	sel_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	sel_panel.custom_minimum_size = Vector2(270, 0)
+	sel_panel.visible = false
+	root.add_child(sel_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	sel_panel.add_child(v)
+	sel_title = Label.new()
+	sel_title.add_theme_font_override("font", UiTheme.font_bold)
+	sel_title.add_theme_font_size_override("font_size", 24)
+	sel_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sel_title)
+	sel_sub = Label.new()
+	sel_sub.add_theme_font_size_override("font_size", 16)
+	sel_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sel_sub)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	v.add_child(g)
+	sel_up = _tool_btn(g, "Verbessern", func(): eng.upgrade_selection(), Color("#8fe39a"))
+	_tool_btn(g, "Drehen", func(): eng.rotate_tool())
+	_tool_btn(g, "Verschieben", func(): eng.start_move())
+	_tool_btn(g, "Kopieren", func(): eng.copy_selection())
+	sel_toggle = _tool_btn(g, "Aus", func(): eng.toggle_selection())
+	_tool_btn(g, "Abreißen", func(): eng.demolish_selection(), Color("#ff8a80"))
+	for c in g.get_children():
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+# ---------------------------------------------------------------- Hinweise / Tooltip / Menü
+func _toasts() -> void:
+	toast_box = VBoxContainer.new()
+	toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast_box.offset_top = 84
+	toast_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_box.add_theme_constant_override("separation", 6)
+	root.add_child(toast_box)
+
+func show_toast(text: String, kind: String) -> void:
+	var p := PanelContainer.new()
+	var c := UiTheme.CREAM
+	if kind == "good":
+		c = Color("#c9f2c2")
+	elif kind == "bad":
+		c = Color("#ffd0c8")
+	p.add_theme_stylebox_override("panel", UiTheme.box(c, 16, 3, 4, 8))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 19)
+	p.add_child(l)
+	toast_box.add_child(p)
+	if toast_box.get_child_count() > 4:
+		toast_box.get_child(0).queue_free()
+	var tw := p.create_tween()
+	p.modulate.a = 0.0
+	tw.tween_property(p, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(3.2)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
+func _tooltip() -> void:
+	tip = PanelContainer.new()
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tip.visible = false
+	tip_lbl = Label.new()
+	tip_lbl.add_theme_font_size_override("font_size", 17)
+	tip.add_child(tip_lbl)
+	root.add_child(tip)
+
+func _menu() -> void:
+	menu_panel = PanelContainer.new()
+	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	menu_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	menu_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	menu_panel.custom_minimum_size = Vector2(360, 0)
+	menu_panel.visible = false
+	root.add_child(menu_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	menu_panel.add_child(v)
+	var t := Label.new()
+	t.text = "Banana Mountain"
+	t.add_theme_font_override("font", UiTheme.font_bold)
+	t.add_theme_font_size_override("font_size", 30)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	_tool_btn(v, "Weiterspielen", func(): menu_panel.visible = false, UiTheme.BANANA)
+	_tool_btn(v, "Speichern", func():
+		eng.save()
+		eng.toast.emit("Gespeichert.", "good"))
+	_tool_btn(v, "Neues Spiel", func():
+		menu_panel.visible = false
+		eng.new_game()
+		eng.toast.emit("Neues Spiel gestartet.", "good"), Color("#ffb3a8"))
+
+# ---------------------------------------------------------------- Aktualisieren
+func refresh() -> void:
+	var sim := eng.sim
+	var r := sim.rates()
+	money_lbl.text = Fmt.money(sim.money)
+	rate_lbl.text = "+%s/s" % Fmt.money(r.income)
+	pile_lbl.text = "Berg: %s" % Fmt.int_(sim.pileRemaining)
+	power_lbl.text = "Strom %s / %s kW" % [Fmt.int_(sim.power.demand), Fmt.int_(sim.power.supply)]
+	power_lbl.get_parent().add_theme_stylebox_override("panel", UiTheme.chip(Color("#ffd0c8") if sim.power.factor < 1.0 else UiTheme.CREAM))
+	level_lbl.text = "Lv %d · %d SP" % [sim.playerLevel(), sim.skillPoints()]
+	hands_lbl.text = "Hände %d/%d" % [sim.getManual().slots.size(), sim.handsOf()]
+	peel.refresh()
+	# Schälbereich klappt zu, wenn gebaut wird (wie im Original)
+	var building: bool = tab != "" or eng.tool.kind != "select" or not eng.selection.is_empty()
+	peel.visible = not building
+	# Bau-Leiste
+	var t := eng.tool
+	for k in tab_btns:
+		tab_btns[k].modulate = Color(1, 1, 1) if tab == "" or tab == k else Color(1, 1, 1, 0.75)
+	tool_btns["select"].modulate = Color(1, 1, 1) if t.kind == "select" and not t.get("box", false) else Color(1, 1, 1, 0.7)
+	tool_btns["box"].modulate = Color(1, 1, 1) if t.kind == "select" and t.get("box", false) else Color(1, 1, 1, 0.7)
+	tool_btns["demolish"].modulate = Color(1, 1, 1) if t.kind == "demolish" else Color(1, 1, 1, 0.8)
+	rotate_btn.visible = t.kind in ["build", "belt", "move", "moveMany"]
+	undo_btn.disabled = not sim.canUndo(Sim.LOCAL)
+	items_scroll.visible = tab != ""
+	var key := "%s|%s|%s|%d" % [tab, str(t), str(floori(log(maxf(1.0, sim.money)) * 8.0)), sim.structVersion]
+	if tab != "" and key != item_cache:
+		item_cache = key
+		for c in items_box.get_children():
+			c.queue_free()
+		var color: Color = UiTheme.CREAM
+		for tb in TABS:
+			if tb[0] == tab:
+				color = tb[2]
+		for it in _items():
+			items_box.add_child(_card(it, color))
+	# Auswahl
+	var ids := eng.selection
+	sel_panel.visible = not ids.is_empty()
+	if not ids.is_empty():
+		if ids.size() == 1:
+			var e = sim.ents.get(ids[0])
+			if e != null:
+				if e.kind == "building":
+					var d: Dictionary = Defs.BUILDINGS[e.type]
+					sel_title.text = d.name
+					sel_sub.text = "Stufe %d · %s\n%s" % [e.level, _status(e.status), str(d.get("desc", ""))]
+				else:
+					sel_title.text = "%s-Band" % Defs.BELT_TIERS[e.tier].name
+					sel_sub.text = "%d Bananen drauf" % e.count()
+				sel_toggle.text = "Aus" if e.get("enabled") != false else "An"
+		else:
+			sel_title.text = "%d Teile" % ids.size()
+			sel_sub.text = "ausgewählt"
+		var up := eng.upgrade_selection_cost()
+		sel_up.text = "Verbessern %s" % Fmt.money(up) if up > 0 else "Max. Stufe"
+		sel_up.disabled = up <= 0
+
+## Liegt an dieser Bildschirmstelle ein Fenster oder Knopf?
+func _hit(pos: Vector2) -> bool:
+	return _hit_in(root, pos)
+
+func _hit_in(c: Control, pos: Vector2) -> bool:
+	for ch in c.get_children():
+		if not (ch is Control) or not ch.visible:
+			continue
+		if ch.mouse_filter == Control.MOUSE_FILTER_STOP and ch.get_global_rect().has_point(pos) and not (ch is BoxContainer):
+			return true
+		if _hit_in(ch, pos):
+			return true
+	return false
+
+func _status(s: String) -> String:
+	match s:
+		"working": return "arbeitet"
+		"idle": return "wartet"
+		"blocked": return "blockiert"
+		"nopower": return "kein Strom"
+		"off": return "aus"
+	return s
+
+func _process(_dt: float) -> void:
+	var tt := eng.tooltip
+	if tt.is_empty() or not tt.has("pos"):
+		tip.visible = false
+		return
+	tip.visible = true
+	tip_lbl.text = tt.text
+	tip.add_theme_stylebox_override("panel", UiTheme.box(Color("#d9f7d2") if tt.ok else Color("#ffd6cf"), 12, 2, 3, 6))
+	var p: Vector2 = tt.pos + Vector2(18, -54)
+	var vs := root.get_viewport_rect().size
+	p.x = clampf(p.x, 4, vs.x - tip.size.x - 4)
+	p.y = clampf(p.y, 4, vs.y - tip.size.y - 4)
+	tip.position = p
