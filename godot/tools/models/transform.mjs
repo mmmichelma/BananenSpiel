@@ -20,8 +20,14 @@ function visit(node) {
     const init = node.initializer;
     if (ts.isCallExpression(init) || ts.isNewExpression(init) || ts.isIdentifier(init)) {
       edits.push([init.getStart(sf), `__nm(`]);
-      edits.push([init.getEnd(), `, ${JSON.stringify(node.name.text)})`]);
+      edits.push([init.getEnd(), `, ${JSON.stringify(node.name.text)}, ${ts.isIdentifier(init) ? 0 : 1})`]);
     }
+    // const xs = [a, b, …]  →  xs_0, xs_1 …
+    if (ts.isArrayLiteralExpression(init)) init.elements.forEach((el, i) => {
+      if (!ts.isCallExpression(el) && !ts.isNewExpression(el)) return;
+      edits.push([el.getStart(sf), `__nm(`]);
+      edits.push([el.getEnd(), `, ${JSON.stringify(node.name.text + '_' + i)}, 1)`]);
+    });
   }
   // liste.push(expr)
   if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'push'
@@ -29,7 +35,7 @@ function visit(node) {
     const list = node.expression.expression.text;
     const a = node.arguments[0];
     edits.push([a.getStart(sf), `__nm(`]);
-    edits.push([a.getEnd(), `, ${JSON.stringify(list)} + '_' + ${list}.length)`]);
+    edits.push([a.getEnd(), `, ${JSON.stringify(list)} + '_' + ${list}.length, 1)`]);
   }
   ts.forEachChild(node, visit);
 }
@@ -50,7 +56,7 @@ as = as.replace(rb, "if (!g) { g = new RoundedBoxGeometry(w, h, d, 2, Math.max(0
 as = `// AUTOMATISCH ERZEUGT aus src/render/assets.ts – nicht bearbeiten\n` + as;
 writeFileSync(path.join(here, 'assets.named.ts'), as);
 out = `// AUTOMATISCH ERZEUGT aus src/render/models.ts (godot/tools/models/transform.mjs) – nicht bearbeiten\n` +
-  `function __nm<T>(o: T, n: string): T { const x = o as unknown as { isObject3D?: boolean; isMaterial?: boolean; name: string }; if (x && (x.isObject3D || x.isMaterial) && !x.name) x.name = n; return o; }\n` + out +
+  `function __nm<T>(o: T, n: string, force = 0): T { const x = o as unknown as { isObject3D?: boolean; isMaterial?: boolean; name: string }; if (x && (x.isObject3D || x.isMaterial) && (!x.name || (force && x.isObject3D))) x.name = n; return o; }\n` + out +
   `\nexport { mats as __mats, BUILDERS as __builders, createModelRaw as __raw, PROBES as __probes };\n`;
 writeFileSync(path.join(here, 'models.named.ts'), out);
 console.log('ok', edits.length / 2, 'Stellen');

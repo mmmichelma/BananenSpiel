@@ -33,7 +33,15 @@ static func material(i: int) -> Material:
 	_load_shared()
 	if _mats[i] != null:
 		return _mats[i]
-	var j: Dictionary = _shared["materials"][i]
+	_mats[i] = make(_shared["materials"][i])
+	return _mats[i]
+
+static func is_wire(i: int) -> bool:
+	_load_shared()
+	return bool(_shared["materials"][i].get("wire", false))
+
+## Material aus einer three.js-Beschreibung (wie im Export) erzeugen
+static func make(j: Dictionary) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.resource_name = j["name"]
 	m.albedo_color = Color.html(j["color"])
@@ -80,7 +88,42 @@ static func material(i: int) -> Material:
 		m.uv1_offset = Vector3(tr["off"][0], 1.0 - float(tr["off"][1]) - ry, 0)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.texture_repeat = bool(tr["wrap"])
-	_mats[i] = m
+	return m
+
+static func _std(nm: String, color: String, rough: float, metal: float, emissive := "000000", ei := 1.0, basic := false) -> StandardMaterial3D:
+	return make({"name": nm, "type": "MeshBasicMaterial" if basic else "MeshStandardMaterial", "color": color, "rough": rough, "metal": metal,
+		"emissive": emissive, "ei": ei, "transparent": false, "opacity": 1.0, "side": 0, "vc": false})
+
+static var _lamps := {}
+## Statuslampen-Materialien (LAMP_MATS in models.ts)
+static func lamp_mat(status: String) -> StandardMaterial3D:
+	if _lamps.is_empty():
+		_lamps = {
+			"working": _std("lamp_working", "3dff6a", 0.3, 0, "22ff55", 1.6),
+			"idle": _std("lamp_idle", "ffd21f", 0.3, 0, "ffcc00", 1.4),
+			"blocked": _std("lamp_blocked", "ff3b30", 0.3, 0, "ff2a1a", 1.8),
+			"off": _std("lamp_off", "8a8f96", 0.6, 0),
+			"nopower": _std("lamp_nopower", "ff8c1a", 0.3, 0, "ff6a00", 1.2),
+		}
+	return _lamps[status]
+
+static var _arrows := {}
+## Pfeil-Materialien der Knoten (ARROW_ON/IN/OFF/PRIO)
+static func arrow_mat(k: String) -> StandardMaterial3D:
+	if _arrows.is_empty():
+		_arrows = {"on": _std("ARROW_ON", "46ff7a", 1, 0, "000000", 1, true), "in": _std("ARROW_IN", "7fc8ff", 1, 0, "000000", 1, true),
+			"off": _std("ARROW_OFF", "4a4f57", 1, 0, "000000", 1, true), "prio": _std("ARROW_PRIO", "ffd21f", 1, 0, "000000", 1, true)}
+	return _arrows[k]
+
+## Lampen-Materialien aus dem Export durch die gemeinsamen ersetzen (gleiche Objekte -> Vergleich per ==)
+static func _canon(m: Material) -> Material:
+	if m == null:
+		return m
+	var nm := m.resource_name
+	if nm.begins_with("lamp_"):
+		return lamp_mat(nm.substr(5))
+	if nm.begins_with("ARROW_"):
+		return arrow_mat(nm.substr(6).to_lower())
 	return m
 
 static func _mesh_for(geo: Dictionary, cache: Dictionary, gi: int, group := -1) -> ArrayMesh:
@@ -93,6 +136,31 @@ static func _mesh_for(geo: Dictionary, cache: Dictionary, gi: int, group := -1) 
 		cache["s%d" % gi] = shape
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Geo.to_arrays(shape, group))
+	cache[key] = mesh
+	return mesh
+
+## Drahtgitter (wireframe): Dreieckskanten als Linien
+static func _wire_mesh(geo: Dictionary, cache: Dictionary, gi: int) -> ArrayMesh:
+	var key := "w%d" % gi
+	if cache.has(key):
+		return cache[key]
+	var a := Geo.to_arrays(Geo.build(geo))
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var li := PackedInt32Array()
+	var seen := {}
+	for t in range(0, idx.size(), 3):
+		for e in 3:
+			var p := idx[t + e]
+			var q := idx[t + (e + 1) % 3]
+			var k := mini(p, q) * 1000003 + maxi(p, q)
+			if seen.has(k):
+				continue
+			seen[k] = true
+			li.append(p)
+			li.append(q)
+	a[Mesh.ARRAY_INDEX] = li
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
 	cache[key] = mesh
 	return mesh
 
@@ -113,13 +181,17 @@ static func _node(j: Dictionary, geos: Array, cache: Dictionary) -> Node3D:
 				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Geo.to_arrays(shape, k))
 				mesh.surface_set_material(k, material(mats[shape.groups[k][2]]))
 			mi.mesh = mesh
+		elif is_wire(j["m"]):
+			mi.mesh = _wire_mesh(geos[gi], cache, gi)
+			mi.material_override = material(j["m"])
 		else:
 			mi.mesh = _mesh_for(geos[gi], cache, gi)
-			mi.material_override = material(j["m"])
+			mi.material_override = _canon(material(j["m"]))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if j.get("c", 0) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n = mi
 	else:
 		n = Node3D.new()
+	n.rotation_order = EULER_ORDER_XYZ  # wie three.js
 	var nm: String = j.get("n", "")
 	var hidden := nm.ends_with("__h")
 	if hidden:
@@ -137,6 +209,8 @@ static func _node(j: Dictionary, geos: Array, cache: Dictionary) -> Node3D:
 		n.visible = false
 	if j.get("mv", 0):
 		n.set_meta("mv", true)
+	if j.has("em"):
+		n.set_meta("em", int(j["em"]))
 	for c in j.get("ch", []):
 		n.add_child(_node(c, geos, cache))
 	return n
@@ -147,6 +221,7 @@ static func _flatten(root: Node3D) -> void:
 	var walk := func(o: Node, f: Callable) -> void:
 		for c in o.get_children():
 			if c.has_meta("mv"):
+				_flatten(c)  # bewegliche Gruppe: ihr Inneres für sich verschmelzen
 				continue
 			if c is MeshInstance3D and c.get_child_count() == 0 and c.visible and c.material_override != null \
 					and c.material_override.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:

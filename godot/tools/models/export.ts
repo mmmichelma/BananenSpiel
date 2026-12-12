@@ -57,7 +57,7 @@ function matRef(m: THREE.Material): number {
   const j: J = {
     name: m.name, type: m.type, color: s.color ? s.color.getHexString() : 'ffffff', rough: s.roughness ?? 1, metal: s.metalness ?? 0,
     emissive: s.emissive ? s.emissive.getHexString() : '000000', ei: s.emissiveIntensity ?? 1, transparent: m.transparent, opacity: m.opacity,
-    side: m.side, vc: !!m.vertexColors, dw: m.depthWrite, flat: !!(s as unknown as { flatShading?: boolean }).flatShading,
+    side: m.side, vc: !!m.vertexColors, dw: m.depthWrite, wire: !!(m as unknown as { wireframe?: boolean }).wireframe, flat: !!(s as unknown as { flatShading?: boolean }).flatShading,
   };
   for (const k of ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap'] as const) {
     const t = (s as unknown as Record<string, THREE.Texture | null>)[k];
@@ -134,6 +134,7 @@ function geoRef(g: THREE.BufferGeometry): number {
 }
 
 // ---------------------------------------------------------------- Knoten
+const EMIT = new Map<THREE.Object3D, number>();
 function node(o: THREE.Object3D, moving: Set<THREE.Object3D>): J {
   const j: J = { n: o.name };
   if (o.position.lengthSq()) j.p = o.position.toArray();
@@ -141,6 +142,7 @@ function node(o: THREE.Object3D, moving: Set<THREE.Object3D>): J {
   if (o.scale.x !== 1 || o.scale.y !== 1 || o.scale.z !== 1) j.s = o.scale.toArray();
   if (!o.visible) j.v = 0;
   if (moving.has(o)) j.mv = 1;
+  if (EMIT.has(o)) j.em = EMIT.get(o);
   const mesh = o as THREE.Mesh;
   if (mesh.isMesh) {
     if ((o as THREE.InstancedMesh).isInstancedMesh) j.inst = 1;
@@ -185,6 +187,7 @@ window.exportModel = (type: string) => {
   m.group.remove(m.lod);
   m.lamp.name = 'lamp';
   m.emitters.forEach((e, i) => { if (!e.name) e.name = 'emitter_' + i; });
+  EMIT.clear(); m.emitters.forEach((e, i) => EMIT.set(e, i));
   const moving = movingParts(m);
   m.group.name = type;
   const root = node(m.group, moving);
