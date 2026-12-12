@@ -106,11 +106,7 @@ func _sold() -> int:
 	return int(eng.sim.stats.manualPeeledSold) * 3 + int(eng.sim.stats.manualRawSold)
 
 func _grab() -> void:
-	var tile := eng.sim.outerPileTile()
-	if tile < 0:
-		eng.toast.emit("Keine Bananen mehr im Berg.", "bad")
-		return
-	eng.grab_from_pile(tile)
+	eng.grab_near()
 	refresh()
 
 func _station() -> int:
@@ -118,9 +114,7 @@ func _station() -> int:
 	return b.id if b != null else 0
 
 func _sell() -> void:
-	if eng.sim.getManual().slots.is_empty():
-		return
-	eng.run({"k": "sellHand", "station": _station()})
+	eng.sell_all()
 	refresh()
 
 func _stage_input(ev: InputEvent) -> void:
@@ -222,13 +216,14 @@ func refresh() -> void:
 	mini_btn.text = "Schälen %d/%d" % [n, hands]
 	peel_box.visible = tab == "peel"
 	shop.visible = tab == "shop"
-	grab_btn.disabled = n >= hands
-	sell_btn.disabled = n == 0
-	sell_btn.text = "Verkaufen %s" % (Fmt.money(peeled * 3 + (n - peeled)) if n > 0 else "")
+	grab_btn.disabled = n >= hands or not eng.pile_near
+	grab_btn.text = "Banane nehmen" if eng.pile_near or n >= hands else "Zum Berg laufen"
+	sell_btn.disabled = n == 0 or eng.station_near == 0
+	sell_btn.text = ("Verkaufen %s" % (Fmt.money(peeled * 3 + (n - peeled)) if n > 0 else "")) if eng.station_near != 0 else "Zur Base laufen"
 	if n == 0:
-		hint.text = "Tippe hier oder auf „Banane nehmen“."
+		hint.text = "Tippe hier, um eine Banane zu nehmen." if eng.pile_near else "Lauf zum Bananenberg, um eine Banane zu nehmen."
 	elif peeled == n:
-		hint.text = "Fertig geschält! Jetzt verkaufen."
+		hint.text = "Fertig geschält! Jetzt verkaufen." if eng.station_near != 0 else "Fertig geschält! Bring sie zur Bananen-Base."
 	else:
 		hint.text = "Ziehe die Schale nach unten ab."
 	if tab == "shop":

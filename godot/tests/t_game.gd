@@ -13,6 +13,7 @@ func _initialize() -> void:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path("res://" + args[2]), ProjectSettings.globalize_path(GameEngine.SAVE))
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameEngine.SAVE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameEngine.SETTINGS))
 	var g = load("res://game.tscn").instantiate()
 	root.add_child(g)
 	await process_frame
@@ -32,6 +33,12 @@ func _process(_d: float) -> bool:
 		eng.tooltip.pos = Vector2(560, 300)
 		hud.item_cache = ""
 		hud.refresh()
+	if frames == 25 and OS.get_environment("LOOK") != "":
+		hud.look.open()
+	if frames == 25 and OS.get_environment("WALK") != "":
+		eng.joy = Vector2(0.3, -1)
+	if frames == 60 and OS.get_environment("WALK") != "":
+		eng.joy = Vector2.ZERO
 	if frames == 80:
 		root.get_viewport().get_texture().get_image().save_png(out)
 		print("shot ok")

@@ -33,6 +33,10 @@ func build(look: Dictionary) -> void:
 		"iris": Meshes.mat(Color("3d5a80"), 0.2),
 		"lip": Meshes.mat((look["skin"] as Color).darkened(0.25), 0.6),
 	}
+	# Comic-Stil: Toon-Licht und Kontur wie die ganze Welt
+	for k in mats:
+		Toon.style(mats[k])
+	var bw: float = {"slim": 0.88, "normal": 1.0, "strong": 1.16}.get(look.get("build", "normal"), 1.0)
 	hip = Node3D.new()
 	hip.position.y = 0.95
 	add_child(hip)
@@ -58,6 +62,7 @@ func build(look: Dictionary) -> void:
 	# Oberkörper
 	torso = Node3D.new()
 	torso.position.y = 0.12
+	torso.scale = Vector3(bw, 1.0, 0.9 + bw * 0.1)
 	hip.add_child(torso)
 	var chest := Meshes.capsule(torso, 0.17, 0.52, Vector3(0, 0.24, 0), mats["shirt"])
 	chest.scale = Vector3(1.05, 1.0, 0.68)
@@ -84,6 +89,7 @@ func build(look: Dictionary) -> void:
 		fore.name = "fore"
 		arm.add_child(fore)
 		Meshes.capsule(fore, 0.046, 0.28, Vector3(0, -0.13, 0), mats["skin"])
+		arm.scale = Vector3(bw, 1, bw)
 		var hand := Meshes.sphere(fore, 0.05, Vector3(0, -0.3, 0.005), mats["glove"], Vector3(0.75, 1.2, 1.0))
 		hand.name = "hand"
 		arm.rotation.z = side * 0.06
@@ -100,14 +106,40 @@ func _build_head(look: Dictionary) -> void:
 	# Augen (Gesicht schaut nach +Z)
 	for side in [-1, 1]:
 		Meshes.sphere(head, 0.017, Vector3(side * 0.038, 0.02, 0.092), mats["eye"], Vector3(1.2, 0.85, 0.6))
-		Meshes.sphere(head, 0.009, Vector3(side * 0.038, 0.02, 0.101), Meshes.mat(look.get("eyes", Color("3d5a80")), 0.2))
+		var em: StandardMaterial3D = Meshes.mat(look.get("eyes", Color("3d5a80")), 0.2)
+		Toon.style(em)
+		Meshes.sphere(head, 0.009, Vector3(side * 0.038, 0.02, 0.101), em)
 		Meshes.box(head, Vector3(0.04, 0.008, 0.01), Vector3(side * 0.038, 0.047, 0.097), mats["hair"])
 	# Nase und Mund
 	Meshes.sphere(head, 0.017, Vector3(0, -0.01, 0.106), mats["skin"], Vector3(0.8, 1.2, 1.0))
 	Meshes.box(head, Vector3(0.042, 0.009, 0.01), Vector3(0, -0.055, 0.095), mats["lip"])
-	# Haare unter dem Helm (hinten und an den Seiten)
-	var hair := Meshes.sphere(head, 0.113, Vector3(0, 0.01, -0.012), mats["hair"], Vector3(0.95, 1.0, 1.0))
-	hair.scale = Vector3(0.95, 0.95, 0.98)
+	# Haare unter dem Helm – je nach Frisur
+	var style: String = look.get("hairStyle", "short")
+	if style != "bald":
+		var hair := Meshes.sphere(head, 0.113, Vector3(0, 0.01, -0.012), mats["hair"], Vector3(0.95, 1.0, 1.0))
+		hair.scale = Vector3(0.95, 0.95, 0.98)
+	match style:
+		"side":
+			Meshes.box(head, Vector3(0.16, 0.035, 0.05), Vector3(0.02, 0.07, 0.085), mats["hair"]).rotation.z = -0.25
+		"long":
+			Meshes.box(head, Vector3(0.2, 0.26, 0.07), Vector3(0, -0.1, -0.07), mats["hair"])
+			for side in [-1, 1]:
+				Meshes.box(head, Vector3(0.04, 0.2, 0.1), Vector3(side * 0.1, -0.06, -0.01), mats["hair"])
+		"pony":
+			var tail := Meshes.capsule(head, 0.035, 0.22, Vector3(0, -0.06, -0.15), mats["hair"])
+			tail.rotation.x = 0.5
+		"curly":
+			for k in 10:
+				var a := k * TAU / 10.0
+				Meshes.sphere(head, 0.04, Vector3(sin(a) * 0.11, -0.01 + (k % 2) * 0.03, cos(a) * 0.1 - 0.02), mats["hair"])
+	# Bart
+	match look.get("beard", "none"):
+		"stubble":
+			var m2: StandardMaterial3D = Meshes.mat((look["skin"] as Color).lerp(look["hair"], 0.45), 0.9)
+			Toon.style(m2)
+			Meshes.sphere(head, 0.082, Vector3(0, -0.062, 0.034), m2, Vector3(1.02, 0.78, 1.0))
+		"full":
+			Meshes.sphere(head, 0.088, Vector3(0, -0.075, 0.035), mats["hair"], Vector3(1.05, 0.95, 1.02))
 	# Helm mit Krempe und Schirm
 	var hel := Meshes.sphere(head, 0.125, Vector3(0, 0.06, 0), mats["helmet"], Vector3(1.0, 0.78, 1.08))
 	hel.name = "helmet"

@@ -29,6 +29,39 @@ var save_t := 0.0
 var emit_t := 0.0
 var ui_hit: Callable          # liefert true, wenn an dieser Stelle die Oberfläche liegt
 
+# ---- Laufen (wie engine.ts updateWalk)
+const DEFAULT_LOOK := {"shirt": "#3a6fd8", "vest": "#ff8a1f", "pants": "#2c3a5c", "skin": "#e9b48f", "helmet": "#ffd21f",
+	"hair": "#4a2e1c", "hairStyle": "short", "beard": "none", "build": "normal", "eyes": "#4a6b8a"}
+const LOOK_OPTIONS := {
+	"skin": ["#f6d2b8", "#eab894", "#d9a07a", "#c07f57", "#9a603c", "#6e4128", "#4a2c1c"],
+	"hair": ["#1b1410", "#3b2618", "#6b4226", "#a8692f", "#d9b36a", "#e8d9b0", "#9c2f1e", "#8a8a8a"],
+	"eyes": ["#4a6b8a", "#3d7a4a", "#5a3a22", "#2a1a10", "#6a7a88"],
+	"shirt": ["#3a6fd8", "#2f9e5a", "#c0392b", "#8e44ad", "#e8e8e8", "#2b2f36", "#f39c12", "#16a3b8"],
+	"vest": ["#ff8a1f", "#c8f23a", "#ffd21f", "#ff4f7a", "#3ae0ff"],
+	"pants": ["#2c3a5c", "#3b3b3b", "#5a4632", "#6b7a3a", "#1f4f7a", "#8a8f96"],
+	"helmet": ["#ffd21f", "#ffffff", "#ff7a1a", "#2f7de1", "#e23b3b", "#2fbf5a", "#222428"],
+	"hairStyle": ["short", "side", "long", "pony", "curly", "bald"],
+	"beard": ["none", "stubble", "full"],
+	"build": ["slim", "normal", "strong"],
+}
+const CHAR_SCALE := 0.58
+const SETTINGS := "user://settings.json"
+var settings := {"look": DEFAULT_LOOK.duplicate(), "view": "walk"}
+var view := "walk"
+var player := {"x": 0.0, "y": 0.0, "z": 0.0, "vx": 0.0, "vy": 0.0, "vz": 0.0, "yaw": 0.0, "air": false, "speed": 0.0}
+var joy := Vector2.ZERO        # virtueller Joystick (-1 … 1)
+var running := false
+var character: Character
+var held: Node3D
+var station_near := 0
+var pile_near := false
+var last_cam_drag := 0
+var last_auto_sell := 0
+var joy_area := Rect2()        # Bildschirmbereich des Joysticks (von der Oberfläche gesetzt)
+var joy_center := Vector2.ZERO
+var joy_idx = null
+const JOY_R := 70.0
+
 func _ready() -> void:
 	Defs.load_all()
 	sim = _load()
@@ -36,9 +69,237 @@ func _ready() -> void:
 	add_child(gv)
 	overlay = OverlayView.new()
 	gv.add_child(overlay)
+	_load_settings()
+	character = Character.new()
+	character.scale = Vector3.ONE * CHAR_SCALE
+	gv.add_child(character)
+	apply_look()
 	var b = _base()
 	if b != null:
+		player.x = b.x + b.w / 2.0
+		player.z = b.y - 1.5
 		gv.cam.merge({"tx": b.x + 2.0, "tz": b.y - 6.0, "dist": 70.0, "yaw": 0.0, "pitch": 0.9}, true)
+	set_view(settings.get("view", "walk"))
+
+# ---------------------------------------------------------------- Einstellungen & Aussehen
+func _load_settings() -> void:
+	if FileAccess.file_exists(SETTINGS):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
+		if d is Dictionary:
+			settings.merge(d, true)
+	var lk: Dictionary = DEFAULT_LOOK.duplicate()
+	if settings.look is Dictionary:
+		for k in settings.look:
+			if lk.has(k) and LOOK_OPTIONS.has(k) and settings.look[k] in LOOK_OPTIONS[k]:
+				lk[k] = settings.look[k]
+	settings.look = lk
+
+func save_settings() -> void:
+	var f := FileAccess.open(SETTINGS, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(settings))
+
+static func look_colors(lk: Dictionary) -> Dictionary:
+	var out := {}
+	for k in lk:
+		out[k] = Color(lk[k]) if str(lk[k]).begins_with("#") else lk[k]
+	return out
+
+func set_look(k: String, v) -> void:
+	settings.look[k] = v
+	apply_look()
+	save_settings()
+
+func apply_look() -> void:
+	character.build(look_colors(settings.look))
+	held = Node3D.new()
+	var bm := MeshInstance3D.new()
+	bm.mesh = Meshes.banana(0.36, 0.04)
+	var hm := Meshes.vcol_material()
+	Toon.style(hm)
+	bm.material_override = hm
+	held.add_child(bm)
+	held.position = Vector3(0, 1.05, 0.32)
+	held.rotation = Vector3(0.2, 0, PI / 2)
+	held.visible = false
+	character.add_child(held)
+	changed.emit()
+
+# ---------------------------------------------------------------- Ansicht: Laufen / Bauen
+func set_view(v: String) -> void:
+	view = v
+	settings.view = v
+	var c := gv.cam
+	c.follow = v == "walk"
+	overlay.show_grid(v == "build" or tool.kind != "select")
+	if v == "walk":
+		c.dist = 7.0
+		c.pitch = 0.42
+		c.tx = player.x
+		c.tz = player.z
+		c.ty = player.y
+	else:
+		c.dist = 40.0
+		c.pitch = 0.95
+	changed.emit()
+
+func toggle_view() -> void:
+	set_view("build" if view == "walk" else "walk")
+
+## Kann die Figur hier stehen? (Gebäude blockieren, Bänder und Logistik nicht)
+func blocked(x: float, z: float, from_y: float) -> bool:
+	var R := 0.18
+	for o in [Vector2(-R, -R), Vector2(R, -R), Vector2(-R, R), Vector2(R, R)]:
+		var tx := floori(x + o.x)
+		var tz := floori(z + o.y)
+		if not Sim.inBounds(tx, tz):
+			return true
+		var e = sim.entAt(tx, tz)
+		if e != null and e.kind == "building" and Defs.cat(e.type) != "logistic":
+			return true
+		if gv.ground_height(x + o.x, z + o.y) - from_y > 0.75:
+			return true
+	return false
+
+func _update_walk(dt: float) -> void:
+	var p := player
+	var c := gv.cam
+	var yaw: float = c.yaw
+	var fx := -sin(yaw)
+	var fz := -cos(yaw)
+	var rx := cos(yaw)
+	var rz := -sin(yaw)
+	var ix := 0.0
+	var iz := 0.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): ix += fx; iz += fz
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): ix -= fx; iz -= fz
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): ix += rx; iz += rz
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): ix -= rx; iz -= rz
+	ix += rx * joy.x - fx * joy.y
+	iz += rz * joy.x - fz * joy.y
+	var l := sqrt(ix * ix + iz * iz)
+	if l > 1.0:
+		ix /= l
+		iz /= l
+	var run := running != Input.is_key_pressed(KEY_SHIFT) or joy.length() > 0.92
+	var max_speed := 6.2 if run else 3.3
+	var a := 1.0 - exp(-(3.0 if p.air else 12.0) * dt)
+	p.vx += (ix * max_speed - p.vx) * a
+	p.vz += (iz * max_speed - p.vz) * a
+	# Förderbänder nehmen dich mit
+	var bx := 0.0
+	var bz := 0.0
+	var under = sim.entAt(floori(p.x), floori(p.z))
+	if not p.air and under != null and under.kind == "belt":
+		var sp: float = Defs.BELT_TIERS[under.tier].speed
+		bx = Sim.DX[under.dir] * sp
+		bz = Sim.DY[under.dir] * sp
+	var mx: float = (p.vx + bx) * dt
+	var mz: float = (p.vz + bz) * dt
+	if not blocked(p.x + mx, p.z, p.y):
+		p.x += mx
+	if not blocked(p.x, p.z + mz, p.y):
+		p.z += mz
+	var ground := gv.ground_height(p.x, p.z)
+	p.vy -= 22.0 * dt
+	p.y += p.vy * dt
+	if p.y <= ground or (not p.air and ground - p.y < 0.75 and p.y - ground < 0.2):
+		p.y = ground
+		p.vy = 0.0
+		p.air = false
+	elif p.y > ground + 0.05:
+		p.air = true
+	p.speed = sqrt(p.vx * p.vx + p.vz * p.vz)
+	if p.speed > 0.3:
+		var target := atan2(p.vx, p.vz)
+		p.yaw = lerp_angle(p.yaw, target, 1.0 - exp(-12.0 * dt))
+	# Kamera schwenkt beim Vorwärtslaufen hinter die Figur
+	var fwd := ix * fx + iz * fz
+	if fwd > 0.25 and p.speed > 1.0 and Time.get_ticks_msec() - last_cam_drag > 1200:
+		var behind := atan2(-p.vx, -p.vz)
+		c.yaw = lerp_angle(c.yaw, behind, 1.0 - exp(-2.6 * dt * fwd))
+		c.pitch += (0.36 - c.pitch) * (1.0 - exp(-1.5 * dt))
+	c.tx += (p.x - c.tx) * (1.0 - exp(-14.0 * dt))
+	c.tz += (p.z - c.tz) * (1.0 - exp(-14.0 * dt))
+	c.ty += (p.y - c.ty) * (1.0 - exp(-8.0 * dt))
+	_check_station()
+
+func _update_character(dt: float) -> void:
+	var p := player
+	character.visible = view == "walk" or true
+	character.position = Vector3(p.x, p.y, p.z)
+	character.rotation.y = p.yaw
+	character.walk = lerpf(character.walk, clampf(p.speed / 3.3, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
+	var slots: Array = sim.getManual().slots
+	character.carrying = not slots.is_empty()
+	if held != null:
+		held.visible = not slots.is_empty()
+
+func jump() -> void:
+	if view != "walk" or player.air:
+		return
+	player.vy = 5.8
+	player.air = true
+
+func _find_station() -> int:
+	var best := 0
+	var bd := 2.3
+	for e in sim.ents.values():
+		if e.kind != "building" or Defs.cat(e.type) != "sell" or not e.enabled:
+			continue
+		var dx := maxf(maxf(e.x - player.x, 0.0), player.x - (e.x + e.w))
+		var dz := maxf(maxf(e.y - player.z, 0.0), player.z - (e.y + e.h))
+		var d := sqrt(dx * dx + dz * dz)
+		if d < bd:
+			bd = d
+			best = e.id
+	return best
+
+func _check_station() -> void:
+	var st := _find_station()
+	var near := sim.nearestPileTile(floori(player.x), floori(player.z), 3) >= 0
+	if st != station_near or near != pile_near:
+		station_near = st
+		pile_near = near
+		changed.emit()
+	var m := sim.getManual()
+	if st != 0 and int(m.up.autosell) > 0 and m.slots.any(func(b): return int(b.mask) == 7) and Time.get_ticks_msec() - last_auto_sell > 400:
+		last_auto_sell = Time.get_ticks_msec()
+		run({"k": "sellHand", "station": st, "peeledOnly": true})
+
+## Banane in der Nähe der Figur greifen
+func grab_near() -> bool:
+	var tile := sim.nearestPileTile(floori(player.x), floori(player.z), 3)
+	if tile < 0:
+		toast.emit("Geh näher an den Bananenberg, um eine Banane zu nehmen.", "bad")
+		return false
+	return grab_from_pile(tile)
+
+## E / Aktions-Knopf: an der Station verkaufen, sonst am Berg greifen
+func use() -> void:
+	if station_near != 0 and not sim.getManual().slots.is_empty():
+		sell_all()
+	else:
+		grab_near()
+
+func peel_next() -> void:
+	var m := sim.getManual()
+	for b in m.slots:
+		if int(b.mask) != 7:
+			var strip := 0
+			while strip < 3 and (int(b.mask) & (1 << strip)) != 0:
+				strip += 1
+			run({"k": "peel", "strip": strip})
+			return
+	toast.emit("Schon fertig geschält – bring sie zur Base!" if not m.slots.is_empty() else "Du hältst keine Banane – nimm eine am Berg.", "bad")
+
+func sell_all() -> void:
+	if station_near == 0:
+		toast.emit("Bring die Bananen zur Bananen-Base – nur dort kannst du verkaufen.", "bad")
+		return
+	if sim.getManual().slots.is_empty():
+		return
+	run({"k": "sellHand", "station": station_near})
 
 func _base():
 	for e in sim.ents.values():
@@ -92,8 +353,12 @@ func _process(dt: float) -> void:
 			steps += 1
 		if steps == 10:
 			acc = 0.0
+	if view == "walk":
+		_update_walk(minf(dt, 0.05))
+	else:
+		_keyboard_camera(dt)
+	_update_character(dt)
 	gv.render(dt, acc / Sim.DT)
-	_keyboard_camera(dt)
 	save_t += dt
 	if save_t > 10.0:
 		save_t = 0.0
@@ -130,7 +395,7 @@ func set_tool(t: Dictionary) -> void:
 	path = []
 	if t.kind != "select":
 		select([])
-	overlay.show_grid(t.kind != "select")
+	overlay.show_grid(t.kind != "select" or view == "build")
 	update_preview()
 	changed.emit()
 
@@ -237,6 +502,11 @@ func grab_from_pile(tile: int) -> bool:
 		return false
 	if sim.pileRemaining <= 0:
 		toast.emit("Keine Bananen mehr im Berg.", "bad")
+		return false
+	var tx := (tile % Sim.MAP_W) + 0.5
+	var tz := floori(tile / float(Sim.MAP_W)) + 0.5
+	if Vector2(tx - player.x, tz - player.z).length() > 6.0:
+		toast.emit("Zu weit weg – lauf näher an den Berg.", "bad")
 		return false
 	run({"k": "take", "tile": tile})
 	return true
@@ -562,6 +832,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
 		var moved := false
+		if joy_idx != null and joy_idx < 0:
+			_move(joy_idx, mm.position)
+			moved = true
 		for k in pointers.keys():
 			if k < 0:
 				_move(k, mm.position)
@@ -582,10 +855,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		match (ev as InputEventKey).keycode:
 			KEY_R: rotate_tool()
+			KEY_V: toggle_view()
+			KEY_SPACE: jump()
+			KEY_C: peel_next()
+			KEY_F: if view == "walk": grab_near()
 			KEY_ESCAPE: set_tool({"kind": "select"})
 			KEY_DELETE, KEY_X: demolish_selection()
 			KEY_Q: gv.rotate_cam(0.3, 0)
-			KEY_E: gv.rotate_cam(-0.3, 0)
+			KEY_E:
+				if view == "walk":
+					use()
+				else:
+					gv.rotate_cam(-0.3, 0)
 			KEY_Z:
 				if (ev as InputEventKey).ctrl_pressed:
 					undo()
@@ -599,6 +880,11 @@ func _hover(pos: Vector2) -> void:
 		tooltip.pos = pos
 
 func _down(idx: int, pos: Vector2, button: int, shift: bool) -> void:
+	if view == "walk" and joy_idx == null and joy_area.has_point(pos) and button == MOUSE_BUTTON_LEFT:
+		joy_idx = idx
+		joy_center = pos
+		joy = Vector2.ZERO
+		return
 	if pointers.is_empty() and ui_hit.is_valid() and ui_hit.call(pos):
 		return
 	pointers[idx] = {"pos": pos, "start": pos, "button": button}
@@ -638,6 +924,9 @@ func _down(idx: int, pos: Vector2, button: int, shift: bool) -> void:
 	update_preview()
 
 func _move(idx: int, pos: Vector2) -> void:
+	if joy_idx != null and idx == joy_idx:
+		joy = ((pos - joy_center) / JOY_R).limit_length(1.0)
+		return
 	var p = pointers.get(idx)
 	if p == null:
 		return
@@ -662,8 +951,12 @@ func _move(idx: int, pos: Vector2) -> void:
 		return
 	var moved: float = (pos - p.start).length()
 	if gesture == "rotate":
-		gv.rotate_cam(-(pos.x - prev.x) * 0.006, (pos.y - prev.y) * 0.004)
+		gv.rotate_cam(-(pos.x - prev.x) * 0.006, (pos.y - prev.y) * 0.004 * (1.2 if view == "walk" else 1.0))
 		return
+	if view == "walk" and gesture == "pending" and moved > 6:
+		gesture = "rotate"
+	if gesture == "rotate" and view == "walk":
+		last_cam_drag = Time.get_ticks_msec()
 	if (gesture == "pending" and moved > 8) or (gesture == "place" and idx >= 0 and moved > 16):
 		gesture = "pan"
 	if gesture == "pan":
@@ -683,6 +976,10 @@ func _move(idx: int, pos: Vector2) -> void:
 		tooltip.pos = pos
 
 func _up(idx: int, pos: Vector2, shift: bool) -> void:
+	if joy_idx != null and idx == joy_idx:
+		joy_idx = null
+		joy = Vector2.ZERO
+		return
 	var p = pointers.get(idx)
 	pointers.erase(idx)
 	if gesture == "pinch":

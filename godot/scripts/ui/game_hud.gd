@@ -41,6 +41,13 @@ var tip_lbl: Label
 var menu_panel: PanelContainer
 var item_cache := ""
 var peel: PeelPanel
+var view_btn: Button
+var bar_col: VBoxContainer
+var joy_draw: Control
+var actions: Array = []   # [{btn, cb}]
+var act_box: VBoxContainer
+var use_btn: Button
+var look: LookEditor
 
 func _init(e: GameEngine) -> void:
 	eng = e
@@ -54,6 +61,9 @@ func _init(e: GameEngine) -> void:
 	_selection_panel()
 	_toasts()
 	_tooltip()
+	_walk_controls()
+	look = LookEditor.new(eng)
+	root.add_child(look)
 	peel = PeelPanel.new(eng)
 	peel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	peel.position = Vector2(14, 80)
@@ -91,6 +101,19 @@ func _top_bar() -> void:
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right.add_theme_constant_override("separation", 10)
 	root.add_child(right)
+	view_btn = Button.new()
+	view_btn.custom_minimum_size = Vector2(0, 52)
+	view_btn.pressed.connect(func():
+		eng.toggle_view()
+		_set_tab(""))
+	right.add_child(view_btn)
+	var look_btn := Button.new()
+	look_btn.text = "  Figur  "
+	look_btn.custom_minimum_size = Vector2(0, 52)
+	look_btn.pressed.connect(func():
+		look.open()
+		refresh())
+	right.add_child(look_btn)
 	var menu_btn := Button.new()
 	menu_btn.text = "  Menü  "
 	menu_btn.custom_minimum_size = Vector2(0, 52)
@@ -117,6 +140,7 @@ func _build_bar() -> void:
 	col.add_theme_constant_override("separation", 8)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(col)
+	bar_col = col
 	# Karten der gewählten Kategorie
 	items_scroll = ScrollContainer.new()
 	items_scroll.custom_minimum_size = Vector2(0, 150)
@@ -244,6 +268,75 @@ func _card(it: Dictionary, color: Color) -> Button:
 		refresh())
 	return b
 
+# ---------------------------------------------------------------- Laufen: Joystick + Aktionen
+func _walk_controls() -> void:
+	joy_draw = Control.new()
+	joy_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_draw.set_anchors_preset(Control.PRESET_FULL_RECT)
+	joy_draw.draw.connect(_draw_joy)
+	root.add_child(joy_draw)
+	act_box = VBoxContainer.new()
+	act_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	act_box.offset_right = -24
+	act_box.offset_bottom = -24
+	act_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	act_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	act_box.add_theme_constant_override("separation", 12)
+	act_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(act_box)
+	use_btn = _action("Nehmen", func(): eng.use(), UiTheme.BANANA, 92)
+	_action("Schälen", func(): eng.peel_next(), UiTheme.CREAM, 74)
+	_action("Springen", func(): eng.jump(), Color("#9ad0ff"), 74)
+
+func _action(text: String, cb: Callable, c: Color, sz: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(sz * 1.5, sz)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_theme_font_size_override("font_size", 20 if sz > 80 else 17)
+	var st := UiTheme.box(c, int(sz / 2), 3, 5, 6)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("hover", st)
+	b.add_theme_stylebox_override("pressed", UiTheme.box(c.darkened(0.15), int(sz / 2), 3, 1, 6))
+	act_box.add_child(b)
+	actions.append({"btn": b, "cb": cb})
+	return b
+
+## Aktionsknöpfe reagieren auf jeden Finger (auch wenn ein anderer gerade den Joystick hält)
+func _input(ev: InputEvent) -> void:
+	if eng.view != "walk" or not act_box.visible:
+		return
+	var pos = null
+	if ev is InputEventScreenTouch and ev.pressed:
+		pos = ev.position
+	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and ev.device != InputEvent.DEVICE_ID_EMULATION:
+		pos = ev.position
+	if pos == null:
+		return
+	for a in actions:
+		var b: Button = a.btn
+		if b.visible and b.get_global_rect().has_point(pos):
+			a.cb.call()
+			var tw := b.create_tween()
+			b.scale = Vector2(0.92, 0.92)
+			b.pivot_offset = b.size / 2
+			tw.tween_property(b, "scale", Vector2.ONE, 0.12)
+			get_viewport().set_input_as_handled()
+			return
+
+func _draw_joy() -> void:
+	if eng.view != "walk":
+		return
+	var vs := root.get_viewport_rect().size
+	var base := Vector2(130, vs.y - 140)
+	eng.joy_area = Rect2(Vector2(0, vs.y * 0.45), Vector2(vs.x * 0.4, vs.y * 0.55))
+	var c: Vector2 = eng.joy_center if eng.joy_idx != null else base
+	joy_draw.draw_circle(c, GameEngine.JOY_R + 6, Color(0.17, 0.11, 0.09, 0.5))
+	joy_draw.draw_circle(c, GameEngine.JOY_R, Color(1, 0.96, 0.88, 0.45))
+	var k: Vector2 = c + eng.joy * GameEngine.JOY_R
+	joy_draw.draw_circle(k, 36, UiTheme.INK)
+	joy_draw.draw_circle(k, 32, UiTheme.BANANA)
+
 # ---------------------------------------------------------------- rechts: Auswahl
 func _selection_panel() -> void:
 	sel_panel = PanelContainer.new()
@@ -362,7 +455,13 @@ func refresh() -> void:
 	peel.refresh()
 	# Schälbereich klappt zu, wenn gebaut wird (wie im Original)
 	var building: bool = tab != "" or eng.tool.kind != "select" or not eng.selection.is_empty()
-	peel.visible = not building
+	peel.visible = not building and not look.visible
+	var walk := eng.view == "walk"
+	view_btn.text = "  Bauen  " if walk else "  Laufen  "
+	bar_col.visible = not walk
+	act_box.visible = walk
+	var m := sim.getManual()
+	use_btn.text = "Verkaufen" if eng.station_near != 0 and not m.slots.is_empty() else "Nehmen"
 	# Bau-Leiste
 	var t := eng.tool
 	for k in tab_btns:
@@ -430,6 +529,7 @@ func _status(s: String) -> String:
 	return s
 
 func _process(_dt: float) -> void:
+	joy_draw.queue_redraw()
 	var tt := eng.tooltip
 	if tt.is_empty() or not tt.has("pos"):
 		tip.visible = false
