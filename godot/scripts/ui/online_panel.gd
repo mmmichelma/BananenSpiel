@@ -128,7 +128,7 @@ func _build() -> void:
 	pass_in = _input_field(login_box, "mindestens 4 Zeichen", 64)
 	pass_in.secret = true
 	pass_in.text_submitted.connect(func(_t): _go())
-	err_lbl = _lbl(login_box, "", 18, false, Color("#c0392b"))
+	err_lbl = _lbl(login_box, "", 18, false, Color("#a4554a"))
 	_btn(login_box, "Los geht's", _go, UiTheme.BANANA, 58)
 	_lbl(login_box, "Ohne Konto spielst du einfach offline weiter – dein Spielstand bleibt auf dem Tablet.", 16, false, UiTheme.MUTED)
 

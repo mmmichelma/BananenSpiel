@@ -33,6 +33,7 @@ var version := -1
 var time := 0.0
 var drones := DroneView.new()
 var fx := FxView.new()
+var roads: RoadView
 var player_at := Vector3.ZERO
 
 func player_pos() -> Vector3:
@@ -59,6 +60,8 @@ func _init(s: Sim) -> void:
 	add_child(pile)
 	add_child(drones)
 	add_child(fx)
+	roads = RoadView.new(sim)
+	add_child(roads)
 	# Farbabstimmung über dem 3D-Bild (unter der Bedienoberfläche)
 	var post := CanvasLayer.new()
 	post.layer = -1
@@ -262,6 +265,9 @@ func render(dt: float, alpha: float) -> void:
 	_update_buildings(dt)
 	_update_beacon()
 	drones.update(sim, dt, time, alpha, ground_height)
+	roads.sim = sim
+	roads.update(dt)
+	roads.update_lights(time)
 	fx.consume(sim, self)
 	fx.update(dt, self)
 

@@ -7,13 +7,15 @@ static var outline: ShaderMaterial
 static var enabled := true
 
 static func outline_mat() -> ShaderMaterial:
+	# Weicher Stil: keine schwarzen Umrisse mehr
+	return null
 	if outline == null:
 		outline = ShaderMaterial.new()
 		outline.shader = preload("res://shaders/outline.gdshader")
 	return outline
 
 ## Farbe kräftiger machen (Comic-Palette)
-static func punch(c: Color, sat := 1.1, val := 1.02) -> Color:
+static func punch(c: Color, sat := 1.04, val := 1.0) -> Color:
 	var h := c.h
 	var s := clampf(c.s * sat, 0, 1)
 	var v := clampf(c.v * val, 0, 1)
@@ -27,13 +29,17 @@ static func style(m: StandardMaterial3D, keep_tex := false) -> void:
 	m.albedo_color = punch(m.albedo_color)
 	if unshaded:
 		return
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
-	# Metall wirkt im Comic als heller, glatter Lack
+	# Weiches, gemaltes Licht (wie Moonsweepers): sanfte Übergänge statt harter Kante,
+	# leichter Glanz, Metall wirkt als glatter Lack
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	if m.metallic > 0.3:
-		m.albedo_color = m.albedo_color.lightened(0.15 * m.metallic)
-	m.metallic = 0.0
-	m.roughness = clampf(m.roughness, 0.35, 0.9)
+		m.albedo_color = m.albedo_color.lightened(0.1 * m.metallic)
+	m.metallic = minf(m.metallic, 0.15)
+	m.roughness = clampf(m.roughness, 0.45, 0.85)
+	m.rim_enabled = true
+	m.rim = 0.25
+	m.rim_tint = 0.6
 	m.normal_enabled = false
 	m.normal_texture = null
 	m.roughness_texture = null
@@ -43,4 +49,4 @@ static func style(m: StandardMaterial3D, keep_tex := false) -> void:
 		m.albedo_texture = null
 	var opaque := m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.blend_mode == BaseMaterial3D.BLEND_MODE_MIX
 	if opaque and m.cull_mode == BaseMaterial3D.CULL_BACK:
-		m.next_pass = outline_mat()
+		m.next_pass = null

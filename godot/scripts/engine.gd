@@ -33,7 +33,7 @@ var tut: Tutorial
 var ui_hit: Callable          # liefert true, wenn an dieser Stelle die Oberfläche liegt
 
 # ---- Laufen (wie engine.ts updateWalk)
-const DEFAULT_LOOK := {"shirt": "#3a6fd8", "vest": "#ff8a1f", "pants": "#2c3a5c", "skin": "#e9b48f", "helmet": "#ffd21f",
+const DEFAULT_LOOK := {"shirt": "#5a7aa6", "vest": "#ee8a3a", "pants": "#34405a", "skin": "#e9b48f", "helmet": "#f2c94c",
 	"hair": "#4a2e1c", "hairStyle": "short", "beard": "none", "build": "normal", "eyes": "#4a6b8a"}
 const LOOK_OPTIONS := {
 	"skin": ["#f6d2b8", "#eab894", "#d9a07a", "#c07f57", "#9a603c", "#6e4128", "#4a2c1c"],

@@ -29,21 +29,21 @@ void sky() {
 	col = mix(col, ground_color, smoothstep(0.0, -0.08, h));
 	// Sonne: harter Kern + weicher Hof (Comic)
 	float sd = dot(d, LIGHT0_DIRECTION);
-	col += sun_color * smoothstep(0.9993, 0.9996, sd) * 1.6;
+	col += sun_color * smoothstep(0.998, 0.9996, sd) * 1.2;
 	col += sun_color * pow(max(sd, 0.0), 40.0) * 0.35;
 	// Wolken: auf eine Ebene projiziert, mit klarer Kante und schattiger Unterseite
 	if (h > 0.0) {
 		vec2 uv = d.xz / (h + 0.12) * 1.6 + vec2(TIME * 0.006, 0.0);
 		float n = fbm(uv);
 		float edge = 1.0 - cloud_amount * 0.55;
-		float c = smoothstep(edge, edge + 0.03, n);
+		float c = smoothstep(edge - 0.04, edge + 0.12, n);
 		float shade = smoothstep(edge + 0.02, edge + 0.16, fbm(uv + vec2(0.06, 0.09)));
 		vec3 cc = mix(cloud_shade, cloud_color, shade);
 		float fade = smoothstep(0.02, 0.18, h);
 		// dünne dunkle Kontur um die Wolken
 		float line = smoothstep(edge - 0.012, edge, n) - c;
 		col = mix(col, cc, c * fade);
-		col = mix(col, cloud_shade * 0.7, clamp(line, 0.0, 1.0) * fade * 0.6);
+		// (keine Kontur mehr – weiche Wolken)
 	}
 	// Nacht: dunkelblau mit Sternen
 	vec3 nc = mix(vec3(0.05, 0.07, 0.16), vec3(0.01, 0.02, 0.06), smoothstep(0.0, 0.6, h));

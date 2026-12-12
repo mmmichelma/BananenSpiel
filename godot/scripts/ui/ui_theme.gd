@@ -1,33 +1,55 @@
 class_name UiTheme
 extends RefCounted
-## Comic-Oberfläche: cremefarbene Karten mit dunklem Rand und weichem Schatten, Bananen-gelbe Knöpfe,
-## runde Schrift (Fredoka). Eine Designsprache für alle Menüs.
+## Ruhige Oberfläche: helle, warme Karten, neutrale Knöpfe, genau EINE Akzentfarbe (gedecktes Gelb).
+## Grün/Rot nur ganz dezent für „ok“ und „Abreißen“. Alle Wunschfarben werden auf diese Rollen abgebildet.
 
-const INK := Color("#2b1d17")        # Rand & Schrift
-const CREAM := Color("#fff6e0")
-const CREAM2 := Color("#f6e7c4")
-const BANANA := Color("#ffd23f")
-const BANANA_DARK := Color("#f0b31a")
-const LEAF := Color("#5fbf5a")
-const SKY := Color("#5ab4f0")
-const BERRY := Color("#ef5a5a")
-const MUTED := Color("#8a7766")
+const INK := Color("#33302b")        # Schrift
+const CREAM := Color("#f7f4ee")      # Karten / neutrale Knöpfe
+const CREAM2 := Color("#e9e4da")     # gesperrt / Spuren
+const BANANA := Color("#f3cf5a")     # einziger Akzent
+const BANANA_DARK := Color("#e2b93e")
+const LEAF := Color("#7fae76")
+const SKY := Color("#8fa9bd")
+const BERRY := Color("#c97a6e")
+const MUTED := Color("#857d72")
+const GOOD_BG := Color("#e8efe2")
+const BAD_BG := Color("#f3e3df")
+
+## Bildet beliebige Farbe auf eine der wenigen Rollen ab: Akzent, neutral, gut, schlecht.
+static func role(c: Color) -> Color:
+	if c.a < 0.05:
+		return c
+	if c.s < 0.12:
+		return CREAM if c.v > 0.8 else c
+	var h := c.h * 360.0
+	var strong := c.s > 0.35 and c.v > 0.6
+	if h < 22.0 or h > 330.0:
+		return BERRY.lerp(Color.WHITE, 0.55) if strong else BAD_BG
+	if h < 68.0:
+		if c.s < 0.3:
+			return CREAM
+		return BANANA if strong else Color("#f8edc8")
+	if h < 170.0:
+		return Color("#cfe0c6") if strong else GOOD_BG
+	return CREAM
 
 static var _theme: Theme
 static var font: FontVariation
 static var font_bold: FontVariation
 
 static func box(bg: Color, radius := 16, border := 3, shadow := 4, pad := 10) -> StyleBoxFlat:
+	# Weicher, moderner Stil: feiner heller Rand statt dicker dunkler Linie, sanfter Schatten
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.set_corner_radius_all(radius)
-	s.set_border_width_all(border)
-	s.border_color = INK
-	s.shadow_color = Color(0.17, 0.11, 0.09, 0.35)
+	s.set_border_width_all(1 if border > 0 else 0)
+	s.border_color = Color(bg.darkened(0.12), 0.7 * bg.a) if bg.a > 0.0 else Color(0, 0, 0, 0)
+	s.border_blend = false
+	s.shadow_color = Color(0.1, 0.08, 0.06, 0.12)
 	s.shadow_size = 0
-	s.shadow_offset = Vector2(0, shadow)
+	s.shadow_offset = Vector2(0, maxf(1.0, shadow * 0.6))
 	if shadow > 0:
-		s.shadow_size = 1
+		s.shadow_size = 2 + shadow * 2
 	s.content_margin_left = pad + 4
 	s.content_margin_right = pad + 4
 	s.content_margin_top = pad
@@ -49,12 +71,12 @@ static func get_theme() -> Theme:
 	t.default_font = font
 	t.default_font_size = 18
 	# Knöpfe
-	t.set_stylebox("normal", "Button", box(BANANA, 14, 3, 4, 8))
-	t.set_stylebox("hover", "Button", box(BANANA.lightened(0.15), 14, 3, 4, 8))
-	var pressed := box(BANANA_DARK, 14, 3, 1, 8)
+	t.set_stylebox("normal", "Button", box(CREAM, 12, 1, 1, 8))
+	t.set_stylebox("hover", "Button", box(Color.WHITE, 12, 1, 1, 8))
+	var pressed := box(CREAM2, 12, 1, 0, 8)
 	pressed.content_margin_top += 3
 	t.set_stylebox("pressed", "Button", pressed)
-	t.set_stylebox("disabled", "Button", box(CREAM2.darkened(0.05), 14, 3, 2, 8))
+	t.set_stylebox("disabled", "Button", box(CREAM2, 12, 1, 0, 8))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	t.set_color("font_color", "Button", INK)
 	t.set_color("font_hover_color", "Button", INK)
@@ -77,12 +99,24 @@ static func get_theme() -> Theme:
 	return t
 
 ## Knopf mit eigener Farbe (z. B. rot für Abriss, grün für Verbessern)
-static func tint(b: Button, c: Color) -> void:
-	b.add_theme_stylebox_override("normal", box(c, 14, 3, 4, 8))
-	b.add_theme_stylebox_override("hover", box(c.lightened(0.15), 14, 3, 4, 8))
-	var p := box(c.darkened(0.12), 14, 3, 1, 8)
+static func tint(b: Button, c0: Color) -> void:
+	var c := role(c0)
+	b.add_theme_stylebox_override("normal", box(c, 12, 1, 1, 8))
+	b.add_theme_stylebox_override("hover", box(c.lightened(0.25), 12, 1, 1, 8))
+	var p := box(c.darkened(0.08), 12, 1, 0, 8)
 	p.content_margin_top += 3
 	b.add_theme_stylebox_override("pressed", p)
 
 static func chip(c: Color) -> StyleBoxFlat:
-	return box(c, 22, 3, 3, 6)
+	return box(role(c), 22, 1, 1, 6)
+
+## Hintergrund für Karten/Zeilen: nur neutral, gut oder schlecht (ganz blass)
+static func soft(c: Color) -> Color:
+	if c.s < 0.12:
+		return Color.WHITE if c.v > 0.97 else CREAM
+	var r := role(c)
+	if r == BANANA or r == Color("#f8edc8"):
+		return Color("#faf3dc")
+	if r == CREAM:
+		return CREAM
+	return GOOD_BG if r.g > r.r else BAD_BG

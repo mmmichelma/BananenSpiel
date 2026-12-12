@@ -16,7 +16,7 @@ func fill() -> void:
 	var sp = s.droneUpgradeCost("speed")
 	var cp = s.droneUpgradeCost("cap")
 	var c := card("Helfer-Drohnen (%d/%d)" % [n, Defs.DRONE_MAX], "Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base.")
-	lbl(c, "Tempo %s Felder/s  ·  Korb %s Bananen  ·  Verkauft %s" % [Defs.D["DRONE_SPEED"][s.droneUp.speed], Defs.D["DRONE_CAP"][s.droneUp.cap], Fmt.int_(float(s.stats.get("droneSold", 0)))], 17, true, Color("#3c6d8d"))
+	lbl(c, "Tempo %s Felder/s  ·  Korb %s Bananen  ·  Verkauft %s" % [Defs.D["DRONE_SPEED"][s.droneUp.speed], Defs.D["DRONE_CAP"][s.droneUp.cap], Fmt.int_(float(s.stats.get("droneSold", 0)))], 17, true, UiTheme.MUTED)
 	var f := flow(c)
 	var off: bool = s.stats.get("dronesOff", false)
 	btn(f, "Ausgeschaltet – einschalten" if off else "Eingeschaltet – ausschalten", func(): eng.run({"k": "dronesOff", "off": not off}), UiTheme.CREAM, n > 0)

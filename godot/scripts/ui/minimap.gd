@@ -26,6 +26,7 @@ func _init(e: GameEngine) -> void:
 	canvas = Control.new()
 	canvas.custom_minimum_size = Vector2(size_px * Sim.MAP_W / float(Sim.MAP_H), size_px)
 	canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.clip_contents = true
 	canvas.draw.connect(_draw_map)
 	canvas.gui_input.connect(_on_input)
 	add_child(canvas)

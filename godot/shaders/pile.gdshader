@@ -3,7 +3,7 @@
 shader_type spatial;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float tex_mix = 0.55;      // wie stark die Bananen-Textur durchscheint (Comic: eher flach)
+uniform float tex_mix = 0.85;      // wie stark die Bananen-Textur durchscheint (Comic: eher flach)
 uniform vec3 tint : source_color = vec3(1.0, 0.86, 0.25);
 uniform vec3 shade : source_color = vec3(0.86, 0.52, 0.22);  // warme Schattenfarbe statt Grau
 
@@ -31,7 +31,9 @@ void fragment() {
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	float band = smoothstep(0.0, 0.08, nl) * 0.75 + smoothstep(0.45, 0.55, nl) * 0.25;
+	// weiches, umlaufendes Licht statt Comic-Stufe
+	float band = clamp((nl + 0.35) / 1.35, 0.0, 1.0);
+	band = band * band * (3.0 - 2.0 * band);
 	vec3 lit = LIGHT_COLOR / PI * band * ATTENUATION;
 	DIFFUSE_LIGHT += lit + (1.0 - band * ATTENUATION) * shade * LIGHT_COLOR / PI * 0.12;
 }

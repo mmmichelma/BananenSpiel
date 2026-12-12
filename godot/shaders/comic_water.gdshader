@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_toon, specular_toon;
+render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 // Comic-Wasser: Blau mit hellem Rand am Ufer und wandernden Schaumstreifen
 
 uniform vec3 deep : source_color = vec3(0.16, 0.48, 0.86);
@@ -17,7 +17,7 @@ void fragment() {
 	float across = abs(UV.y - 0.5) * 2.0;
 	vec3 c = mix(deep, shallow, smoothstep(0.35, 0.9, across));
 	float n = noise(vec2(UV.x * 6.0 - TIME * 0.9, UV.y * 5.0));
-	float streak = step(0.78, n) * (1.0 - smoothstep(0.6, 0.9, across));
+	float streak = smoothstep(0.72, 0.9, n) * 0.5 * (1.0 - smoothstep(0.6, 0.9, across));
 	c = mix(c, foam, streak * 0.8);
 	c = mix(c, foam, smoothstep(0.86, 0.95, across));
 	ALBEDO = c;

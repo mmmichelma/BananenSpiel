@@ -1,7 +1,7 @@
 class_name PeelPanel
 extends PanelContainer
 ## Schälbereich (wie src/ui/PeelPanel.tsx): Bananen in der Hand, Schale mit dem Finger nach unten abziehen,
-## verkaufen; Werkstatt mit Hand-Upgrades. Gezeichnet im Comic-Stil.
+## verkaufen; Werkstatt mit Hand-Upgrades. Weich gezeichnete Banane.
 
 var eng: GameEngine
 var stage: Control
@@ -12,6 +12,7 @@ var sell_btn: Button
 var shop: VBoxContainer
 var peel_box: VBoxContainer
 var tab := "peel"
+var seg_btns := {}
 var drag = null            # {y, x}
 var pops: Array = []       # [{text, t}]
 var sold_ref := 0
@@ -21,7 +22,7 @@ var mini_btn: Button
 
 func _init(e: GameEngine) -> void:
 	eng = e
-	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 20, 3, 5, 10))
+	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 20, 1, 5, 12))
 	custom_minimum_size = Vector2(300, 0)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
@@ -53,6 +54,7 @@ func _init(e: GameEngine) -> void:
 		b.pressed.connect(func():
 			tab = tb[0]
 			refresh())
+		seg_btns[tb[0]] = b
 		seg.add_child(b)
 	peel_box = VBoxContainer.new()
 	peel_box.add_theme_constant_override("separation", 8)
@@ -82,7 +84,7 @@ func _init(e: GameEngine) -> void:
 	sell_btn = Button.new()
 	sell_btn.custom_minimum_size = Vector2(0, 54)
 	sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.tint(sell_btn, Color("#8fe39a"))
+	UiTheme.tint(sell_btn, UiTheme.BANANA)
 	sell_btn.pressed.connect(_sell)
 	row.add_child(sell_btn)
 	shop = VBoxContainer.new()
@@ -138,59 +140,134 @@ func _stage_input(ev: InputEvent) -> void:
 
 func _draw_stage() -> void:
 	var s := stage.size
-	stage.draw_style_box(UiTheme.box(Color("#fde9b6"), 16, 3, 0, 0), Rect2(Vector2.ZERO, s))
+	# Hintergrund: weiche helle Fläche mit Lichtschein in der Mitte
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#f1ede5")
+	bg.set_corner_radius_all(14)
+	stage.draw_style_box(bg, Rect2(Vector2.ZERO, s))
+	for r in [0.9, 0.7, 0.5]:
+		stage.draw_circle(s / 2.0, s.y * 0.5 * r, Color(1, 1, 1, 0.16))
 	var m := eng.sim.getManual(eng.pid)
 	var slots: Array = m.slots
 	var hands := eng.sim.handsOf(eng.pid)
-	# Banane, die gerade geschält wird (erste mit Schale), groß in der Mitte
 	var cur := -1
 	for i in slots.size():
 		if int(slots[i].mask) != 7:
 			cur = i
 			break
 	if slots.is_empty():
-		_banana(Vector2(s.x / 2, s.y / 2), 0.9, -1, 0.35)
+		_banana(Vector2(s.x / 2, s.y / 2 - 6), 0.95, 0, 1.0)
 	else:
 		var i0 := cur if cur >= 0 else 0
-		_banana(Vector2(s.x / 2, s.y / 2 - 4), 1.0, int(slots[i0].mask), 1.0)
-	# kleine Bananen für jede Hand unten
+		_banana(Vector2(s.x / 2, s.y / 2 - 6), 1.0, int(slots[i0].mask), 1.0)
+	# Hände unten: kleine Kapseln (gelb = Banane mit Schale, hell = geschält, leer = Umriss)
+	var tw := hands * 22.0 - 6.0
 	for i in hands:
-		var p := Vector2(22 + i * 26, s.y - 18)
+		var r := Rect2(Vector2(s.x / 2 - tw / 2 + i * 22, s.y - 20), Vector2(16, 10))
+		var pill := StyleBoxFlat.new()
+		pill.set_corner_radius_all(5)
 		if i < slots.size():
-			stage.draw_circle(p, 9, UiTheme.INK)
-			stage.draw_circle(p, 7, Color("#fff3c4") if int(slots[i].mask) == 7 else UiTheme.BANANA)
+			pill.bg_color = Color("#fff1c9") if int(slots[i].mask) == 7 else Color("#f6c93a")
 		else:
-			stage.draw_arc(p, 8, 0, TAU, 16, UiTheme.INK.lightened(0.5), 2.0)
-	# Pfeile als Hinweis
+			pill.bg_color = Color(0, 0, 0, 0)
+			pill.set_border_width_all(2)
+			pill.border_color = Color(0.55, 0.45, 0.3, 0.35)
+		stage.draw_style_box(pill, r)
+	# sanfte Pfeile als Hinweis zum Abziehen
 	if cur >= 0:
-		var t := float(Time.get_ticks_msec() % 1000) / 1000.0
+		var t := float(Time.get_ticks_msec() % 1200) / 1200.0
 		for k in 3:
-			var x := s.x * (0.25 + k * 0.25)
-			var y := 30.0 + t * 26.0
-			stage.draw_colored_polygon(PackedVector2Array([Vector2(x - 9, y), Vector2(x + 9, y), Vector2(x, y + 12)]), Color(0.17, 0.11, 0.09, 0.55 * (1.0 - t)))
+			var x := s.x / 2 + (k - 1) * 30.0
+			var y := s.y - 58.0 + t * 16.0
+			var a := 0.5 * sin(t * PI)
+			stage.draw_polyline(PackedVector2Array([Vector2(x - 7, y), Vector2(x, y + 6), Vector2(x + 7, y)]), Color(0.45, 0.33, 0.2, a), 2.5, true)
 	# Geld-Popups
 	for p in pops:
 		var a: float = clampf(1.0 - p.t, 0, 1)
-		stage.draw_string(UiTheme.font_bold, Vector2(s.x / 2 - 30, 60 - p.t * 40), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.2, 0.6, 0.25, a))
+		stage.draw_string(UiTheme.font_bold, Vector2(s.x / 2 - 34, 56 - p.t * 36), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.18, 0.55, 0.28, a))
 
-## Banane im Comic-Stil: drei Schalenstreifen (mask: Bit gesetzt = Streifen ab)
+## Mittellinie der Banane (t = 0 Stiel oben, 1 Spitze unten), leicht gebogen
+func _bpos(c: Vector2, sc: float, t: float) -> Vector2:
+	var L := 150.0 * sc
+	return c + Vector2(-sin(t * PI) * 26.0 * sc + 13.0 * sc, (t - 0.5) * L)
+
+func _bwidth(sc: float, t: float) -> float:
+	return 21.0 * sc * pow(sin(clampf(t, 0.0, 1.0) * PI), 0.55) + 3.0 * sc
+
+## Banane mit drei Schalenstreifen (mask: Bit gesetzt = Streifen ab)
 func _banana(c: Vector2, sc: float, mask: int, alpha: float) -> void:
-	var w := 120.0 * sc
-	var h := 150.0 * sc
+	var N := 24
+	var t0 := 0.06
+	var t1 := 0.97
+	var pts_l := []   # Punkte je Spur-Grenze: u = -1, -1/3, 1/3, 1
+	var us := [-1.0, -1.0 / 3.0, 1.0 / 3.0, 1.0]
+	for j in 4:
+		pts_l.append(PackedVector2Array())
+	for i in N + 1:
+		var t := lerpf(t0, t1, i / float(N))
+		var p := _bpos(c, sc, t)
+		var d := (_bpos(c, sc, t + 0.01) - _bpos(c, sc, t - 0.01)).normalized()
+		var n := Vector2(-d.y, d.x)
+		var w := _bwidth(sc, t)
+		for j in 4:
+			pts_l[j].append(p + n * w * us[j])
+	# Schatten unter der Banane
+	var sh := PackedVector2Array()
+	for i in 13:
+		var a := i / 12.0 * TAU
+		sh.append(c + Vector2(cos(a) * 46.0 * sc, 82.0 * sc + sin(a) * 7.0 * sc))
+	stage.draw_colored_polygon(sh, Color(0.4, 0.28, 0.1, 0.12 * alpha))
 	for k in 3:
-		var x0 := c.x - w / 2 + k * w / 3.0
-		var off := absf(k - 1) * 12.0 * sc
-		var pts := PackedVector2Array([Vector2(x0 + 4, c.y - h / 2 + off + 10), Vector2(x0 + w / 3 - 4, c.y - h / 2 + off + 10),
-			Vector2(x0 + w / 3 - 2, c.y + h / 2 - off), Vector2(x0 + w / 6, c.y + h / 2 - off + 10), Vector2(x0 + 2, c.y + h / 2 - off)])
-		var peeled := mask >= 0 and (mask & (1 << k)) != 0
-		var col := Color("#fff6d6") if peeled else UiTheme.BANANA
-		col.a = alpha
-		stage.draw_colored_polygon(pts, col)
-		var outline := pts.duplicate()
-		outline.append(pts[0])
-		stage.draw_polyline(outline, Color(UiTheme.INK, alpha), 3.0, true)
-	# Stiel
-	stage.draw_rect(Rect2(c.x - 7 * sc, c.y - h / 2 - 8 * sc, 14 * sc, 22 * sc), Color("#7a5a2a", alpha))
+		var peeled := (mask & (1 << k)) != 0
+		var poly := PackedVector2Array()
+		var cols := PackedColorArray()
+		# Licht von links oben: linke Spur hell, rechte dunkler; zu den Enden hin wärmer
+		var base: Color
+		var edge: Color
+		if peeled:
+			base = Color("#fff4d2")
+			edge = Color("#f1dc9e")
+		else:
+			base = [Color("#ffe36b"), Color("#ffd23f"), Color("#efb92a")][k]
+			edge = [Color("#f5c93a"), Color("#e9b524"), Color("#d39b1c")][k]
+		for i in N + 1:
+			var t := lerpf(t0, t1, i / float(N))
+			poly.append(pts_l[k][i])
+			cols.append(_tipcol(edge, t, peeled, alpha))
+		for i in range(N, -1, -1):
+			var t := lerpf(t0, t1, i / float(N))
+			poly.append(pts_l[k + 1][i])
+			cols.append(_tipcol(base, t, peeled, alpha))
+		stage.draw_polygon(poly, cols)
+		if peeled:
+			# feine Fasern auf dem Fruchtfleisch
+			var mid := PackedVector2Array()
+			for i in range(3, N - 2):
+				mid.append((pts_l[k][i] + pts_l[k + 1][i]) / 2.0)
+			stage.draw_polyline(mid, Color(0.86, 0.74, 0.45, 0.45 * alpha), 1.2, true)
+	# Trennlinien der Streifen (fein) und Glanzlicht
+	for j in [1, 2]:
+		stage.draw_polyline(pts_l[j].slice(2, N - 1), Color(0.7, 0.5, 0.1, 0.25 * alpha), 1.0, true)
+	var hl := PackedVector2Array()
+	for i in range(5, N - 6):
+		hl.append(pts_l[0][i].lerp(pts_l[1][i], 0.45))
+	stage.draw_polyline(hl, Color(1, 1, 0.9, 0.45 * alpha), 3.0, true)
+	# Stiel oben und dunkle Spitze unten
+	var top := _bpos(c, sc, t0)
+	var d0 := (_bpos(c, sc, t0 + 0.02) - top).normalized()
+	var stem_end := top - d0 * 16.0 * sc + Vector2(4.0 * sc, 0)
+	stage.draw_line(top, stem_end, Color(0.45, 0.42, 0.18, alpha), 7.0 * sc, true)
+	stage.draw_circle(stem_end, 4.2 * sc, Color(0.36, 0.3, 0.14, alpha))
+	stage.draw_circle(_bpos(c, sc, t1), 4.0 * sc, Color(0.3, 0.22, 0.12, alpha))
+
+func _tipcol(col: Color, t: float, peeled: bool, alpha: float) -> Color:
+	var o := col
+	if not peeled:
+		# grünlich am Stiel, bräunlich an der Spitze
+		o = o.lerp(Color("#b9c24a"), clampf((0.2 - t) / 0.2, 0.0, 1.0) * 0.6)
+		o = o.lerp(Color("#8a5a22"), clampf((t - 0.9) / 0.08, 0.0, 1.0) * 0.6)
+	o.a = alpha
+	return o
 
 func _process(dt: float) -> void:
 	for p in pops:
@@ -216,6 +293,8 @@ func refresh() -> void:
 	mini_btn.text = "Schälen %d/%d" % [n, hands]
 	peel_box.visible = tab == "peel"
 	shop.visible = tab == "shop"
+	for k in seg_btns:
+		UiTheme.tint(seg_btns[k], UiTheme.BANANA if k == tab else UiTheme.CREAM)
 	grab_btn.disabled = n >= hands or not eng.pile_near
 	grab_btn.text = "Banane nehmen" if eng.pile_near or n >= hands else "Zum Berg laufen"
 	sell_btn.disabled = n == 0 or eng.station_near == 0

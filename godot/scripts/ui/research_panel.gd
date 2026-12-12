@@ -23,7 +23,7 @@ func fill() -> void:
 		var t := "Jetzt +%d %%" % now
 		if cost != null:
 			t += "   ·   Nächste Stufe +%d %%" % roundi((Defs.research_mult(r, lv + 1) - 1.0) * 100.0)
-		lbl(c, t, 18, true, Color("#3c6d8d"))
+		lbl(c, t, 18, true, UiTheme.MUTED)
 		bar(c, float(lv) / float(r.max), UiTheme.SKY)
 		var id: String = r.id
 		if cost == null:

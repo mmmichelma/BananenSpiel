@@ -295,9 +295,9 @@ func _card(it: Dictionary, color: Color) -> Button:
 	b.custom_minimum_size = Vector2(190, 140)
 	b.clip_contents = true
 	var money := eng.sim.money
-	var bg := color.lerp(Color.WHITE, 0.55)
+	var bg := UiTheme.CREAM
 	if it.get("active", false):
-		bg = color
+		bg = UiTheme.BANANA
 	if money < it.price or it.get("locked", false):
 		bg = UiTheme.CREAM2
 	UiTheme.tint(b, bg)
@@ -361,10 +361,11 @@ func _action(text: String, cb: Callable, c: Color, sz: float) -> Button:
 	b.custom_minimum_size = Vector2(sz * 1.5, sz)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_theme_font_size_override("font_size", 20 if sz > 80 else 17)
-	var st := UiTheme.box(c, int(sz / 2), 3, 5, 6)
+	c = UiTheme.role(c)
+	var st := UiTheme.box(c, int(sz / 2), 1, 3, 6)
 	b.add_theme_stylebox_override("normal", st)
 	b.add_theme_stylebox_override("hover", st)
-	b.add_theme_stylebox_override("pressed", UiTheme.box(c.darkened(0.15), int(sz / 2), 3, 1, 6))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(c.darkened(0.08), int(sz / 2), 1, 0, 6))
 	act_box.add_child(b)
 	actions.append({"btn": b, "cb": cb})
 	return b
@@ -398,11 +399,11 @@ func _draw_joy() -> void:
 	var base := Vector2(130, vs.y - 140)
 	eng.joy_area = Rect2(Vector2(0, vs.y * 0.45), Vector2(vs.x * 0.4, vs.y * 0.55))
 	var c: Vector2 = eng.joy_center if eng.joy_idx != null else base
-	joy_draw.draw_circle(c, GameEngine.JOY_R + 6, Color(0.17, 0.11, 0.09, 0.5))
-	joy_draw.draw_circle(c, GameEngine.JOY_R, Color(1, 0.96, 0.88, 0.45))
+	joy_draw.draw_circle(c, GameEngine.JOY_R, Color(1, 1, 1, 0.22))
+	joy_draw.draw_arc(c, GameEngine.JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.55), 2.0, true)
 	var k: Vector2 = c + eng.joy * GameEngine.JOY_R
-	joy_draw.draw_circle(k, 36, UiTheme.INK)
-	joy_draw.draw_circle(k, 32, UiTheme.BANANA)
+	joy_draw.draw_circle(k + Vector2(0, 3), 33, Color(0, 0, 0, 0.12))
+	joy_draw.draw_circle(k, 32, Color(1, 1, 1, 0.92))
 
 # ---------------------------------------------------------------- rechts: Auswahl
 func _selection_panel() -> void:

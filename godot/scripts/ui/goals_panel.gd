@@ -49,7 +49,7 @@ func fill() -> void:
 					var val: String = ""
 					if not ok:
 						val = ("noch nicht" if g.metric == "bestProd" else "%s / %s" % [Fmt.int_(minf(v, g.target)), Fmt.int_(g.target)])
-					lbl(c, ("✓ " if ok else "○ ") + g.text + ("   " + val if val != "" else ""), 17, ok, Color("#3c8d3a") if ok else UiTheme.INK)
+					lbl(c, ("✓ " if ok else "○ ") + g.text + ("   " + val if val != "" else ""), 17, ok, Color("#5a7f52") if ok else UiTheme.INK)
 					if not ok:
 						bar(c, v / float(g.target))
 	else:
@@ -65,7 +65,7 @@ func fill() -> void:
 			else:
 				lab = "%s / %s" % [Fmt.int_(v), Fmt.int_(g.target)]
 			var h := row(list, ("✓ " if d else "") + g.name, g.desc + ("" if d else "  ·  " + lab), Color("#e9f8e4") if d else Color("#fffaf0"))
-			lbl(h, "erledigt" if d else Fmt.money(g.reward), 18, true, Color("#3c8d3a") if d else UiTheme.INK)
+			lbl(h, "erledigt" if d else Fmt.money(g.reward), 18, true, Color("#5a7f52") if d else UiTheme.INK)
 
 ## Kurztext für die Anzeige der nächsten Aufgabe im Spiel: [Titel, Text, Anteil]
 static func tracker(s: Sim) -> Array:

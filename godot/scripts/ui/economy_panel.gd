@@ -62,7 +62,7 @@ func _shop() -> void:
 					lines.append("%s + %s → %s = %s%s Gewinn/Stück" % [stages[r.banana].short, g.short, out.name, "+" if gain >= 0 else "", Fmt.money(gain)])
 			var h := row(c, g.name + "  ·  " + Fmt.money(g.price) + " pro Stück", "\n".join(lines), Color("#fffaf0") if open else Color("#f1ebe0"))
 			if open:
-				lbl(h, "%d× im Einsatz" % used if used else "freigeschaltet ✓", 16, true, Color("#3c8d3a"))
+				lbl(h, "%d× im Einsatz" % used if used else "freigeschaltet ✓", 16, true, Color("#5a7f52"))
 			else:
 				var cost: float = g.unlock
 				btn(h, "Freischalten · %s" % Fmt.money(cost), func():
@@ -100,7 +100,7 @@ func _export() -> void:
 	var fus: Array = s.buildingList().filter(func(b): return b.type == "fusion")
 	var burning := fus.filter(func(b): return b.enabled).size()
 	var c := card("Frachtflughafen", "Nimmt Ware ab %d $ pro Stück an. Ein Flug fasst %d Stück, die Maschine startet spätestens nach %d s (ab %d Stück)." % [A.minValue, A.capacity, A.maxWait, A.minLoad])
-	lbl(c, "Luftfracht-Aufschlag +%d %%  ·  Kombo-Bonus +%d %% je weitere Sorte  ·  Volle Ladung +%d %%" % [roundi((A.priceMult - 1.0) * 100), roundi(A.comboPerType * 100), roundi(A.fullLoad * 100)], 17, true, Color("#3c6d8d"))
+	lbl(c, "Luftfracht-Aufschlag +%d %%  ·  Kombo-Bonus +%d %% je weitere Sorte  ·  Volle Ladung +%d %%" % [roundi((A.priceMult - 1.0) * 100), roundi(A.comboPerType * 100), roundi(A.fullLoad * 100)], 17, true, UiTheme.MUTED)
 	lbl(c, "Flughäfen %d  ·  Flüge %s  ·  Fracht-Erlös %s" % [aps.size(), Fmt.int_(float(s.stats.get("airFlights", 0))), Fmt.money(float(s.stats.get("airRevenue", 0)))], 17, true)
 	if aps.is_empty():
 		lbl(c, "Noch kein Flughafen gebaut: Leiste „Export“ → Frachtflughafen (%s). Bänder können von allen Seiten anliefern." % Fmt.money(Defs.BUILDINGS.airport.price), 16, false, UiTheme.MUTED)

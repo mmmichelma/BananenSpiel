@@ -56,7 +56,7 @@ func fill() -> void:
 						d += " · braucht: " + x.name
 			var h := row(bc, k.name, d, Color("#e9f8e4") if owned else (Color("#fffaf0") if req_ok else Color("#f1ebe0")))
 			if owned:
-				lbl(h, "freigeschaltet ✓", 17, true, Color("#3c8d3a"))
+				lbl(h, "freigeschaltet ✓", 17, true, Color("#5a7f52"))
 			else:
 				var id: String = k.id
 				btn(h, "%d SP" % k.cost, func(): eng.run({"k": "skill", "id": id}), UiTheme.BANANA if can else UiTheme.CREAM, can)

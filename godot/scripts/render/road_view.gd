@@ -39,7 +39,7 @@ func update_lights(time: float) -> void:
 		var st := light_state(time, g)
 		for k in _light_mats[g].size():
 			var m: StandardMaterial3D = _light_mats[g][k]
-			var on := k == st
+			var on: bool = k == st
 			m.emission_energy_multiplier = 3.2 if on else 0.04
 			m.albedo_color = Color("#ffffff") if on else Color("#222222")
 
@@ -73,8 +73,8 @@ func update(dt: float) -> void:
 	for i in cells:
 		_add(TILES, Vector3((i % W) + 0.5, 0.009, (i / W) + 0.5))
 	for i in cells:
-		var cx := (i % W) + 0.5
-		var cz := (i / W) + 0.5
+		var cx: float = (i % W) + 0.5
+		var cz: float = (i / W) + 0.5
 		for d in 4:
 			var x: int = (i % W) + Sim.DX[d]
 			var y: int = (i / W) + Sim.DY[d]

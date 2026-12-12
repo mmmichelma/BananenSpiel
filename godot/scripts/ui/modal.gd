@@ -97,7 +97,7 @@ func btn(parent: Control, text: String, cb: Callable, c := UiTheme.CREAM, enable
 ## Karte mit Überschrift und Unterzeile; gibt den Inhalt-Container zurück
 func card(title: String, sub := "", c := Color.WHITE) -> VBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(c, 16, 3, 3, 12))
+	p.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.soft(c), 14, 1, 1, 12))
 	list.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
@@ -110,7 +110,7 @@ func card(title: String, sub := "", c := Color.WHITE) -> VBoxContainer:
 ## Zeile: Text links (fett + klein), rechts Platz für Knöpfe
 func row(parent: Control, title: String, sub := "", c := Color("#fffaf0")) -> HBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(c, 12, 2, 0, 8))
+	p.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.soft(c), 12, 1, 0, 8))
 	parent.add_child(p)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
@@ -135,7 +135,7 @@ func flow(parent: Control) -> HFlowContainer:
 func bar(parent: Control, frac: float, c := UiTheme.BANANA) -> void:
 	var bg := PanelContainer.new()
 	bg.custom_minimum_size = Vector2(0, 20)
-	bg.add_theme_stylebox_override("panel", UiTheme.box(Color("#efe2c4"), 10, 2, 0, 0))
+	bg.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM2, 10, 0, 0, 0))
 	parent.add_child(bg)
 	var fill_ := Panel.new()
 	fill_.add_theme_stylebox_override("panel", UiTheme.box(c, 10, 0, 0, 0))

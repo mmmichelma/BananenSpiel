@@ -124,7 +124,7 @@ func _build() -> void:
 				sd = x.desc
 		_lbl(sd, 15, false, UiTheme.MUTED)
 		if has_save:
-			_lbl("Achtung: Dein bisheriger Spielstand wird dabei überschrieben.", 15, true, Color("#c0392b"))
+			_lbl("Achtung: Dein bisheriger Spielstand wird dabei überschrieben.", 15, true, Color("#a4554a"))
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
 		box.add_child(h)
@@ -154,7 +154,7 @@ func _build() -> void:
 		v.add_child(b)
 	var np := eng.net
 	if np.net.logged_in():
-		_lbl("Angemeldet als %s – deine Fabrik liegt online." % np.my_name(), 16, true, Color("#3c8d3a"))
+		_lbl("Angemeldet als %s – deine Fabrik liegt online." % np.my_name(), 16, true, Color("#5a7f52"))
 	_btn(box, "Weiterspielen" if has_save else "Spiel starten", _start, UiTheme.BANANA, 66)
 	_btn(box, "Neues Spiel: Level, Karte & Szenario", func():
 		mode = "new"

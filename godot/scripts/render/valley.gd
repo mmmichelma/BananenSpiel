@@ -126,7 +126,7 @@ func _build_ground() -> void:
 					vid += 1
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	mat.roughness = 1.0
 	ground = MeshInstance3D.new()
@@ -518,8 +518,8 @@ func _roof(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
 func _toon(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	m.roughness = 0.8
 	m.next_pass = Toon.outline_mat()
 	return m

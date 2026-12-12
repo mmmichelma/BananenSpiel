@@ -51,8 +51,8 @@ func fill() -> void:
 			if cnt.has(b.status):
 				cnt[b.status] += 1
 		var h := row(c, "%s (%d)" % [ct[1], L.size()])
-		lbl(h, "%d arbeiten" % cnt.working, 16, true, Color("#3c8d3a"))
-		lbl(h, "%d blockiert" % cnt.blocked, 16, cnt.blocked > 0, Color("#c0392b") if cnt.blocked > 0 else UiTheme.MUTED)
+		lbl(h, "%d arbeiten" % cnt.working, 16, true, Color("#5a7f52"))
+		lbl(h, "%d blockiert" % cnt.blocked, 16, cnt.blocked > 0, Color("#a4554a") if cnt.blocked > 0 else UiTheme.MUTED)
 		lbl(h, "%d leer" % cnt.idle, 16, false, UiTheme.MUTED)
 	if lst.is_empty():
 		lbl(c, "Noch keine Gebäude gebaut.", 16, false, UiTheme.MUTED)
