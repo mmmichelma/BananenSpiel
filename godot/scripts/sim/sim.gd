@@ -34,9 +34,47 @@ class Belt:
 	var y: int
 	var dir: int
 	var tier: int
-	var items: Array = []
 	var invested: float = 0.0
 	var curve: int = 0
+	# Bananen auf dem Band, vorne (höchstes p) zuerst – als gepackte Felder, weil das viel schneller ist
+	var ps := PackedFloat64Array()
+	var dps := PackedFloat64Array()
+	var os := PackedFloat64Array()
+	var qs := PackedFloat64Array()
+	var ss := PackedInt32Array()
+	# Ab diesem Index ist die Schlange dicht und steht (gilt nur, solange Anzahl und Stufe gleich sind)
+	var tf: int = 1 << 30
+	var tfN: int = -1
+	var tfTier: int = -1
+	## Liste der Bananen als Item-Objekte (Kopien, nur zum Lesen) – setzen ersetzt alle
+	var items: Array:
+		get:
+			var out: Array = []
+			for k in ps.size():
+				var it := Item.new(ss[k], qs[k])
+				it.p = ps[k]
+				it.dp = dps[k]
+				it.o = os[k]
+				out.append(it)
+			return out
+		set(v):
+			ps.clear(); dps.clear(); os.clear(); qs.clear(); ss.clear()
+			for it in v:
+				ps.append(it.p); dps.append(it.dp); os.append(it.o); qs.append(it.q); ss.append(it.s)
+			tfN = -1
+	func count() -> int:
+		return ps.size()
+	func insert_item(idx: int, it) -> void:
+		ps.insert(idx, it.p); dps.insert(idx, it.dp); os.insert(idx, it.o); qs.insert(idx, it.q); ss.insert(idx, it.s)
+		tfN = -1
+	func item_at(k: int) -> Item:
+		var it := Item.new(ss[k], qs[k])
+		it.p = ps[k]
+		it.dp = dps[k]
+		it.o = os[k]
+		return it
+	func drop_front(k: int) -> void:
+		ps = ps.slice(k); dps = dps.slice(k); os = os.slice(k); qs = qs.slice(k); ss = ss.slice(k)
 
 class Building:
 	var kind := "building"
@@ -2499,16 +2537,20 @@ func beltAccept(b, it, moveDir: int, p0: float) -> bool:
 		return false
 	var tier: Dictionary = Defs.BELT_TIERS[b.tier]
 	var cap: int = tier["cap"]
-	if b.items.size() >= cap:
+	var ps: PackedFloat64Array = b.ps
+	var n := ps.size()
+	if n >= cap:
 		return false
 	var spacing := 1.0 / cap
 	var rel: int = (moveDir - b.dir + 4) % 4
 	if rel != 0 and rel != b.curve:
+		# Von der Seite: um die Mitte einfädeln – nur in eine Lücke (die Liste ist absteigend sortiert)
 		var at := -1.0
-		for cand in [0.5, 0.4, 0.6, 0.3, 0.7]:
+		for cand: float in [0.5, 0.4, 0.6, 0.3, 0.7]:
+			var j := _firstBelow(ps, cand + spacing)
 			var ok := true
-			for k in b.items.size():
-				if absf(b.items[k].p - cand) < spacing:
+			for q in range(maxi(0, j - 2), mini(n, j + 3)):
+				if absf(ps[q] - cand) < spacing:
 					ok = false
 					break
 			if ok:
@@ -2516,28 +2558,35 @@ func beltAccept(b, it, moveDir: int, p0: float) -> bool:
 				break
 		if at < 0:
 			return false
-		var idx: int = b.items.size()
-		for k in b.items.size():
-			if b.items[k].p < at:
-				idx = k
-				break
 		it.p = at
 		it.dp = 0.0
 		it.o = -0.45 if rel == 1 else 0.45
-		b.items.insert(idx, it)
+		b.insert_item(_firstBelow(ps, at), it)
 		return true
-	var last = b.items[b.items.size() - 1] if not b.items.is_empty() else null
 	if p0 < 0:
 		p0 = minf(0.5, tier["speed"] * DT)
 	var p := maxf(0.0, minf(p0, 0.999))
-	if last != null:
-		if last.p < spacing:
+	if n:
+		var lastP: float = ps[n - 1]
+		if lastP < spacing:
 			return false
-		p = minf(p, last.p - spacing)
+		p = minf(p, lastP - spacing)
 	it.p = p
 	it.dp = p
-	b.items.append(it)
+	b.insert_item(n, it)
 	return true
+
+## Erster Index k mit ps[k] < v (ps absteigend sortiert) – wie die lineare Suche im Original
+static func _firstBelow(ps: PackedFloat64Array, v: float) -> int:
+	var lo := 0
+	var hi := ps.size()
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if ps[mid] < v:
+			hi = mid
+		else:
+			lo = mid + 1
+	return lo
 
 func inputRow(b, tx: int, ty: int) -> int:
 	var def: Dictionary = Defs.BUILDINGS[b.type]
@@ -2773,38 +2822,80 @@ func step() -> void:
 			stats["finishedAt"] = stats["time"]
 
 func moveBelt(b) -> void:
-	var items: Array = b.items
-	if items.is_empty():
+	var n: int = b.ps.size()
+	if n == 0:
 		return
 	var tier: Dictionary = Defs.BELT_TIERS[b.tier]
 	var dv: float = tier["speed"] * DT
-	var spacing = 1.0 / tier["cap"]
+	var spacing: float = 1.0 / tier["cap"]
 	var fx: int = b.x + DX[b.dir]
 	var fy: int = b.y + DY[b.dir]
 	var deadEnd := inBounds(fx, fy) and not tiles[tileIndex(fx, fy)]
+	# 1) Bananen, die das Ende erreichen, weitergeben
 	var k := 0
-	while k < items.size():
-		var it = items[k]
-		var np: float = it.p + dv
+	while k < n:
+		var np: float = b.ps[k] + dv
 		if np < 1:
 			break
+		var it: Item = b.item_at(k)
 		if not pushInto(fx, fy, b.dir, it, np - 1) and not (deadEnd and pushToSideSeller(b, it)):
 			break
 		k += 1
+	var tf: int = b.tf if (b.tfN == n and b.tfTier == b.tier) else (1 << 30)
 	if k:
-		for q in k:
-			items.pop_front()
+		b.drop_front(k)
+		n -= k
+		tf = maxi(tf - k, 1)
+	# 2) Restliche Bananen nachrücken (mit Mindestabstand).
+	# Steht der Vordermann still und ist die Schlange ab hier dicht und ruhig, ändert sich dahinter nichts.
+	var ps: PackedFloat64Array = b.ps
+	var dps: PackedFloat64Array = b.dps
+	var os: PackedFloat64Array = b.os
 	var limit := 1.0
-	for it in items:
-		var old: float = it.p
-		var np := minf(old + dv, limit)
-		if np < old:
+	var prevStatic := k == 0
+	var runStart := -1
+	var stop := n
+	for j in n:
+		if prevStatic and j >= tf:
+			stop = j
+			break
+		var old: float = ps[j]
+		var np: float = old + dv
+		if np < limit:
+			# frei fahrende Banane
+			dps[j] = np - old
+			ps[j] = np
+			prevStatic = false
+			runStart = -1
+		elif limit > old:
+			# rückt dicht auf den Vordermann auf
+			np = limit
+			dps[j] = np - old
+			ps[j] = np
+			prevStatic = false
+			runStart = -1
+		else:
+			# steht (bleibt, wo sie ist)
 			np = old
-		it.dp = np - old
-		it.p = np
-		if it.o:
-			it.o = maxf(0.0, it.o - dv * 3) if it.o > 0 else minf(0.0, it.o + dv * 3)
+			if limit == old and dps[j] == 0.0 and os[j] == 0.0:
+				if runStart < 0:
+					runStart = j
+			else:
+				runStart = -1
+			dps[j] = 0.0
+			prevStatic = true
+		var o: float = os[j]
+		if o != 0.0:
+			os[j] = maxf(0.0, o - dv * 3) if o > 0 else minf(0.0, o + dv * 3)
 		limit = np - spacing
+	b.ps = ps
+	b.dps = dps
+	b.os = os
+	b.tf = runStart if runStart >= 0 else stop
+	if b.tf >= n:
+		b.tf = 1 << 30
+	b.tfN = n
+	b.tfTier = b.tier
 
 func tickBuilding(b) -> void:
 	var def: Dictionary = Defs.BUILDINGS[b.type]
@@ -3447,6 +3538,14 @@ static func _enc(list: Array) -> Array:
 		out.append(it.p)
 	return out
 
+static func _encBelt(b) -> Array:
+	var out: Array = []
+	for k in b.ps.size():
+		out.append(b.ss[k])
+		out.append(b.qs[k])
+		out.append(b.ps[k])
+	return out
+
 static func _dec(arr) -> Array:
 	var out: Array = []
 	if arr == null:
@@ -3473,7 +3572,7 @@ func serialize() -> Dictionary:
 	var es: Array = []
 	for e in ents.values():
 		if e.kind == "belt":
-			es.append({"k": "belt", "id": e.id, "x": e.x, "y": e.y, "dir": e.dir, "tier": e.tier, "inv": e.invested, "items": _enc(e.items)})
+			es.append({"k": "belt", "id": e.id, "x": e.x, "y": e.y, "dir": e.dir, "tier": e.tier, "inv": e.invested, "items": _encBelt(e)})
 			continue
 		var tr: Array = []
 		for t in e.transit:

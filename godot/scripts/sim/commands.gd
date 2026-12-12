@@ -168,7 +168,7 @@ static func _inner(sim: Sim, pid: String, c: Dictionary) -> bool:
 static func simHash(sim: Sim) -> String:
 	var items := 0
 	for e in sim.ents.values():
-		items += e.items.size() * 7 + e.id if e.kind == "belt" else e.inBuf.size() * 3 + e.outBuf.size() * 5 + e.level
+		items += e.count() * 7 + e.id if e.kind == "belt" else e.inBuf.size() * 3 + e.outBuf.size() * 5 + e.level
 	return "%d|%s|%d|%d|%d|%d" % [sim.tick, toFixed(sim.money, 3), sim.pileRemaining, sim.stats["sold"], sim.ents.size(), items]
 
 ## Wie JavaScripts toFixed (rundet halbe Werte von der Null weg)
