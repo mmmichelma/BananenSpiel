@@ -26,6 +26,11 @@ static func build() -> Node3D:
 			root.add_child(n)
 	for g in nodes.get("r.grid", []):
 		g.visible = false # nur im Baumodus sichtbar
+	# Hof-Fahrzeuge/Arbeiter aus der Web-Version wurden dort zur Laufzeit bewegt;
+	# hier stünden alle unbewegt auf dem Nullpunkt (klotziger LKW im Bild) – ausblenden
+	for nm in ["yard.workerBody", "yard.workerHead", "yard.forkBody", "yard.forkMast", "yard.forkCab", "yard.truckCab", "yard.truckBox", "yard.birds"]:
+		for g in nodes.get(nm, []):
+			g.visible = false
 	return root
 
 static func find(nm: String, i := 0) -> Node3D:

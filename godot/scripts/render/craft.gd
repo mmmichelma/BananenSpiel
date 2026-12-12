@@ -4,7 +4,7 @@ extends RefCounted
 ## Ersetzt für die wichtigsten Typen das alte three.js-Modell. Bewegliche Teile tragen dieselben
 ## Namen wie früher (Meta "nm" + "mv"), damit die Animationen in ModelInst unverändert laufen.
 
-const TYPES := ["grab1", "grab2", "vacuum", "peeler", "cutter", "mixer", "fryer", "oven", "sell1", "sell2", "storage", "solarmini", "solar", "battery"]
+const TYPES := ["grab1", "grab2", "vacuum", "peeler", "cutter", "mixer", "fryer", "oven", "sell1", "sell2", "storage", "solarmini", "solar", "battery", "robot", "digger"]
 
 # Palette
 const C_BASE := Color("#77736d")
@@ -250,6 +250,8 @@ static func build(type: String) -> Node3D:
 		"oven": _oven(root)
 		"sell1": _sell1(root)
 		"storage": _storage(root)
+		"robot": _robot(root)
+		"digger": _digger(root)
 	return root
 
 # ---------------------------------------------------------------- Greifarm
@@ -717,3 +719,101 @@ static func _storage(root: Node3D) -> void:
 				Meshes.box(s, Vector3(0.33, 0.03, 0.08), Vector3(0, 0.07, 0), m(C_BANANA, 0.7))
 				k += 1
 	lamp(root, Vector3(0.85, 2.05, -0.85))
+
+# ---------------------------------------------------------------- Sammelroboter (3×3)
+## Industrieller Kommissionier-Roboter: Stahlgehäuse, Sensorkopf mit zwei Kameras,
+## vier Greifarme (Namen wie im alten Modell: body, head, eyes_N, ant, arms_N, claw)
+static func _robot(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	# Drehkranz
+	Meshes.cyl(root, 0.85, 0.9, 0.12, Vector3(-0.1, 0.2, 0), m(C_SLATE_L, 0.55), 40)
+	Meshes.cyl(root, 0.7, 0.7, 0.2, Vector3(-0.1, 0.34, 0), m(C_SLATE, 0.6), 40)
+	var body := node(root, "body", Vector3(-0.1, 0.5, 0), true)
+	rbox(body, Vector3(1.1, 0.8, 1.1), Vector3(0, 0.4, 0), 0.06, m(C_CREAM, 0.6))
+	rbox(body, Vector3(1.14, 0.06, 1.14), Vector3(0, 0.82, 0), 0.02, m(C_SLATE, 0.5))
+	# Wartungsklappe, Lüftungsschlitze, Warnstreifen
+	rbox(body, Vector3(0.02, 0.4, 0.5), Vector3(0.56, 0.38, 0), 0.01, m(C_BASE_TOP, 0.7))
+	for k in 4:
+		Meshes.box(body, Vector3(0.02, 0.02, 0.4), Vector3(-0.56, 0.25 + k * 0.08, 0), m(C_SLATE, 0.6))
+	Meshes.box(body, Vector3(1.12, 0.05, 1.12), Vector3(0, 0.06, 0), m(Color("#c4a23a"), 0.6))
+	# Sensorkopf
+	var head := node(body, "head", Vector3(0, 1.05, 0), true)
+	Meshes.cyl(head, 0.1, 0.12, 0.2, Vector3(0, -0.12, 0), m(C_SLATE, 0.5), 20)
+	rbox(head, Vector3(0.6, 0.3, 0.55), Vector3(0, 0.12, 0), 0.04, m(C_SLATE_L, 0.5))
+	rbox(head, Vector3(0.04, 0.16, 0.46), Vector3(0.31, 0.15, 0), 0.02, m(Color("#1d2125"), 0.25))
+	for k in 2:
+		var e := Meshes.cyl(head, 0.055, 0.055, 0.04, Vector3(0.35, 0.15, 0.15 - k * 0.3), m(Color("#2a3a46"), 0.15), 18)
+		e.rotation.z = PI / 2
+		tag(e, "eyes_%d" % k)
+	# Signalmast
+	Meshes.cyl(head, 0.012, 0.012, 0.42, Vector3(0, 0.48, 0), m(C_SLATE, 0.5), 8)
+	var ant := Meshes.cyl(head, 0.035, 0.035, 0.07, Vector3(0, 0.72, 0), ModelLib.lamp_mat("off"), 14)
+	tag(ant, "ant")
+	# Vier Greifarme
+	var pos := [Vector3(0.4, 0.6, 0.7), Vector3(0.4, 0.6, -0.7), Vector3(-0.4, 0.6, 0.7), Vector3(-0.4, 0.6, -0.7)]
+	for i in 4:
+		var a := node(body, "arms_%d" % i, pos[i], true)
+		Meshes.sphere(a, 0.08, Vector3.ZERO, m(C_SLATE, 0.5))
+		rbox(a, Vector3(0.5, 0.09, 0.09), Vector3(0.26, 0, 0), 0.02, m(C_BANANA, 0.55))
+		Meshes.sphere(a, 0.06, Vector3(0.52, 0, 0), m(C_SLATE, 0.5))
+		rbox(a, Vector3(0.34, 0.07, 0.07), Vector3(0.68, -0.05, 0), 0.02, m(C_SLATE_L, 0.55))
+		var cl := node(a, "claw", Vector3(0.85, -0.1, 0), true)
+		for f in [-0.04, 0.04]:
+			rbox(cl, Vector3(0.03, 0.12, 0.025), Vector3(0, -0.04, f), 0.008, m(C_SLATE, 0.5))
+		banana(cl, Vector3(0, -0.12, 0), 1.0)
+	lamp(root, Vector3(-1.25, 1.2, -1.25))
+
+# ---------------------------------------------------------------- Bagger (3×3)
+## Kettenbagger: Laufwerk, drehbarer Oberwagen mit Kabine, Ausleger, Stiel, Löffel
+## (Namen wie im alten Modell: upper, boom, stick, bucket, load_N, exhaust)
+static func _digger(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	var steel := m(Color("#2f3337"), 0.85)
+	var yel := m(C_BANANA, 0.6)
+	# Laufwerk: zwei Ketten
+	for z in [-0.55, 0.55]:
+		rbox(root, Vector3(2.1, 0.32, 0.36), Vector3(-0.1, 0.32, z), 0.12, steel)
+		for k in 5:
+			var r := Meshes.cyl(root, 0.08, 0.08, 0.38, Vector3(-0.9 + k * 0.4, 0.3, z), m(C_SLATE_L, 0.6), 14)
+			r.rotation.x = PI / 2
+		for k in 14:
+			Meshes.box(root, Vector3(0.05, 0.02, 0.38), Vector3(-1.1 + k * 0.155, 0.49, z), m(Color("#24272a"), 0.9))
+	rbox(root, Vector3(1.4, 0.16, 0.8), Vector3(-0.1, 0.48, 0), 0.04, m(C_SLATE, 0.6))
+	var up := node(root, "upper", Vector3(-0.1, 0.65, 0), true)
+	Meshes.cyl(up, 0.45, 0.45, 0.08, Vector3(0, -0.02, 0), m(C_SLATE, 0.5), 32)
+	# Oberwagen mit Gegengewicht
+	rbox(up, Vector3(1.5, 0.5, 1.15), Vector3(-0.2, 0.28, 0), 0.06, yel)
+	rbox(up, Vector3(0.5, 0.56, 1.2), Vector3(-0.85, 0.3, 0), 0.08, m(Color("#3a3e42"), 0.7))
+	for k in 5:
+		Meshes.box(up, Vector3(0.3, 0.015, 0.03), Vector3(-0.45, 0.54, -0.4 + k * 0.08), m(C_SLATE, 0.6))
+	# Kabine
+	rbox(up, Vector3(0.62, 0.72, 0.5), Vector3(0.22, 0.86, -0.3), 0.05, yel)
+	rbox(up, Vector3(0.64, 0.38, 0.52), Vector3(0.22, 1.0, -0.3), 0.03, m(Color("#24303a"), 0.15))
+	rbox(up, Vector3(0.68, 0.05, 0.56), Vector3(0.22, 1.24, -0.3), 0.02, m(C_SLATE, 0.5))
+	Meshes.box(up, Vector3(0.02, 0.5, 0.02), Vector3(0.545, 0.94, -0.06), m(C_SLATE, 0.5))
+	# Auspuff (Rauch-Emitter)
+	var ex := node(up, "exhaust", Vector3(-0.7, 1.25, 0.4))
+	ex.set_meta("em", 0)
+	Meshes.cyl(up, 0.04, 0.04, 0.5, Vector3(-0.7, 0.85, 0.4), m(C_SLATE, 0.4), 12)
+	Meshes.cyl(up, 0.05, 0.045, 0.05, Vector3(-0.7, 1.12, 0.4), m(C_SLATE, 0.4), 12)
+	# Ausleger mit Hydraulik
+	var boom := node(up, "boom", Vector3(0.5, 0.6, 0.35), true)
+	Meshes.sphere(boom, 0.11, Vector3.ZERO, steel)
+	rbox(boom, Vector3(1.85, 0.2, 0.2), Vector3(0.9, 0, 0), 0.04, yel)
+	var cyl := Meshes.cyl(boom, 0.045, 0.045, 1.0, Vector3(0.6, -0.15, 0), m(C_SLATE_L, 0.25), 12)
+	cyl.rotation.z = PI / 2 + 0.1
+	var stick := node(boom, "stick", Vector3(1.8, 0, 0), true)
+	Meshes.sphere(stick, 0.09, Vector3.ZERO, steel)
+	rbox(stick, Vector3(1.25, 0.15, 0.15), Vector3(0.6, 0, 0), 0.03, yel)
+	var c2 := Meshes.cyl(stick, 0.035, 0.035, 0.7, Vector3(0.45, 0.12, 0), m(C_SLATE_L, 0.25), 12)
+	c2.rotation.z = PI / 2
+	var bucket := node(stick, "bucket", Vector3(1.2, 0, 0), true)
+	Meshes.sphere(bucket, 0.07, Vector3.ZERO, steel)
+	rbox(bucket, Vector3(0.3, 0.06, 0.42), Vector3(0.05, -0.1, 0), 0.02, m(Color("#4a4e52"), 0.7))
+	rbox(bucket, Vector3(0.06, 0.26, 0.42), Vector3(-0.1, -0.02, 0), 0.02, m(Color("#4a4e52"), 0.7))
+	for k in 5:
+		Meshes.box(bucket, Vector3(0.06, 0.03, 0.04), Vector3(0.22, -0.12, -0.16 + k * 0.08), m(C_SLATE_L, 0.4))
+	for k in 3:
+		var l := node(bucket, "load_%d" % k, Vector3(0.1, 0.02, -0.15 + k * 0.15), true)
+		banana(l, Vector3.ZERO, 1.1)
+	lamp(root, Vector3(-1.25, 1.0, -1.25))
