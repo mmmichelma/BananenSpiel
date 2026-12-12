@@ -1,3 +1,5 @@
 .godot/
 build/
 tests/diff/
+tools/models/models.named.ts
+tools/models/assets.named.ts
