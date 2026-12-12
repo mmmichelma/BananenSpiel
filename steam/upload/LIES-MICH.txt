@@ -1,0 +1,19 @@
+BANANA MOUNTAIN - STEAM-PAKET
+=============================
+
+Was nur DU machen kannst (Steam verlangt das vom Kontoinhaber):
+ 1. partner.steamgames.com -> Konto anlegen (bei unter 18: ein Erwachsener muss das machen)
+ 2. Bank-, Steuer- und Ausweisdaten eingeben
+ 3. 100 $ Steam-Direct-Gebühr zahlen -> du bekommst eine App-ID
+
+Danach:
+ 4. HOCHLADEN.bat doppelklicken -> App-ID, Depot-ID, Benutzername eingeben.
+    Das Spiel wird automatisch hochgeladen.
+ 5. Im Partner-Portal: SteamPipe -> Builds -> Build auf "default" setzen
+ 6. Shopseite: Bilder aus dem Ordner "shop-bilder", Text aus "shop-bilder\beschreibung.md",
+    Screenshots aus "screenshots"
+ 7. Erfolge: Bilder aus "erfolge" (GOAL_x.png = freigeschaltet, _grau = gesperrt)
+ 8. Shopseite + Build zur Prüfung einreichen, ca. 2 Wochen "Demnächst" anzeigen,
+    dann "Veröffentlichen" klicken.
+
+Ausführlich: ANLEITUNG-STEAM.md
