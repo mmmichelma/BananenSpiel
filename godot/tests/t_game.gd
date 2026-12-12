@@ -14,6 +14,8 @@ func _initialize() -> void:
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameEngine.SAVE))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameEngine.SETTINGS))
+	if OS.get_environment("TITLE") == "":
+		Engine.set_meta("no_title", true)
 	var g = load("res://game.tscn").instantiate()
 	root.add_child(g)
 	await process_frame

@@ -358,8 +358,8 @@ func _base():
 	return null
 
 # ---------------------------------------------------------------- Spielstand
-static func start_sim() -> Sim:
-	var s := Sim.newGame()
+static func start_sim(map := "berg", scn := "", level := 1) -> Sim:
+	var s := Sim.newGame(map, scn, level)
 	s.stats["reqPower"] = true
 	s.stats["handGate"] = true
 	s.stats["skillGate"] = true
@@ -385,11 +385,11 @@ func save() -> void:
 	if f != null:
 		f.store_string(JSON.stringify(sim.serialize()))
 
-func new_game() -> void:
+func new_game(map := "berg", scn := "", level := 1) -> void:
 	if net.mode != "offline":
 		toast.emit("Neues Spiel geht nur offline – melde dich dafür ab.", "bad")
 		return
-	set_sim(start_sim())
+	set_sim(start_sim(map, scn, level))
 	save()
 
 ## Andere Fabrik übernehmen (Laden, Online-Wechsel)
@@ -425,7 +425,16 @@ func _process(dt: float) -> void:
 			steps += 1
 		if steps == 10:
 			acc = 0.0
-	if view == "walk":
+	if paused:
+		# Hauptmenü: Kamera kreist langsam um die Fabrik
+		var c := gv.cam
+		c.follow = false
+		c.yaw += dt * 0.06
+		c.tx += (Defs.PILE_CX - c.tx) * minf(1.0, dt)
+		c.tz += (Defs.PILE_CY + 16.0 - c.tz) * minf(1.0, dt)
+		c.dist += (95.0 - c.dist) * minf(1.0, dt)
+		c.pitch += (0.62 - c.pitch) * minf(1.0, dt)
+	elif view == "walk":
 		_update_walk(minf(dt, 0.05))
 	else:
 		_keyboard_camera(dt)
@@ -896,6 +905,8 @@ func pick_pile(sp: Vector2) -> int:
 
 # ---------------------------------------------------------------- Eingabe
 func _unhandled_input(ev: InputEvent) -> void:
+	if paused:
+		return
 	# Auf Touch-Geräten kommen Finger als ScreenTouch/Drag; die nachgemachten Maus-Ereignisse ignorieren
 	if ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION:
 		return

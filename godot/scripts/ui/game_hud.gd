@@ -61,6 +61,9 @@ var tr_title: Label
 var tr_text: Label
 var tr_bar: ProgressBar
 var last_level := -1
+var title: TitleScreen
+var top_left: Control
+var top_right: Control
 
 func _init(e: GameEngine) -> void:
 	eng = e
@@ -82,8 +85,11 @@ func _init(e: GameEngine) -> void:
 	peel.position = Vector2(14, 80)
 	root.add_child(peel)
 	_menu()
-	for k in ["skills", "research", "robots", "goals", "settings", "economy", "analysis"]:
-		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel, "settings": SettingsPanel, "economy": EconomyPanel, "analysis": AnalysisPanel}[k].new(eng)
+	title = TitleScreen.new(eng, self)
+	root.add_child(title)
+	root.move_child(look, -1)
+	for k in ["skills", "research", "robots", "goals", "settings", "economy", "analysis", "help"]:
+		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel, "settings": SettingsPanel, "economy": EconomyPanel, "analysis": AnalysisPanel, "help": HelpPanel}[k].new(eng)
 		panels[k] = m
 		root.add_child(m)
 	_tracker()
@@ -98,6 +104,10 @@ func _init(e: GameEngine) -> void:
 	eng.fps_lbl = fl
 	online = OnlinePanel.new(eng)
 	root.add_child(online)
+	if Engine.has_meta("no_title"):
+		title.visible = false
+	else:
+		title.show_title()
 	eng.changed.connect(refresh)
 	eng.ui_hit = _hit
 	eng.toast.connect(show_toast)
@@ -118,6 +128,7 @@ func _top_bar() -> void:
 	bar.position = Vector2(14, 12)
 	bar.add_theme_constant_override("separation", 10)
 	root.add_child(bar)
+	top_left = bar
 	money_lbl = _chip(bar, UiTheme.BANANA)
 	rate_lbl = _chip(bar, UiTheme.CREAM)
 	pile_lbl = _chip(bar, UiTheme.CREAM)
@@ -130,6 +141,7 @@ func _top_bar() -> void:
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	right.add_theme_constant_override("separation", 10)
 	root.add_child(right)
+	top_right = right
 	view_btn = Button.new()
 	view_btn.custom_minimum_size = Vector2(0, 52)
 	view_btn.pressed.connect(func():
@@ -340,7 +352,7 @@ func _action(text: String, cb: Callable, c: Color, sz: float) -> Button:
 
 ## Aktionsknöpfe reagieren auf jeden Finger (auch wenn ein anderer gerade den Joystick hält)
 func _input(ev: InputEvent) -> void:
-	if eng.view != "walk" or not act_box.visible:
+	if eng.view != "walk" or not act_box.visible or title.visible:
 		return
 	var pos = null
 	if ev is InputEventScreenTouch and ev.pressed:
@@ -495,6 +507,10 @@ func _menu() -> void:
 			menu_panel.visible = false
 			panels[it[0]].open())
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tool_btn(v, "Hauptmenü", func():
+		menu_panel.visible = false
+		eng.save()
+		title.show_title())
 	_tool_btn(v, "Online spielen", func():
 		menu_panel.visible = false
 		online.open(), UiTheme.SKY.lightened(0.35))
@@ -548,7 +564,7 @@ func _tracker() -> void:
 
 func _refresh_tracker() -> void:
 	var t := GoalsPanel.tracker(eng.sim)
-	var covered := menu_panel.visible or online.panel.visible or look.visible
+	var covered := menu_panel.visible or online.panel.visible or look.visible or title.visible
 	for m in panels.values():
 		covered = covered or m.visible
 	tracker.visible = not t.is_empty() and not covered
@@ -714,6 +730,9 @@ func _status(s: String) -> String:
 
 func _process(_dt: float) -> void:
 	joy_draw.queue_redraw()
+	var hide_a := 0.0 if title.visible else 1.0
+	for n in [top_left, top_right, peel, act_box, joy_draw, bar_col, online.players_box]:
+		n.modulate.a = hide_a
 	if eng.fps_lbl.visible:
 		eng.fps_lbl.text = "%d FPS" % Engine.get_frames_per_second()
 	if Engine.get_process_frames() % 6 == 0:
