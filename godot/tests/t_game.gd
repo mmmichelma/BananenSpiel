@@ -52,6 +52,9 @@ func _process(_d: float) -> bool:
 			np.cursors["u2"] = {"name": "Krümel", "x": eng.player.x + 2.0, "z": eng.player.z - 1.0, "t": NetPlay.now() + 100.0, "y": 0.0, "yaw": 0.5, "walk": false, "hold": true, "look": null, "look_new": false}
 		if OS.get_environment("NOPANEL") == "":
 			hud.online.open()
+	if frames == 3 and OS.get_environment("EN") != "":
+		eng.settings["lang"] = "en"
+		eng.apply_settings()
 	if frames == 5 and OS.get_environment("DRONES") != "":
 		eng.sim.money = 1e9
 		eng.sim.stats["handGate"] = false

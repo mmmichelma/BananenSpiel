@@ -66,5 +66,6 @@ func fill() -> void:
 	slider(c, "Kamera-Empfindlichkeit", "sens", 0.3, 3, 0.1, func(x): return "%.1f×" % x)
 	switch(c, "Kamera folgt beim Laufen", "cam_follow", "schwenkt automatisch hinter die Figur")
 	switch(c, "Kamera oben/unten umkehren", "invert_y")
+	choice(c, "Sprache / Language", "lang", [["de", "Deutsch"], ["en", "English"]])
 	choice(c, "Ansicht beim Start", "view", [["walk", "Laufen"], ["build", "Bauen"]])
 	c = card("Bedienung", "Laufen: Joystick links, Nehmen/Verkaufen, Schälen und Springen rechts · Wischen = umsehen · zwei Finger = zoomen und drehen\nBauen: Karte unten antippen, dann auf den Boden tippen · Bänder: Finger ziehen · Auswahl antippen für Infos\nTastatur: WASD laufen · Leertaste springen · E nehmen/verkaufen · C schälen · V Ansicht wechseln · R drehen · X Abriss · Strg+Z zurück")

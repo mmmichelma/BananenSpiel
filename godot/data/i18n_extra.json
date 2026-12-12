@@ -1,0 +1,527 @@
+{
+"pairs": {
+"Level & Skilltree": "Level & skill tree",
+"In diesem Spielstand ist noch alles frei baubar. Schaltest du den Skilltree ein, bleibt Gebautes freigeschaltet – alles andere holst du dir mit Skillpunkten.": "In this save everything can still be built freely. If you switch on the skill tree, what you built stays unlocked – everything else you get with skill points.",
+"Skilltree einschalten": "Switch on skill tree",
+"freigeschaltet ✓": "unlocked ✓",
+"Flughafen": "Airport",
+"Noch keine Gebäude gebaut.": "No buildings yet.",
+"Ist-Durchsatz gegen mögliche Leistung (Stück pro Sekunde)": "Actual throughput vs. possible output (pieces per second)",
+"wenig ausgelastet (zu viel Kapazität oder zu wenig Nachschub)": "underused (too much capacity or too little supply)",
+"Antippen springt zum Gebäude.": "Tap to jump to the building.",
+"keine Bananen in Reichweite": "no bananas in range",
+"Bänder": "Belts",
+"Export": "Export",
+"Figur": "Character",
+"Online": "Online",
+"Im Skilltree freischalten": "Unlock in the skill tree",
+"Kern-Brennstoff": "Core fuel",
+"Nehmen": "Take",
+"Verbessern": "Upgrade",
+"Fortschritt": "Progress",
+"Skilltree": "Skill tree",
+"Roboter": "Robots",
+"Analyse": "Analysis",
+"Online spielen": "Play online",
+"Neues Spiel gestartet.": "New game started.",
+"Finale geschafft!": "Finale complete!",
+"Die Bananen-Rakete startet – die Welt gehört den Bananen.": "The banana rocket launches – the world belongs to the bananas.",
+"Gast": "Guest",
+"Bauen": "Build",
+"ausgewählt – Befehle gelten für alle": "selected – commands apply to all",
+"Max. Stufe": "Max. tier",
+"kein Strom": "no power",
+"Mit einem Konto liegt deine Fabrik auf dem Server. Du kannst Freunde einladen und mit ihnen zusammen bauen – auch mit Leuten, die im Browser spielen.": "With an account your factory lives on the server. You can invite friends and build together – even with people playing in the browser.",
+"Name": "Name",
+"mindestens 4 Zeichen": "at least 4 characters",
+"Los geht's": "Let's go",
+"Ohne Konto spielst du einfach offline weiter – dein Spielstand bleibt auf dem Tablet.": "Without an account you just keep playing offline – your save stays on the tablet.",
+"Welten": "Worlds",
+"Chat": "Chat",
+"Name der neuen Welt": "Name of the new world",
+"OK": "OK",
+"Name (mind. 2 Zeichen) und Passwort (mind. 4 Zeichen) eingeben.": "Enter a name (min. 2 characters) and password (min. 4 characters).",
+"Offline": "Offline",
+"Du bist Gastgeber deiner Fabrik": "You are hosting your factory",
+"– lade …": "– loading …",
+"möchte dein Freund sein": "wants to be your friend",
+"Einladungen in Fabriken": "Factory invitations",
+"offline – du kannst die Welt trotzdem betreten": "offline – you can still enter the world",
+"Noch keine Freunde. Gib oben den Namen ein, den dein Freund im Spiel benutzt.": "No friends yet. Enter the name your friend uses in the game above.",
+"spielt in seiner Fabrik": "is playing in their factory",
+"ist online": "is online",
+"ist unterwegs": "is away",
+"wartet auf Antwort": "waiting for an answer",
+"Gemeinsame Welten gehören allen Mitgliedern. Wer zuerst da ist, führt sie – die anderen steigen ein.": "Shared worlds belong to all members. Whoever is there first runs it – the others join in.",
+"Noch keine gemeinsame Welt. Gib oben einen Namen ein und lege eine an.": "No shared world yet. Enter a name above and create one.",
+"Alle deine Freunde sind schon dabei.": "All your friends are already in.",
+"Lade Bestenliste …": "Loading leaderboard …",
+"Der Chat geht, sobald du online in einer Fabrik bist.": "Chat works once you are online in a factory.",
+"Noch keine Nachrichten. Sag Hallo!": "No messages yet. Say hello!",
+"Produktionskette": "Production chain",
+"Flughafen & Reaktor": "Airport & reactor",
+"Veredler-Anleitung": "Refiner guide",
+"Jedes Bananen-Produkt braucht eine Banane + genau eine Zutat. Schalte die Zutat hier frei, baue eine Zutaten-Lieferstation (Leiste „Zutaten“), stelle die Zutat ein und führe das Band in den Seitentrichter (blau) der Maschine. Die Banane kommt über das Hauptband (grüner Bodentunnel).": "Every banana product needs one banana + exactly one ingredient. Unlock the ingredient here, build an ingredient delivery station (“Ingredients” tab), set the ingredient and run the belt into the machine's side hopper (blue). The banana comes in on the main belt (green floor tunnel).",
+"Gewinn je Stück = Verkaufswert − Wert der Banane − Zutatenpreis (vor Markt-, Forschungs- und Franchise-Bonus).": "Profit per piece = sale value − banana value − ingredient price (before market, research and franchise bonus).",
+"1. Vorbereiten": "1. Prepare",
+"2. Aufstellen und anschließen": "2. Place and connect",
+"3. Läuft er?": "3. Is it running?",
+"Tipps": "Tips",
+"Stufenplan": "Stage plan",
+"geschafft ✓": "done ✓",
+"Finale": "Finale",
+"Tippe hier, um eine Banane zu nehmen.": "Tap here to take a banana.",
+"Fertig geschält! Jetzt verkaufen.": "Fully peeled! Now sell it.",
+"Ziehe die Schale nach unten ab.": "Pull the peel down.",
+"Max": "Max",
+"Wartet": "Waiting",
+"Band voll": "Belt full",
+"So geht's": "How it works",
+"(nur tagsüber)": "(daytime only)",
+"Speicher": "Storage",
+"LKW holt ab": "Truck pickup",
+"Markt": "Market",
+"(viele gleiche Stände drücken den Preis)": "(many identical stands push the price down)",
+"Zutat:": "Ingredient:",
+"Bananen-Ware (Port A)": "Banana goods (port A)",
+"Status": "Status",
+"Noch nicht freigeschaltet (Shop)": "Not unlocked yet (shop)",
+"Band voll – wird nicht nachbestellt": "Belt full – not reordering",
+"(zu)": "(to)",
+"Bananen fahren geradeaus über die Kreuzung – ohne sich zu vermischen.": "Bananas go straight across the crossing – without mixing.",
+"Fliegen selbstständig zum Berg, schälen im Flug und verkaufen an der Base.": "Fly to the mountain on their own, peel in flight and sell at the base.",
+"Baut nichts Neues: Erreicht ein Sammler keine Bananen mehr, schiebt er ihn so nah wie möglich an den Berg. Das Förderband davor bleibt stehen, der Sammler dockt mit einem neuen Stück an.": "Builds nothing new: when a collector can't reach bananas any more, it moves it as close to the mountain as possible. The belt stays, the collector docks on with a new piece.",
+"„Ultra“ nutzt die volle Leistung des Tablets: große, weiche Schatten und plastische Schatten in hoher Qualität.": "“Ultra” uses the tablet's full power: large soft shadows and high-quality ambient shading.",
+"ein Tag dauert 10 Minuten": "a day lasts 10 minutes",
+"Ton": "Sound",
+"Kamera-Empfindlichkeit": "Camera sensitivity",
+"Bedienung": "How to play",
+"1 Million $ geschafft!": "1 million $ reached!",
+"Du kannst jetzt Prestige wählen: Die Fabrik startet neu, du bekommst dauerhaft +10 % Erlös (Franchise) und dein neues Ziel sind 10 Mio $ Kontostand – mit Bonus schaffst du das schneller. Oder du spielst einfach weiter.": "You can now choose prestige: the factory restarts, you get a permanent +10 % revenue (franchise) and your new goal is a 10 million $ balance – with the bonus you get there faster. Or just keep playing.",
+"Prestige (Neustart, Ziel 10 Mio $)": "Prestige (restart, goal 10 million $)",
+"Prestige-Lauf": "Prestige run",
+"Ziel: 10 Mio $ Kontostand · dauerhaft mehr Erlös": "Goal: 10 million $ balance · permanently more revenue",
+"Der Bananenberg ist verschwunden!": "The banana mountain is gone!",
+"Alle Bananen wurden verkauft – die Welt gehört den Bananen.": "All bananas have been sold – the world belongs to the bananas.",
+"Neues Spiel geht nur offline – melde dich dafür ab.": "A new game only works offline – log out first.",
+"Bananen-Hype!": "Banana hype!",
+"Überangebot": "Oversupply",
+"Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei": "Factory sales ×0.75 for 2 minutes – don't worry, it passes",
+"Fusion zündet!": "Fusion ignites!",
+"Gewaltige Energie · +50 % Erlös · +25 % Tempo": "Huge energy · +50 % revenue · +25 % speed",
+"Lieferauftrag erfüllt – Belohnung kassiert!": "Delivery order fulfilled – reward collected!",
+"gegen Geld tauschen": "trade for money",
+"im Skilltree ausgeben": "spend in the skill tree",
+"Szenario geschafft!": "Scenario complete!",
+"Szenario gescheitert – die Zeit ist abgelaufen. Du kannst trotzdem weiterspielen.": "Scenario failed – time is up. You can keep playing anyway.",
+"Prestige-Ziel erreicht!": "Prestige goal reached!",
+"10 Mio $ geschafft – noch mehr dauerhafter Erlösbonus": "10 million $ reached – even more permanent revenue bonus",
+"Geschafft!": "Done it!",
+"Du hast Banana Mountain durchgespielt!": "You beat Banana Mountain!",
+"Neues Spiel+ bringt dauerhaft mehr Erlös": "New Game+ gives permanently more revenue",
+"Fabrik weiter ansehen": "Keep looking at the factory",
+"Level 2: 10 Mio Bananen": "Level 2: 10 million bananas",
+"Normal": "Normal",
+"Haut": "Skin",
+"Hemd": "Shirt",
+"Weste": "Vest",
+"Tipp: Ohne Strom läuft keine Maschine. Solarmodul zuerst!": "Tip: no machine runs without power. Solar module first!",
+"Tipp: Die Fabrik-Analyse im Menü zeigt dir, wo es stockt.": "Tip: the factory analysis in the menu shows you where it jams.",
+"Tipp: Mit „Kopieren“ setzt du ganze Produktionslinien noch einmal hin.": "Tip: with “Copy” you can place whole production lines again.",
+"Level 1 · 3 Mio": "Level 1 · 3 million",
+"Level 2 · 10 Mio": "Level 2 · 10 million",
+"Achtung: Dein bisheriger Spielstand wird dabei überschrieben.": "Careful: this overwrites your current save.",
+"Start": "Start",
+"Dein Spielstand:": "Your save:",
+"Mit anderen zusammen spielen": "Play together with others",
+"Master": "Master",
+"Du hältst keine Banane – nimm eine am Berg.": "You're not holding a banana – take one at the mountain.",
+"Nichts zum Rückgängig machen.": "Nothing to undo.",
+"Rückgängig gemacht.": "Undone.",
+"Hier ist eine LKW-Straße – darauf kann nichts gebaut werden.": "This is a truck road – nothing can be built on it.",
+"Kein Platz für die LKW-Zufahrt: Die Straße vom Stand nach Süden muss frei sein.": "No room for the truck access: the road south of the stand must be free.",
+"Server nicht erreichbar:": "Server not reachable:",
+"Dein Spielstand wurde in dein Konto übernommen.": "Your save was moved into your account.",
+"Online: deine Fabrik läuft. Freunde können beitreten.": "Online: your factory is running. Friends can join.",
+"Melde dich zuerst an.": "Log in first.",
+"Anlegen fehlgeschlagen.": "Creating failed.",
+"Der Gastgeber ist gegangen – du führst die Welt weiter.": "The host left – you are running the world now.",
+"Der Gastgeber ist gegangen – verbinde neu …": "The host left – reconnecting …",
+"Abweichung erkannt – lade neu": "Mismatch detected – reloading",
+"Unerwartete Antwort vom Server.": "Unexpected answer from the server.",
+"Tutorial geschafft! Jetzt gehört die Fabrik dir – schau dir die Aufgaben an (oben).": "Tutorial done! The factory is yours now – check out the goals (top).",
+"Tippe auf „Nehmen“, um eine Banane vom Berg zu nehmen.": "Tap “Take” to take a banana from the mountain.",
+"Vor dir liegt ein Berg aus 3.000.000 Bananen. Lauf mit dem Joystick unten links zum Berg – der gelbe Pfeil zeigt dir den Weg.": "In front of you lies a mountain of 3,000,000 bananas. Walk to it with the joystick at the bottom left – the yellow arrow shows you the way.",
+"Vor dir liegt ein Berg aus 3.000.000 Bananen. Lauf mit W A S D zum Berg – der gelbe Pfeil zeigt dir den Weg.": "In front of you lies a mountain of 3,000,000 bananas. Walk to it with W A S D – the yellow arrow shows you the way.",
+"Wechsle oben rechts mit „Bauen“ in die Bau-Ansicht (Taste V). Unten auf „Sammeln“ → „Kleiner Greifarm“ und setz ihn an den Rand des Berges. Der gelbe Kreis zeigt, wie weit er greifen kann.": "Switch to the build view with “Build” at the top right (key V). At the bottom pick “Collect” → “Small grabber” and put it at the edge of the mountain. The yellow circle shows how far it can reach.",
+"Unten auf „Sammeln“ → „Kleiner Greifarm“ und setz ihn an den Rand des Berges. Der gelbe Kreis zeigt, wie weit er greifen kann.": "At the bottom pick “Collect” → “Small grabber” and put it at the edge of the mountain. The yellow circle shows how far it can reach.",
+"Der Greifarm legt Bananen am orangen Ausgang ab. Wähl „Bänder“ und zieh ein Band vom Ausgang bis an die Bananen-Base – dort wird automatisch verkauft.": "The grabber drops bananas at the orange output. Pick “Belts” and drag a belt from the output to the Banana Base – it sells automatically there.",
+"Wert": "Value"
+},
+"patterns": [
+[
+"^Skilltree komplett – ab jetzt gibt es nur noch \\+1 Skillpunkt je Level\\. Noch (.+?) verkaufte Bananen bis Level (.+?)\\.$",
+"Skill tree complete – from now on only +1 skill point per level. {t1} more sold bananas until level {t2}."
+],
+[
+"^Jedes Level bringt \\+(.+?) Skillpunkte – anfangs geht es schnell, später brauchst du mehr\\. Noch (.+?) verkaufte Bananen bis Level (.+?)\\.$",
+"Every level gives +{t1} skill points – it starts fast, later you need more. {t2} more sold bananas until level {t3}."
+],
+[
+"^Level (.+?) · (.+?) Skillpunkte frei$",
+"Level {t1} · {t2} skill points free"
+],
+[
+"^Punkte gegen Geld tauschen geht erst ab Level (.+?)\\.$",
+"Trading points for money unlocks at level {t1}."
+],
+[
+"^1 Punkt → (.+?)$",
+"1 point → {t1}"
+],
+[
+"^Alle (.+?) Punkte → (.+?)$",
+"All {t1} points → {t2}"
+],
+[
+"^(.+?) SP$",
+"{t1} SP"
+],
+[
+"^(.+?)× Ausgang voll – danach ist zu wenig Platz/Kapazität$",
+"{t1}× output full – too little room/capacity after it"
+],
+[
+"^Erst (.+?) Hand\\-Upgrades \\((.+?)/(.+?)\\)$",
+"First {t1} hand upgrades ({t2}/{t3})"
+],
+[
+"^speichert (.+?) kWh$",
+"stores {t1} kWh"
+],
+[
+"^(.+?) ist noch gesperrt – im Skilltree freischalten \\(Skillpunkte: (.+?)\\)\\.$",
+"{t1} is still locked – unlock it in the skill tree (skill points: {t2})."
+],
+[
+"^Berg: (.+?)$",
+"Mountain: {t1}"
+],
+[
+"^Strom (.+?) / (.+?) kW$",
+"Power {t1} / {t2} kW"
+],
+[
+"^Hände (.+?)/(.+?)$",
+"Hands {t1}/{t2}"
+],
+[
+"^Aufgabe geschafft: (.+?)  \\+(.+?)$",
+"Goal complete: {t1}  +{t2}"
+],
+[
+"^Stufe (.+?) geschafft: (.+?)$",
+"Stage {t1} complete: {t2}"
+],
+[
+"^Belohnung (.+?) · Weiter mit Stufe (.+?): (.+?)$",
+"Reward {t1} · next up stage {t2}: {t3}"
+],
+[
+"^● (.+?) Spieler$",
+"● {t1} players"
+],
+[
+"^(.+?)\\-Förderband$",
+"{t1} belt"
+],
+[
+"^(.+?) Teile$",
+"{t1} parts"
+],
+[
+"^Verbessern (.+?)$",
+"Upgrade {t1}"
+],
+[
+"^Hallo, (.+?)!$",
+"Hello, {t1}!"
+],
+[
+"^Du führst „(.+?)“$",
+"You are running “{t1}”"
+],
+[
+"^Zu Gast bei (.+?)$",
+"Guest at {t1}"
+],
+[
+"^(.+?) · (.+?) Spieler hier · (.+?) online$",
+"{t1} · {t2} players here · {t3} online"
+],
+[
+"^Freunde(.+?)$",
+"Friends{t1}"
+],
+[
+"^(.+?) ist in deine Welt eingeladen und kann jederzeit beitreten\\.$",
+"{t1} is invited to your world and can join any time."
+],
+[
+"^(.+?) · (.+?) verkauft(.+?)$",
+"{t1} · {t2} sold{t3}"
+],
+[
+"^(.+?) ist jetzt Mitglied\\.$",
+"{t1} is now a member."
+],
+[
+"^(.+?) Bananen verkauft$",
+"{t1} bananas sold"
+],
+[
+"^(.+?) möchte mitspielen$",
+"{t1} wants to join"
+],
+[
+"^(.+?) \\+ (.+?) → (.+?) \\(Reaktor\\-Brennstoff\\)$",
+"{t1} + {t2} → {t3} (reactor fuel)"
+],
+[
+"^(.+?) \\+ (.+?) → (.+?) = (.+?)(.+?) Gewinn/Stück$",
+"{t1} + {t2} → {t3} = {t4}{t5} profit/piece"
+],
+[
+"^(.+?)× im Einsatz$",
+"{t1}× in use"
+],
+[
+"^Wert (.+?) · (.+?)(.+?) Gewinn$",
+"Value {t1} · {t2}{t3} profit"
+],
+[
+"^Nimmt Ware ab (.+?) \\$ pro Stück an\\. Ein Flug fasst (.+?) Stück, die Maschine startet spätestens nach (.+?) s \\(ab (.+?) Stück\\)\\.$",
+"Accepts goods worth {t1} $ or more per piece. A flight holds {t2} pieces; the plane leaves after at most {t3} s (from {t4} pieces)."
+],
+[
+"^Luftfracht\\-Aufschlag \\+(.+?) %  ·  Kombo\\-Bonus \\+(.+?) % je weitere Sorte  ·  Volle Ladung \\+(.+?) %$",
+"Air freight bonus +{t1} %  ·  combo bonus +{t2} % per extra kind  ·  full load +{t3} %"
+],
+[
+"^Flughäfen (.+?)  ·  Flüge (.+?)  ·  Fracht\\-Erlös (.+?)$",
+"Airports {t1}  ·  flights {t2}  ·  freight revenue {t3}"
+],
+[
+"^Noch kein Flughafen gebaut: Leiste „Export“ → Frachtflughafen \\((.+?)\\)\\. Bänder können von allen Seiten anliefern\\.$",
+"No airport yet: “Export” tab → cargo airport ({t1}). Belts can deliver from any side."
+],
+[
+"^Kraftwerk ohne Brennstoff: liefert ständig \\+(.+?) kW\\. Mit Fusions\\-Kernen zündet die Fusion: \\+(.+?) % Erlös und \\+(.+?) % Tempo\\.$",
+"Power plant without fuel: always delivers +{t1} kW. With fusion cores the fusion ignites: +{t2} % revenue and +{t3} % speed."
+],
+[
+"^Reaktoren (.+?)  ·  In Betrieb (.+?)  ·  Leistung (.+?) MW$",
+"Reactors {t1}  ·  running {t2}  ·  output {t3} MW"
+],
+[
+"^Noch kein Reaktor gebaut: Leiste „Strom“ → Fusionsreaktor \\((.+?)\\)\\.$",
+"No reactor yet: “Power” tab → fusion reactor ({t1})."
+],
+[
+"^Er macht aus einem Stufe\\-1\\-Produkt \\(oder Püree\\) plus einer Zutat ein viel wertvolleres Produkt\\. Er kostet (.+?) und ist 2×2 Felder groß\\.$",
+"It turns a stage-1 product (or purée) plus an ingredient into a much more valuable product. It costs {t1} and is 2×2 tiles."
+],
+[
+"^(.+?) pro Zutat · Wert (.+?)$",
+"{t1} per ingredient · value {t2}"
+],
+[
+"^Stufe (.+?): (.+?)  ·  (.+?)$",
+"Stage {t1}: {t2}  ·  {t3}"
+],
+[
+"^Stufe (.+?)/(.+?) · (.+?)$",
+"Stage {t1}/{t2} · {t3}"
+],
+[
+"^Aufgabe · (.+?)$",
+"Goal · {t1}"
+],
+[
+"^(.+?) / (.+?) Hände$",
+"{t1} / {t2} hands"
+],
+[
+"^Schälen (.+?)/(.+?)$",
+"Peel {t1}/{t2}"
+],
+[
+"^(.+?) Felder$",
+"{t1} tiles"
+],
+[
+"^(.+?) / (.+?) kWh \\(alle Akkus\\)$",
+"{t1} / {t2} kWh (all batteries)"
+],
+[
+"^(.+?) wartend · alle (.+?) s$",
+"{t1} waiting · every {t2} s"
+],
+[
+"^von max\\. (.+?)$",
+"of max. {t1}"
+],
+[
+"^(.+?) Stück$",
+"{t1} pcs"
+],
+[
+"^(.+?) / (.+?) · Flug (.+?) / (.+?)$",
+"{t1} / {t2} · flight {t3} / {t4}"
+],
+[
+"^(.+?) Stück · (.+?) Sorten · (.+?) \\(Bonus (.+?)\\)$",
+"{t1} pcs · {t2} kinds · {t3} (bonus {t4})"
+],
+[
+"^(.+?) Flüge · (.+?)$",
+"{t1} flights · {t2}"
+],
+[
+"^(.+?) Bananen/s pro Weg$",
+"{t1} bananas/s per lane"
+],
+[
+"^(.+?):(.+?):(.+?) h$",
+"{t1}:{t2}:{t3} h"
+],
+[
+"^Tempo (.+?) Felder/s  ·  Korb (.+?) Bananen  ·  Verkauft (.+?)$",
+"Speed {t1} tiles/s  ·  basket {t2} bananas  ·  sold {t3}"
+],
+[
+"^Schon (.+?)× nachgerückt$",
+"Moved up {t1}× so far"
+],
+[
+"^(.+?) · Stufe (.+?)/(.+?)$",
+"{t1} · level {t2}/{t3}"
+],
+[
+"^Jetzt \\+(.+?) %$",
+"Now +{t1} %"
+],
+[
+"^davon stehen noch (.+?)$",
+"{t1} of them still standing"
+],
+[
+"^(.+?) Felder$",
+"{t1} tiles"
+],
+[
+"^Level (.+?)!$",
+"Level {t1}!"
+],
+[
+"^Angemeldet als (.+?) – deine Fabrik liegt online\\.$",
+"Logged in as {t1} – your factory is online."
+],
+[
+"^(.+?) Teile verschieben – tippe auf den neuen Platz\\.$",
+"Moving {t1} parts – tap the new spot."
+],
+[
+"^(.+?) Teile kopiert – tippe zum Einfügen \\((.+?)\\)\\.$",
+"{t1} parts copied – tap to paste ({t2})."
+],
+[
+"^Erst die Hände aufrüsten: (.+?)/(.+?) Upgrades in der Werkstatt\\.$",
+"Upgrade your hands first: {t1}/{t2} upgrades in the workshop."
+],
+[
+"^(.+?) ist gesperrt – im Skilltree freischalten\\.$",
+"{t1} is locked – unlock it in the skill tree."
+],
+[
+"^(.+?) ins Förderband eingebaut – Band angepasst\\.$",
+"{t1} built into the belt – belt adjusted."
+],
+[
+"^Angemeldet als (.+?)\\.$",
+"Logged in as {t1}."
+],
+[
+"^Trete der Welt von (.+?) bei …$",
+"Joining {t1}'s world …"
+],
+[
+"^(.+?) hat noch keine gespeicherte Welt\\.$",
+"{t1} has no saved world yet."
+],
+[
+"^Du spielst in der gemeinsamen Welt von (.+?)\\.$",
+"You are playing in {t1}'s shared world."
+],
+[
+"^Trete „(.+?)“ bei …$",
+"Joining “{t1}” …"
+],
+[
+"^Willkommen in „(.+?)“!$",
+"Welcome to “{t1}”!"
+],
+[
+"^„(.+?)“ wurde neu angelegt – lade Freunde ein!$",
+"“{t1}” was created – invite friends!"
+],
+[
+"^Warte auf (.+?) …$",
+"Waiting for {t1} …"
+],
+[
+"^Super, dein erstes Geld! Am Anfang ist Handarbeit alles: Kauf in der „Werkstatt“ \\(im Schälbereich\\) Upgrades für deine Hände – erst nach (.+?) Upgrades kannst du Maschinen bauen \\((.+?)/(.+?)\\)\\.$",
+"Great, your first money! At the start handwork is everything: buy upgrades for your hands in the “Workshop” (in the peeling area) – you can build machines after {t1} upgrades ({t2}/{t3})."
+],
+[
+"^Deine Hände sind fit! Spar jetzt (.+?) für einen Greifarm, der für dich arbeitet\\.$",
+"Your hands are fit! Now save {t1} for a grabber arm that works for you."
+],
+[
+"^Ohne Strom läuft keine Maschine! Spar (.+?) und bau unter „Strom“ ein Solarmodul \\(\\+2 kW\\) direkt neben den Greifarm – dann legt er los\\.$",
+"No machine runs without power! Save {t1} and build a solar module (+2 kW) under “Power” right next to the grabber – then it gets going."
+],
+[
+"^Deine Fabrik läuft! Mit (.+?) kannst du eine Schälmaschine \\(„Produktion“\\) in die Linie bauen: Band rein bei den grünen Pfeilen, raus beim orangen\\. Geschälte Bananen bringen 3 \\$\\.$",
+"Your factory is running! With {t1} you can build a peeling machine (“Production”) into the line: belt in at the green arrows, out at the orange one. Peeled bananas earn 3 $."
+],
+[
+"^(.+?) Teile ausgewählt\\.$",
+"{t1} parts selected."
+],
+[
+"^(.+?) Teile abgerissen – (.+?) erstattet\\.$",
+"{t1} parts demolished – {t2} refunded."
+],
+[
+"^Neues Spiel\\+ \\(Franchise (.+?): \\+(.+?) % Erlös\\)$",
+"New Game+ (franchise {t1}: +{t2} % revenue)"
+],
+[
+"^Verkäufe der Fabrik ×(.+?) für 2 Minuten$",
+"Factory sales ×{t1} for 2 minutes"
+],
+[
+"^\\+(.+?) Skillpunkt(.+?) · (.+?) frei – (.+?)$",
+"+{1} skill points · {3} free – {t4}"
+],
+[
+"^(.+?) pro Stück$",
+"{t1} per piece"
+],
+[
+"^Maschine: (.+?) \\((.+?)\\)$",
+"Machine: {t1} ({t2})"
+]
+]
+}

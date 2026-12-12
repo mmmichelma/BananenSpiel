@@ -109,6 +109,9 @@ func _load_settings() -> void:
 
 ## Grafik, Ton und Kamera nach den Einstellungen setzen
 func apply_settings() -> void:
+	if not settings.has("lang"):
+		settings["lang"] = I18n.detect()
+	I18n.set_lang(settings.lang)
 	var q: int = int(settings.quality)
 	var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]

@@ -275,7 +275,7 @@ func check() -> void:
 		last_event = key
 		if ev != null and not sync:
 			if ev.kind == "hype":
-				show_banner("Bananen-Hype!", "Verkäufe der Fabrik ×%s für 2 Minuten" % str(ev.mult).replace(".", ","))
+				show_banner("Bananen-Hype!", "Verkäufe der Fabrik ×%s für 2 Minuten" % Fmt.dec(str(ev.mult)))
 			else:
 				show_banner("Überangebot", "Verkäufe der Fabrik ×0,75 für 2 Minuten – nicht ärgern, es geht vorbei")
 	# Fusion

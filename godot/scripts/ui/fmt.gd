@@ -2,7 +2,16 @@ class_name Fmt
 extends RefCounted
 ## Zahlen schön anzeigen (wie src/ui/format.ts und formatMoney)
 
-static func _group(n: int, sep := ".") -> String:
+static func en() -> bool:
+	return TranslationServer.get_locale().begins_with("en")
+
+## Dezimalzahl mit Komma (deutsch) oder Punkt (englisch)
+static func dec(s: String) -> String:
+	return s if en() else s.replace(".", ",")
+
+static func _group(n: int, sep := "") -> String:
+	if sep == "":
+		sep = "," if en() else "."
 	var s := str(absi(n))
 	var out := ""
 	while s.length() > 3:
@@ -12,14 +21,14 @@ static func _group(n: int, sep := ".") -> String:
 
 static func money(v: float) -> String:
 	if v >= 1e9:
-		return "$" + ("%.2f" % (v / 1e9)).replace(".", ",") + " Mrd."
+		return "$" + dec("%.2f" % (v / 1e9)) + ("B" if en() else " Mrd.")
 	if v >= 1e6:
-		return "$" + ("%.2f" % (v / 1e6)).replace(".", ",") + " Mio."
+		return "$" + dec("%.2f" % (v / 1e6)) + ("M" if en() else " Mio.")
 	if v >= 1000:
 		return "$" + _group(floori(v))
 	if v >= 100:
 		return "$" + str(floori(v))
-	return "$" + ("%.2f" % v).replace(".", ",")
+	return "$" + dec("%.2f" % v)
 
 static func int_(n: float) -> String:
 	return _group(floori(n))
@@ -27,7 +36,7 @@ static func int_(n: float) -> String:
 static func num(n: float, digits := 1) -> String:
 	if n >= 1000:
 		return int_(n)
-	return (("%." + str(digits) + "f") % n).replace(".", ",")
+	return dec(("%." + str(digits) + "f") % n)
 
 static func time(sec: float) -> String:
 	if is_inf(sec) or is_nan(sec) or sec < 0:
