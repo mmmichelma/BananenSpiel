@@ -4,12 +4,12 @@ extends PanelContainer
 ## Kamerasicht und Spieler. Tippen/Ziehen verschiebt die Kamera.
 
 const CAT := {
-	"collector": Color("#ff9a2e"), "machine": Color("#6ea8ff"), "sell": Color("#46d36a"),
-	"storage": Color("#c49a6c"), "logistic": Color("#b8c0cc"), "power": Color("#ffe14a"),
-	"supply": Color("#e9d34a"), "export": Color("#4aa3df"),
+	"collector": Color("#d9a35a"), "machine": Color("#7f94ad"), "sell": Color("#7fa877"),
+	"storage": Color("#b39a7c"), "logistic": Color("#a3a8ae"), "power": Color("#d6bf62"),
+	"supply": Color("#c7b56a"), "export": Color("#7d9cb3"),
 }
-const BG := Color8(52, 56, 64)
-const BELT := Color8(150, 205, 215)
+const BG := Color8(226, 230, 214)
+const BELT := Color8(150, 156, 162)
 
 var eng: GameEngine
 var img: Image
@@ -60,7 +60,7 @@ func _render() -> void:
 			lo = Vector2i(mini(lo.x, cx), mini(lo.y, cy))
 			hi = Vector2i(maxi(hi.x, cx), maxi(hi.y, cy))
 			var t := minf(1.0, n / 400.0)
-			var c := Color8(120, 104, 40).lerp(Color8(255, 220, 70), t)
+			var c := Color8(232, 214, 140).lerp(Color8(226, 184, 60), t)
 			data[o] = c.r8; data[o + 1] = c.g8; data[o + 2] = c.b8
 		else:
 			data[o] = bg[0]; data[o + 1] = bg[1]; data[o + 2] = bg[2]
@@ -121,9 +121,9 @@ func _draw_map() -> void:
 		pts.append(_to_map(Vector2(g.x, g.z)))
 	if pts.size() == 4:
 		pts.append(pts[0])
-		canvas.draw_polyline(pts, Color("#ffd23f"), 2.0, true)
+		canvas.draw_polyline(pts, Color("#4a4540"), 1.5, true)
 	var pl := _to_map(Vector2(eng.player.x, eng.player.z))
-	canvas.draw_circle(pl, 4.5, Color("#ff3b6b"))
+	canvas.draw_circle(pl, 4.5, Color("#c9584a"))
 	canvas.draw_arc(pl, 4.5, 0, TAU, 16, Color.WHITE, 1.5, true)
 
 func _on_input(ev: InputEvent) -> void:

@@ -29,7 +29,11 @@ static func to_arrays(g: Shape, group := -1) -> Array:
 			uv[i] = Vector2(g.uv[i].x, 1.0 - g.uv[i].y)
 		a[Mesh.ARRAY_TEX_UV] = uv
 	if not g.col.is_empty():
-		a[Mesh.ARRAY_COLOR] = g.col
+		var cc := PackedColorArray()
+		cc.resize(g.col.size())
+		for i in g.col.size():
+			cc[i] = ModelLib.calm(g.col[i])
+		a[Mesh.ARRAY_COLOR] = cc
 	if not g.idx.is_empty():
 		var idx := g.idx.duplicate()
 		if group >= 0:

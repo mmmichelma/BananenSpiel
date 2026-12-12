@@ -232,7 +232,7 @@ func _build_bar() -> void:
 	tool_btns["box"] = _tool_btn(row, "Mehrere", func(): _set_tab(""); eng.set_tool({"kind": "select", "box": true}))
 	row.add_child(VSeparator.new())
 	for t in TABS:
-		var b := _tool_btn(row, t[1], _set_tab.bind(t[0]), t[2])
+		var b := _tool_btn(row, t[1], _set_tab.bind(t[0]))
 		tab_btns[t[0]] = b
 	row.add_child(VSeparator.new())
 	rotate_btn = _tool_btn(row, "Drehen", func(): eng.rotate_tool())
@@ -702,7 +702,9 @@ func refresh() -> void:
 	# Bau-Leiste
 	var t := eng.tool
 	for k in tab_btns:
-		tab_btns[k].modulate = Color(1, 1, 1) if tab == "" or tab == k else Color(1, 1, 1, 0.75)
+		if tab_btns[k].get_meta("on", null) != (tab == k):
+			tab_btns[k].set_meta("on", tab == k)
+			UiTheme.tint(tab_btns[k], UiTheme.BANANA if tab == k else UiTheme.CREAM)
 	tool_btns["select"].modulate = Color(1, 1, 1) if t.kind == "select" and not t.get("box", false) else Color(1, 1, 1, 0.7)
 	tool_btns["box"].modulate = Color(1, 1, 1) if t.kind == "select" and t.get("box", false) else Color(1, 1, 1, 0.7)
 	tool_btns["demolish"].modulate = Color(1, 1, 1) if t.kind == "demolish" else Color(1, 1, 1, 0.8)

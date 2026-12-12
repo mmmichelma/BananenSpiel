@@ -18,15 +18,24 @@ static func _load_shared() -> void:
 	_shared = JSON.parse_string(FileAccess.get_file_as_string(DIR + "shared.json"))
 	_mats.resize(_shared["materials"].size())
 
-static func _tex(id: String) -> ImageTexture:
-	if _imgs.has(id):
-		return _imgs[id]
-	var t: Dictionary = _shared["textures"][id]
+static func _tex(id: String, calm_it := false) -> ImageTexture:
+	var key := ("c:" if calm_it else "") + id
+	if _imgs.has(key):
+		return _imgs[key]
 	var img := _image(id)
+	if calm_it:
+		# ruhigere Gebäude: weniger grelle Farben, kein hartes Schwarz
+		img.convert(Image.FORMAT_RGBA8)
+		img.adjust_bcs(1.06, 0.8, 0.7)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
-	_imgs[id] = tex
+	_imgs[key] = tex
 	return tex
+
+## Farbe beruhigen: Sättigung runter, Schwarz anheben (passt zur ruhigen Oberfläche)
+static func calm(c: Color) -> Color:
+	var o := Color.from_hsv(c.h, minf(c.s * 0.62, 0.52), 0.2 + c.v * 0.74, c.a)
+	return o
 
 static func material(i: int) -> Material:
 	_load_shared()
@@ -81,7 +90,8 @@ static func _alpha_tex(id: String) -> ImageTexture:
 static func make(j: Dictionary) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.resource_name = j["name"]
-	m.albedo_color = Color.html(j["color"])
+	var keep: bool = String(j["name"]).begins_with("lamp_") or String(j["name"]).begins_with("ARROW_")
+	m.albedo_color = Color.html(j["color"]) if keep else calm(Color.html(j["color"]))
 	m.roughness = j["rough"]
 	m.metallic = j["metal"]
 	m.metallic_specular = 0.5
@@ -105,7 +115,7 @@ static func make(j: Dictionary) -> StandardMaterial3D:
 		m.vertex_color_use_as_albedo = true
 	var tr = null
 	if j.has("map"):
-		m.albedo_texture = _tex(j["map"]["img"])
+		m.albedo_texture = _tex(j["map"]["img"], not keep)
 		tr = j["map"]
 	if j.has("roughnessMap"):
 		m.roughness_texture = _tex(j["roughnessMap"]["img"])
@@ -135,6 +145,11 @@ static func make(j: Dictionary) -> StandardMaterial3D:
 	if j.has("size"):
 		m.use_point_size = true
 		m.point_size = float(j["size"]) * (8.0 if j.get("att", true) else 1.0)
+	# Sockel ruhiger: Riffelblech und Warnstreifen als schlichte, warme Grautöne
+	if j["name"] == "tread" or j["name"] == "hazard":
+		m.albedo_texture = null
+		m.albedo_color = Color("#8a857d") if j["name"] == "tread" else Color("#d9b85a")
+		tr = null
 	if tr != null:
 		# three: uv' = uv·repeat + offset (v nach oben) · Godot: v nach unten
 		var rx: float = tr["rep"][0]

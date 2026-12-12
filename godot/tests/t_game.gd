@@ -90,6 +90,8 @@ func _process(_d: float) -> bool:
 		eng.sim.stats.sold = 900
 		eng.sim.money = 30000
 		hud.panels[OS.get_environment("PANEL")].open()
+	if frames == 26 and OS.get_environment("SEL") != "":
+		hud.moments.prestige_box.visible = false
 	if frames == 25 and OS.get_environment("SEL") != "":
 		eng.set_view("build")
 		for e in eng.sim.ents.values():
