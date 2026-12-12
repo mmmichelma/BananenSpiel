@@ -18,12 +18,13 @@ const ENV_RGB := Color(1.42, 1.52, 1.76)
 
 # Umrechnung three.js-Lichtstärke -> Godot (three teilt diffuses Licht durch π)
 static var K_LIGHT := 1.0 / PI
-static var K_AMB := float(OS.get_environment("K_AMB")) if OS.get_environment("K_AMB") != "" else 0.38
-static var K_SUN := float(OS.get_environment("K_SUN")) if OS.get_environment("K_SUN") != "" else 0.19
-static var ENV_E := float(OS.get_environment("ENV_E")) if OS.get_environment("ENV_E") != "" else 1.0
-static var HEMI_K := float(OS.get_environment("HEMI_K")) if OS.get_environment("HEMI_K") != "" else 1.0
-static var FILL_K := float(OS.get_environment("FILL_K")) if OS.get_environment("FILL_K") != "" else 1.0
-static var AMB_MIX := float(OS.get_environment("AMB_MIX")) if OS.get_environment("AMB_MIX") != "" else 0.1
+static var K_SUN := 0.19
+static var ENV_E := 1.0
+static var HEMI_K := 1.0
+static var FILL_K := 1.0
+static var AMB_MIX := 0.1
+## PC-Grafik (Forward+): alles, was Godot kann. Im Browser (Compatibility) nur, was dort läuft.
+static var HIGH := RenderingServer.get_rendering_device() != null
 static var K_ENV := 1.0
 
 var env: Environment
@@ -55,17 +56,67 @@ func _init() -> void:
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = OS.get_environment("NOSHADOW") == ""
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if OS.get_environment("SH2") != "" else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.0
-	sun.light_cull_mask = 0 if OS.get_environment("CM0") != "" else (0xFFFFF & ~2) # Ebene 2 (Bergoberfläche) bekommt keine Sonne
 	sun.directional_shadow_pancake_size = 0.0 # sonst Schattenflecken auf dem großen Berg
 	add_child(sun)
 	fill = DirectionalLight3D.new()
 	add_child(fill)
 	fill.transform = Transform3D().looking_at(-Vector3(60, 40, 200), Vector3.UP)
+	if HIGH:
+		_high_end()
+	else:
+		# Browser: leichtes Leuchten heller Lampen (wie die Bloom-Stufe in three.js)
+		env.glow_enabled = true
+		env.glow_intensity = 0.4
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.0
 	set_day(1.0, 0.0)
+
+## PC-Grafik: Kontaktschatten, indirektes Licht, Spiegelungen auf dem Epoxidboden, Leuchten,
+## weiche Sonnenschatten und ein Hauch Hallendunst, in dem das Sonnenlicht sichtbar wird.
+func _high_end() -> void:
+	env.ssao_enabled = true
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 1.6
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.15
+	env.ssil_enabled = true
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 0.7
+	env.ssr_enabled = true
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.2
+	env.ssr_fade_out = 2.5
+	env.ssr_depth_tolerance = 0.3
+	env.glow_enabled = true
+	env.glow_normalized = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.95
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	for i in 7:
+		env.set_glow_level(i, [0.0, 0.0, 0.6, 1.0, 0.8, 0.4, 0.0][i])
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.06
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0035
+	env.volumetric_fog_albedo = Color("#f3dcc0")
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 160.0
+	env.volumetric_fog_detail_spread = 2.0
+	env.volumetric_fog_sky_affect = 0.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.light_angular_distance = 0.6   # weiche Schattenkanten (je weiter weg, desto weicher)
+	sun.shadow_blur = 1.2
+	sun.light_volumetric_fog_energy = 1.4
+	fill.light_volumetric_fog_energy = 0.0
 
 ## Lichter nach Tageszeit (day 0 Nacht … 1 Tag, dusk Dämmerungsanteil)
 func set_day(day: float, dusk: float) -> void:
@@ -98,4 +149,4 @@ func set_day(day: float, dusk: float) -> void:
 func follow(tx: float, tz: float, dist: float) -> void:
 	var p := Vector3(tx, 0, tz)
 	sun.transform = Transform3D(Basis.looking_at(-SUN_OFF, Vector3.UP), p + SUN_OFF)
-	sun.directional_shadow_max_distance = clampf(dist * 0.95, 22, 90) * 2.0
+	sun.directional_shadow_max_distance = 260.0 if HIGH else clampf(dist * 0.95, 22, 90) * 2.0
