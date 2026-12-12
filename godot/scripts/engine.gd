@@ -27,6 +27,8 @@ var grab = null              # Vector3 (Bodenpunkt beim Anfassen)
 var tooltip := {}            # {pos, text, ok}
 var save_t := 0.0
 var emit_t := 0.0
+var pid: String = Sim.LOCAL   # eigene Spieler-Kennung (online: Konto-ID)
+var net: NetPlay
 var ui_hit: Callable          # liefert true, wenn an dieser Stelle die Oberfläche liegt
 
 # ---- Laufen (wie engine.ts updateWalk)
@@ -64,7 +66,7 @@ const JOY_R := 70.0
 
 func _ready() -> void:
 	Defs.load_all()
-	sim = _load()
+	sim = load_local()
 	gv = GameView.new(sim)
 	add_child(gv)
 	overlay = OverlayView.new()
@@ -77,9 +79,14 @@ func _ready() -> void:
 	var b = _base()
 	if b != null:
 		player.x = b.x + b.w / 2.0
-		player.z = b.y - 1.5
+		player.z = b.y - 8.0
 		gv.cam.merge({"tx": b.x + 2.0, "tz": b.y - 6.0, "dist": 70.0, "yaw": 0.0, "pitch": 0.9}, true)
 	set_view(settings.get("view", "walk"))
+	net = NetPlay.new(self)
+	add_child(net)
+	net.changed.connect(func(): changed.emit())
+	if not Engine.has_meta("no_net"):
+		net.resume.call_deferred()
 
 # ---------------------------------------------------------------- Einstellungen & Aussehen
 func _load_settings() -> void:
@@ -230,7 +237,7 @@ func _update_character(dt: float) -> void:
 	character.position = Vector3(p.x, p.y, p.z)
 	character.rotation.y = p.yaw
 	character.walk = lerpf(character.walk, clampf(p.speed / 3.3, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
-	var slots: Array = sim.getManual().slots
+	var slots: Array = sim.getManual(pid).slots
 	character.carrying = not slots.is_empty()
 	if held != null:
 		held.visible = not slots.is_empty()
@@ -262,7 +269,7 @@ func _check_station() -> void:
 		station_near = st
 		pile_near = near
 		changed.emit()
-	var m := sim.getManual()
+	var m := sim.getManual(pid)
 	if st != 0 and int(m.up.autosell) > 0 and m.slots.any(func(b): return int(b.mask) == 7) and Time.get_ticks_msec() - last_auto_sell > 400:
 		last_auto_sell = Time.get_ticks_msec()
 		run({"k": "sellHand", "station": st, "peeledOnly": true})
@@ -277,13 +284,13 @@ func grab_near() -> bool:
 
 ## E / Aktions-Knopf: an der Station verkaufen, sonst am Berg greifen
 func use() -> void:
-	if station_near != 0 and not sim.getManual().slots.is_empty():
+	if station_near != 0 and not sim.getManual(pid).slots.is_empty():
 		sell_all()
 	else:
 		grab_near()
 
 func peel_next() -> void:
-	var m := sim.getManual()
+	var m := sim.getManual(pid)
 	for b in m.slots:
 		if int(b.mask) != 7:
 			var strip := 0
@@ -297,7 +304,7 @@ func sell_all() -> void:
 	if station_near == 0:
 		toast.emit("Bring die Bananen zur Bananen-Base – nur dort kannst du verkaufen.", "bad")
 		return
-	if sim.getManual().slots.is_empty():
+	if sim.getManual(pid).slots.is_empty():
 		return
 	run({"k": "sellHand", "station": station_near})
 
@@ -317,7 +324,7 @@ static func start_sim() -> Sim:
 	s.recalcPower()
 	return s
 
-func _load() -> Sim:
+func load_local() -> Sim:
 	if FileAccess.file_exists(SAVE):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 		if d is Dictionary:
@@ -327,16 +334,35 @@ func _load() -> Sim:
 	return start_sim()
 
 func save() -> void:
+	if net != null and net.mode != "offline":
+		if net.mode == "host":
+			net.save_online()
+		return
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(sim.serialize()))
 
 func new_game() -> void:
-	sim = start_sim()
-	gv.set_sim(sim)
-	selection = []
-	set_tool({"kind": "select"})
+	if net.mode != "offline":
+		toast.emit("Neues Spiel geht nur offline – melde dich dafür ab.", "bad")
+		return
+	set_sim(start_sim())
 	save()
+
+## Andere Fabrik übernehmen (Laden, Online-Wechsel)
+func set_sim(s: Sim, keep_view := false) -> void:
+	sim = s
+	gv.set_sim(s)
+	selection = []
+	tool = {"kind": "select"}
+	overlay.visible = true
+	if not keep_view:
+		var b = _base()
+		if b != null:
+			player.x = b.x + b.w / 2.0
+			player.z = b.y - 8.0
+			player.y = 0.0
+	changed.emit()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
@@ -344,7 +370,10 @@ func _notification(what: int) -> void:
 
 # ---------------------------------------------------------------- Takt
 func _process(dt: float) -> void:
-	if not paused:
+	if net.mode != "offline":
+		if not paused:
+			net.step(dt)
+	elif not paused:
 		acc += dt
 		var steps := 0
 		while acc >= Sim.DT and steps < 10:
@@ -369,7 +398,11 @@ func _process(dt: float) -> void:
 		changed.emit()
 
 func run(cmd: Dictionary) -> bool:
-	var ok := Cmds.applyCmd(sim, Sim.LOCAL, cmd)
+	if net.mode != "offline":
+		net.run(cmd)
+		changed.emit()
+		return true
+	var ok := Cmds.applyCmd(sim, pid, cmd)
 	changed.emit()
 	return ok
 
@@ -490,14 +523,14 @@ func copy_selection() -> void:
 	toast.emit("%d Teile kopiert – tippe zum Einfügen (%s)." % [bp.entries.size(), Fmt.money(sim.blueprintCost(bp))], "info")
 
 func undo() -> void:
-	if not sim.canUndo(Sim.LOCAL):
+	if not sim.canUndo(pid):
 		toast.emit("Nichts zum Rückgängig machen.", "bad")
 		return
 	run({"k": "undo"})
 	toast.emit("Rückgängig gemacht.", "info")
 
 func grab_from_pile(tile: int) -> bool:
-	if sim.getManual().slots.size() >= sim.handsOf():
+	if sim.getManual(pid).slots.size() >= sim.handsOf(pid):
 		toast.emit("Deine Hände sind voll – erst schälen!", "bad")
 		return false
 	if sim.pileRemaining <= 0:

@@ -48,6 +48,8 @@ var actions: Array = []   # [{btn, cb}]
 var act_box: VBoxContainer
 var use_btn: Button
 var look: LookEditor
+var online: OnlinePanel
+var online_btn: Button
 
 func _init(e: GameEngine) -> void:
 	eng = e
@@ -69,6 +71,8 @@ func _init(e: GameEngine) -> void:
 	peel.position = Vector2(14, 80)
 	root.add_child(peel)
 	_menu()
+	online = OnlinePanel.new(eng)
+	root.add_child(online)
 	eng.changed.connect(refresh)
 	eng.ui_hit = _hit
 	eng.toast.connect(show_toast)
@@ -114,6 +118,13 @@ func _top_bar() -> void:
 		look.open()
 		refresh())
 	right.add_child(look_btn)
+	online_btn = Button.new()
+	online_btn.text = "  Online  "
+	online_btn.custom_minimum_size = Vector2(0, 52)
+	online_btn.pressed.connect(func():
+		menu_panel.visible = false
+		online.toggle())
+	right.add_child(online_btn)
 	var menu_btn := Button.new()
 	menu_btn.text = "  Menü  "
 	menu_btn.custom_minimum_size = Vector2(0, 52)
@@ -433,6 +444,9 @@ func _menu() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	_tool_btn(v, "Weiterspielen", func(): menu_panel.visible = false, UiTheme.BANANA)
+	_tool_btn(v, "Online spielen", func():
+		menu_panel.visible = false
+		online.open(), UiTheme.SKY.lightened(0.35))
 	_tool_btn(v, "Speichern", func():
 		eng.save()
 		eng.toast.emit("Gespeichert.", "good"))
@@ -451,8 +465,16 @@ func refresh() -> void:
 	power_lbl.text = "Strom %s / %s kW" % [Fmt.int_(sim.power.demand), Fmt.int_(sim.power.supply)]
 	power_lbl.get_parent().add_theme_stylebox_override("panel", UiTheme.chip(Color("#ffd0c8") if sim.power.factor < 1.0 else UiTheme.CREAM))
 	level_lbl.text = "Lv %d · %d SP" % [sim.playerLevel(), sim.skillPoints()]
-	hands_lbl.text = "Hände %d/%d" % [sim.getManual().slots.size(), sim.handsOf()]
+	hands_lbl.text = "Hände %d/%d" % [sim.getManual(eng.pid).slots.size(), sim.handsOf(eng.pid)]
 	peel.refresh()
+	var np := eng.net
+	if np.net.logged_in():
+		online_btn.text = "  ● %s  " % ("Gast" if np.mode == "guest" else "Online") if np.players.size() < 2 else "  ● %d Spieler  " % np.players.size()
+		UiTheme.tint(online_btn, Color("#c9f2c2"))
+	else:
+		online_btn.text = "  Online  "
+		UiTheme.tint(online_btn, UiTheme.CREAM)
+	online.refresh()
 	# Schälbereich klappt zu, wenn gebaut wird (wie im Original)
 	var building: bool = tab != "" or eng.tool.kind != "select" or not eng.selection.is_empty()
 	peel.visible = not building and not look.visible
@@ -460,7 +482,7 @@ func refresh() -> void:
 	view_btn.text = "  Bauen  " if walk else "  Laufen  "
 	bar_col.visible = not walk
 	act_box.visible = walk
-	var m := sim.getManual()
+	var m := sim.getManual(eng.pid)
 	use_btn.text = "Verkaufen" if eng.station_near != 0 and not m.slots.is_empty() else "Nehmen"
 	# Bau-Leiste
 	var t := eng.tool
@@ -470,7 +492,7 @@ func refresh() -> void:
 	tool_btns["box"].modulate = Color(1, 1, 1) if t.kind == "select" and t.get("box", false) else Color(1, 1, 1, 0.7)
 	tool_btns["demolish"].modulate = Color(1, 1, 1) if t.kind == "demolish" else Color(1, 1, 1, 0.8)
 	rotate_btn.visible = t.kind in ["build", "belt", "move", "moveMany"]
-	undo_btn.disabled = not sim.canUndo(Sim.LOCAL)
+	undo_btn.disabled = not sim.canUndo(eng.pid)
 	items_scroll.visible = tab != ""
 	var key := "%s|%s|%s|%d" % [tab, str(t), str(floori(log(maxf(1.0, sim.money)) * 8.0)), sim.structVersion]
 	if tab != "" and key != item_cache:

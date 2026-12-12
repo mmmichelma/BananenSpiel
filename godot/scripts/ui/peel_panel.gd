@@ -118,7 +118,7 @@ func _sell() -> void:
 	refresh()
 
 func _stage_input(ev: InputEvent) -> void:
-	var m := eng.sim.getManual()
+	var m := eng.sim.getManual(eng.pid)
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		if ev.pressed:
 			if m.slots.is_empty():
@@ -139,9 +139,9 @@ func _stage_input(ev: InputEvent) -> void:
 func _draw_stage() -> void:
 	var s := stage.size
 	stage.draw_style_box(UiTheme.box(Color("#fde9b6"), 16, 3, 0, 0), Rect2(Vector2.ZERO, s))
-	var m := eng.sim.getManual()
+	var m := eng.sim.getManual(eng.pid)
 	var slots: Array = m.slots
-	var hands := eng.sim.handsOf()
+	var hands := eng.sim.handsOf(eng.pid)
 	# Banane, die gerade geschält wird (erste mit Schale), groß in der Mitte
 	var cur := -1
 	for i in slots.size():
@@ -205,8 +205,8 @@ func _process(dt: float) -> void:
 
 func refresh() -> void:
 	var sim := eng.sim
-	var m := sim.getManual()
-	var hands := sim.handsOf()
+	var m := sim.getManual(eng.pid)
+	var hands := sim.handsOf(eng.pid)
 	var n: int = m.slots.size()
 	var peeled := 0
 	for b in m.slots:

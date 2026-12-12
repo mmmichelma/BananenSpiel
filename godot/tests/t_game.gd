@@ -35,10 +35,27 @@ func _process(_d: float) -> bool:
 		hud.refresh()
 	if frames == 25 and OS.get_environment("LOOK") != "":
 		hud.look.open()
+	if frames == 25 and OS.get_environment("ONLINE") != "":
+		var np := eng.net
+		if OS.get_environment("ONLINE") == "in":
+			np.net.me = {"id": "u1", "name": "Bananenboss", "token": "x"}
+			np.net.friends = [{"id": "u2", "name": "Krümel", "status": "friend"}, {"id": "u3", "name": "Kiwi", "status": "incoming"}, {"id": "u4", "name": "Melone", "status": "friend"}]
+			np.net.users = {"u2": {"id": "u2", "name": "Krümel", "world": "u2", "host": true}, "u1": {"id": "u1", "name": "Bananenboss", "world": "u1", "host": true}}
+			np.net.invites = {"guests": [{"id": "u4", "name": "Melone"}], "worlds": [{"id": "u5", "name": "Papaya"}]}
+			np.mode = "host"
+			np.world_owner = "u1"
+			np.host_pid = "u1"
+			np.players = [{"id": "u1", "name": "Bananenboss"}, {"id": "u2", "name": "Krümel"}]
+			np.join_requests = [{"from": "u6", "name": "Mango", "nonce": "n"}]
+			np.cursors["u2"] = {"name": "Krümel", "x": eng.player.x + 2.0, "z": eng.player.z - 1.0, "t": NetPlay.now() + 100.0, "y": 0.0, "yaw": 0.5, "walk": false, "hold": true, "look": null, "look_new": false}
+		if OS.get_environment("NOPANEL") == "":
+			hud.online.open()
 	if frames == 25 and OS.get_environment("WALK") != "":
 		eng.joy = Vector2(0.3, -1)
 	if frames == 60 and OS.get_environment("WALK") != "":
 		eng.joy = Vector2.ZERO
+	if OS.get_environment("ONLINE") == "in" and frames > 25:
+		eng.net._update_avatars(0.016)
 	if frames == 80:
 		root.get_viewport().get_texture().get_image().save_png(out)
 		print("shot ok")
