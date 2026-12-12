@@ -13,14 +13,14 @@ const L = (de: string, en: string) => (isEn() ? en : de);
 import { createModel, createGhost, Model, LAMP_MATS } from './models';
 import { hallMarkingsTexture, floorTexture, floorRelief, wallTexture, hazardTexture, canvasTexture, bananaGeometry, bananaBunchGeometry, gridTexture } from './assets';
 import { DroneView } from './droneView';
-import { Character, nameSprite } from './character';
+import { Character, nameSprite, CharacterLook } from './character';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Yard } from './yard';
+import { Yard, lightState, Crossing } from './yard';
 import { VISUAL as V } from './visualConfig';
 import { Environment } from './environment';
 import { Victory } from './victory';
@@ -119,6 +119,15 @@ export class GameRenderer {
   private roadSet: Set<number> | null = null;
   private roadTimer = 0;
   private roadMeshes: THREE.InstancedMesh[] = [];
+  // Ampel-Lampen: [Gruppe][rot, gelb, grün] – Gruppe 0 = Zufahrten, 1 = Außenstraße
+  private lightMats = [0, 1].map(() => ['#ff2a1a', '#ffb31a', '#2bff5a'].map((c) => new THREE.MeshStandardMaterial({ color: '#222', emissive: c, emissiveIntensity: 0, roughness: 0.3 })));
+  private streetLampMat = new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffd890', emissiveIntensity: 0.2 });
+  private updateLights() {
+    for (let g = 0; g < 2; g++) {
+      const st = lightState(this.time, g as 0 | 1);
+      this.lightMats[g].forEach((m, k) => { const on = (k === 0 && st === 0) || (k === 1 && st === 1) || (k === 2 && st === 2); m.emissiveIntensity = on ? 3.2 : 0.04; m.color.set(on ? '#ffffff' : '#222'); });
+    }
+  }
   private updateRoads(dt: number) {
     this.roadTimer -= dt;
     if (this.roadTimer > 0) return;
@@ -128,7 +137,7 @@ export class GameRenderer {
     this.roadSet = cells;
     for (const m of this.roadMeshes) { this.roadGroup.remove(m); m.dispose(); }
     this.roadMeshes = [];
-    if (!cells.size) return;
+    if (!cells.size) { this.yard.crossings = []; return; }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     const mk = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
       const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
@@ -144,6 +153,7 @@ export class GameRenderer {
     const tiles = mk(flat(1, 1), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88, metalness: 0.04, ...po }), cells.size);
     const W = MAP_W;
     for (const i of cells) { m4.compose(v.set((i % W) + 0.5, 0.009, ((i / W) | 0) + 0.5), q.identity(), sc); tiles.setMatrixAt(tiles.count++, m4); }
+    const inRing = (x: number, z: number) => { const e = Math.min(x, W - x, z, MAP_H - z); return e > 4 && e < 11; };
     // Randlinien: nur dort, wo das Nachbarfeld keine Straße ist (Kreuzungen bleiben offen)
     let ne = 0;
     for (const i of cells) for (let d = 0; d < 4; d++) { const x = (i % W) + DX[d], y = ((i / W) | 0) + DY[d]; if (!cells.has(y * W + x)) ne++; }
@@ -153,6 +163,7 @@ export class GameRenderer {
       for (let d = 0; d < 4; d++) {
         const x = (i % W) + DX[d], y = ((i / W) | 0) + DY[d];
         if (cells.has(y * W + x)) continue;
+        if (inRing(cx, cz)) continue; // auf der Außenstraße keine Randlinien der Zufahrt
         q.setFromAxisAngle(up, d % 2 ? 0 : Math.PI / 2);
         m4.compose(v.set(cx + DX[d] * 0.38, 0.012, cz + DY[d] * 0.38), q, sc);
         edges.setMatrixAt(edges.count++, m4);
@@ -179,7 +190,7 @@ export class GameRenderer {
       if (k % 2) continue;
       const a = p.path[k], b = p.path[k + 1];
       const ax = (a % W) + 0.5, az = ((a / W) | 0) + 0.5, bx = (b % W) + 0.5, bz = ((b / W) | 0) + 0.5;
-      if (nearJ((ax + bx) / 2, (az + bz) / 2)) continue;
+      if (nearJ((ax + bx) / 2, (az + bz) / 2) || inRing((ax + bx) / 2, (az + bz) / 2)) continue;
       q.setFromAxisAngle(up, Math.atan2(-(bz - az), bx - ax));
       m4.compose(v.set((ax + bx) / 2, 0.013, (az + bz) / 2), q, sc);
       dash.setMatrixAt(dash.count++, m4);
@@ -205,6 +216,116 @@ export class GameRenderer {
         m4.compose(v.set(x2 - wx * 0.45 - wz * k * 0.5, 0.014, z2 - wz * 0.45 + wx * k * 0.5), q, sc);
         zebra.setMatrixAt(zebra.count++, m4);
       }
+    }
+    // ---- Kreuzungen mit der Außenstraße (Ring 4–11 Felder vom Rand): Ampeln, Haltelinien, Zebrastreifen
+    const edgeDist = (i: number) => { const x = i % W, y = (i / W) | 0; return Math.min(x, W - 1 - x, y, MAP_H - 1 - y) + 0.5; };
+    const crossings: (Crossing & { k: number; path: number[] })[] = [];
+    const seen = new Set<number>();
+    for (const p of paths) {
+      const k = p.path.length - 1;
+      if (k < 2) continue;
+      const c = p.path[k];
+      if (edgeDist(c) > 7.6 || seen.has(c)) continue; // endet nicht auf der Außenstraße (sondern an einer anderen Zufahrt)
+      seen.add(c);
+      const a = p.path[k - 2];
+      let ux = (c % W) - (a % W), uz = ((c / W) | 0) - ((a / W) | 0);
+      const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+      if (Math.abs(ux) > Math.abs(uz)) { ux = Math.sign(ux); uz = 0; } else { uz = Math.sign(uz) || 1; ux = 0; }
+      crossings.push({ x: (c % W) + 0.5, z: ((c / W) | 0) + 0.5, ux, uz, k, path: p.path });
+    }
+    // Tor-Einmündung: immer eine Ampelkreuzung (LKW kommen hier herein)
+    { const gx = Math.floor(W / 2) + 0.5, gz = MAP_H - 7.5;
+      if (!crossings.some((c) => Math.hypot(c.x - gx, c.z - gz) < 6)) crossings.push({ x: gx, z: gz, ux: 0, uz: -1, k: 0, path: [] }); }
+    this.yard.crossings = crossings.map(({ x, z, ux, uz }) => ({ x, z, ux, uz }));
+    const xbox = mk(flat(5.2, 5.2), new THREE.MeshStandardMaterial({ color: '#30333a', roughness: 0.9, ...po, polygonOffsetFactor: -3 }), crossings.length);
+    const xstop = mk(flat(0.22, 2.7), white, crossings.length * 3);
+    const xzebra = mk(flat(0.9, 0.28), white, crossings.length * 26);
+    // Ampel: Mast + Gehäuse + drei Lampen (Lampen zeigen in +z, also zum ankommenden Verkehr)
+    const poleGeo = new THREE.CylinderGeometry(0.07, 0.09, 3.0, 8).translate(0, 1.5, 0);
+    const houseGeo = new THREE.BoxGeometry(0.42, 1.15, 0.3).translate(0, 3.15, 0);
+    const visorGeo = new THREE.BoxGeometry(0.46, 0.05, 0.22).translate(0, 0, 0.2);
+    const lampGeo = new THREE.CircleGeometry(0.12, 14).translate(0, 0, 0.16);
+    const metal = new THREE.MeshStandardMaterial({ color: '#2b2e33', roughness: 0.45, metalness: 0.6 });
+    const yellowBox = new THREE.MeshStandardMaterial({ color: '#f2c21b', roughness: 0.5 });
+    const NL = crossings.length * 3;
+    const poles = mk(poleGeo, metal, NL), houses = mk(houseGeo, yellowBox, NL);
+    const visors = mk(visorGeo, metal, NL * 3);
+    const lamps = [0, 1].map((g) => [0, 1, 2].map((k) => mk(lampGeo, this.lightMats[g][k], NL)));
+    for (const m of [poles, houses]) m.castShadow = true;
+    const light = (x: number, z: number, fx: number, fz: number, g: 0 | 1) => {
+      q.setFromAxisAngle(up, Math.atan2(fx, fz));
+      m4.compose(v.set(x, 0, z), q, sc); poles.setMatrixAt(poles.count++, m4); houses.setMatrixAt(houses.count++, m4);
+      [3.5, 3.15, 2.8].forEach((h, k) => {
+        m4.compose(v.set(x, h, z), q, sc); lamps[g][k].setMatrixAt(lamps[g][k].count++, m4);
+        m4.compose(v.set(x, h + 0.14, z), q, sc); visors.setMatrixAt(visors.count++, m4);
+      });
+    };
+    for (const c of crossings) {
+      const { x, z, ux, uz } = c;
+      const rx = -uz, rz = ux; // rechts, in Fahrtrichtung zum Tor
+      void xbox;
+      // Haltelinie der Zufahrt (vor der Kreuzung) und der Außenstraße auf beiden Seiten
+      q.setFromAxisAngle(up, Math.atan2(-uz, ux));
+      m4.compose(v.set(x - ux * 2.9, 0.015, z - uz * 2.9), q, sc); xstop.setMatrixAt(xstop.count++, m4);
+      q.setFromAxisAngle(up, Math.atan2(-rz, rx));
+      for (const sgn of [1, -1]) {
+        m4.compose(v.set(x + rx * sgn * 2.9 + ux * sgn * 1.75, 0.015, z + rz * sgn * 2.9 + uz * sgn * 1.75), q, sc.set(1, 1, 1));
+        xstop.setMatrixAt(xstop.count++, m4);
+      }
+      // Zebrastreifen über die Außenstraße, auf beiden Seiten der Zufahrt
+      q.setFromAxisAngle(up, Math.atan2(-rz, rx));
+      for (const sgn of [1, -1]) for (let k = -6; k <= 6; k++) {
+        m4.compose(v.set(x + rx * sgn * 3.9 + ux * k * 0.55, 0.015, z + rz * sgn * 3.9 + uz * k * 0.55), q, sc);
+        xzebra.setMatrixAt(xzebra.count++, m4);
+      }
+      // Ampeln: eine für die Zufahrt (rechts vor der Haltelinie), je eine für die Außenstraße in beiden Richtungen
+      light(x - ux * 3.3 + rx * 1.9, z - uz * 3.3 + rz * 1.9, -ux, -uz, 0);
+      light(x + rx * 3.3 + ux * 1.9, z + rz * 3.3 + uz * 1.9, rx, rz, 1);
+      light(x - rx * 3.3 - ux * 1.9, z - rz * 3.3 - uz * 1.9, -rx, -rz, 1);
+    }
+    // ---- Straßenlaternen entlang jeder Zufahrt (alle 12 Felder, rechte Seite), nachts an
+    let nl = 0; for (const p of paths) nl += Math.ceil(p.path.length / 12);
+    const lpole = mk(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 8).translate(0, 1.8, 0), metal, nl);
+    const larm = mk(new THREE.BoxGeometry(0.07, 0.07, 1.0).translate(0, 3.55, 0.45), metal, nl);
+    const lhead = mk(new THREE.BoxGeometry(0.28, 0.08, 0.42).translate(0, 3.5, 0.9), this.streetLampMat, nl);
+    lpole.castShadow = true;
+    for (const p of paths) for (let k = 6; k + 2 < p.path.length; k += 12) {
+      const a = p.path[k - 1], b = p.path[k + 1];
+      let ux = (b % W) - (a % W), uz = ((b / W) | 0) - ((a / W) | 0);
+      if (ux === 0 && uz === 0) continue;
+      const l = Math.hypot(ux, uz); ux /= l; uz /= l;
+      if (Math.abs(ux) > 0.1 && Math.abs(uz) > 0.1) continue; // nicht in Kurven
+      const c = p.path[k], cx = (c % W) + 0.5, cz = ((c / W) | 0) + 0.5;
+      const rx = -uz, rz = ux;
+      const lx = cx + rx * 2.0, lz = cz + rz * 2.0;
+      if (inRing(lx, lz)) continue;
+      q.setFromAxisAngle(up, Math.atan2(-rx, -rz)); // Arm ragt über die Straße
+      m4.compose(v.set(lx, 0, lz), q, sc);
+      lpole.setMatrixAt(lpole.count++, m4); larm.setMatrixAt(larm.count++, m4); lhead.setMatrixAt(lhead.count++, m4);
+    }
+    // ---- Stoppschilder an den Einmündungen (rechts vor der Haltelinie)
+    const octo = new THREE.CylinderGeometry(0.34, 0.34, 0.04, 8).rotateX(Math.PI / 2).rotateZ(Math.PI / 8).translate(0, 2.05, 0.06);
+    const rim = new THREE.CylinderGeometry(0.37, 0.37, 0.03, 8).rotateX(Math.PI / 2).rotateZ(Math.PI / 8).translate(0, 2.05, 0.035);
+    const stopTex = canvasTexture(128, 128, (ctx) => {
+      ctx.fillStyle = '#d42a1f'; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 40px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('STOP', 64, 66);
+    });
+    const face = new THREE.CircleGeometry(0.3, 8).rotateZ(Math.PI / 8).translate(0, 2.05, 0.085);
+    const spole = mk(new THREE.CylinderGeometry(0.045, 0.05, 2.1, 6).translate(0, 1.05, 0), metal, junctions.length);
+    const srim = mk(rim, new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.5 }), junctions.length);
+    const sbody = mk(octo, new THREE.MeshStandardMaterial({ color: '#c8261c', roughness: 0.5 }), junctions.length);
+    const sface = mk(face, new THREE.MeshStandardMaterial({ map: stopTex, roughness: 0.5 }), junctions.length);
+    spole.castShadow = true;
+    for (const { j, p1, p2 } of junctions) {
+      const c = (i: number) => [(i % W) + 0.5, ((i / W) | 0) + 0.5];
+      const [x1, z1] = c(p1), [x2, z2] = c(p2);
+      let ux = x1 - x2, uz = z1 - z2; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+      const rx = -uz, rz = ux;
+      void j;
+      const sx = x2 + rx * 1.75, sz = z2 + rz * 1.75;
+      q.setFromAxisAngle(up, Math.atan2(-ux, -uz));
+      m4.compose(v.set(sx, 0, sz), q, sc);
+      for (const m of [spole, srim, sbody, sface]) m.setMatrixAt(m.count++, m4);
     }
     for (const m of this.roadMeshes) m.instanceMatrix.needsUpdate = true;
   }
@@ -516,6 +637,7 @@ export class GameRenderer {
     this.lampLight.intensity = (1 - day) * 0.62;
     this.bulbMat.emissiveIntensity = 0.2 + (1 - day) * 3;
     this.yard?.setNight(1 - day);
+    this.streetLampMat.emissiveIntensity = 0.15 + Math.max(0, 0.85 - day) * 4;
     if (this.poolMat) this.poolMat.opacity = Math.max(0, 0.9 - day * 1.2) * 0.34; // Arbeitslicht unter den Maschinen: bei Dämmerung und Nacht
     this.scene.environmentIntensity = 0.12 + (V.ambient.envIntensity - 0.12) * day;
     this.renderer.toneMappingExposure = V.exposure * (0.84 + 0.16 * day);
@@ -1042,6 +1164,7 @@ export class GameRenderer {
     };
     this.yard.update(dt, this.time);
     this.updateRoads(dt);
+    this.updateLights();
     this.env.refresh(this.sim.structVersion, (x, z) => { const tx = Math.floor(x), tz = Math.floor(z); return !!this.sim.entAt(tx, tz); });
     this.updateEggs(dt);
     this.victory.update(dt);
@@ -1202,7 +1325,7 @@ export class GameRenderer {
   }
 
   // Mitspieler: als laufende Figur (Laufen-Modus) oder als farbiger Ring (Bau-Ansicht)
-  private remote = new Map<string, { g: THREE.Group; ring: THREE.Mesh; ch: Character; label: THREE.Sprite; last: THREE.Vector3; speed: number }>();
+  private remote = new Map<string, { g: THREE.Group; ring: THREE.Mesh; ch: Character; label: THREE.Sprite; last: THREE.Vector3; speed: number; lk: string }>();
   // Eine Banane kullert vom Berg herunter (hangabwärts)
   private rollFrom(tile: number) {
     const x = (tile % MAP_W) + 0.5, z = Math.floor(tile / MAP_W) + 0.5;
@@ -1251,7 +1374,20 @@ export class GameRenderer {
     ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - (this.time * 0.8 % 1));
   }
 
-  setCursors(list: Map<string, { name: string; x: number; z: number; y?: number; yaw?: number; walk?: boolean; hold?: boolean }>) {
+  /** Aussehen der eigenen Spielfigur ändern (baut die Figur neu) */
+  private lookKey = '';
+  setLook(look: CharacterLook) {
+    const key = JSON.stringify(look);
+    if (key === this.lookKey) return;
+    this.lookKey = key;
+    const old = this.player;
+    const ch = new Character(look);
+    ch.root.position.copy(old.root.position); ch.root.rotation.copy(old.root.rotation); ch.root.visible = old.root.visible;
+    this.scene.remove(old.root); this.scene.add(ch.root);
+    this.player = ch;
+  }
+
+  setCursors(list: Map<string, { name: string; x: number; z: number; y?: number; yaw?: number; walk?: boolean; hold?: boolean; look?: CharacterLook }>) {
     for (const [id, r] of this.remote) {
       if (!list.has(id)) { this.scene.remove(r.g); this.remote.delete(id); this.cursorViews.delete(id); }
     }
@@ -1265,14 +1401,21 @@ export class GameRenderer {
         // Kleiner Bodenring unter der Figur (zeigt, wo der Mitspieler gerade baut) – nur dezent, die Figur steht immer sichtbar da
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8 }));
         ring.position.y = 0.06;
-        const ch = new Character({ shirt: '#' + color.getHexString(), vest: '#ff8a1f', pants: '#2c3a5c', skin: '#eab894', helmet: '#' + color.getHexString() });
+        const ch = new Character(c.look ?? { shirt: '#' + color.getHexString(), vest: '#ff8a1f', pants: '#2c3a5c', skin: '#eab894', helmet: '#' + color.getHexString() });
         const label = nameSprite(c.name, '#' + color.getHexString());
         g.add(ring, ch.root, label);
         g.position.set(c.x, 0, c.z);
         this.scene.add(g);
-        r = { g, ring, ch, label, last: new THREE.Vector3(c.x, 0, c.z), speed: 0 };
+        r = { g, ring, ch, label, last: new THREE.Vector3(c.x, 0, c.z), speed: 0, lk: c.look ? JSON.stringify(c.look) : '' };
         this.remote.set(id, r);
         this.cursorViews.set(id, g);
+      }
+      // Mitspieler hat sein Aussehen geschickt oder geändert: Figur neu bauen
+      if (c.look && JSON.stringify(c.look) !== r.lk) {
+        r.lk = JSON.stringify(c.look);
+        r.g.remove(r.ch.root);
+        r.ch = new Character(c.look);
+        r.g.add(r.ch.root);
       }
       const before = r.g.position.clone();
       r.g.position.x += (c.x - r.g.position.x) * 0.2;

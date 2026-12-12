@@ -72,6 +72,21 @@ function markingsTexture() {
   const t = canvasTexture(W, H, (ctx) => {
     const r = rng(5);
     ctx.clearRect(0, 0, W, H);
+    // Außenstraße als echter Asphalt-Ring (4–11 Felder vom Rand)
+    {
+      const m0 = 4 * PX, rw = 7 * PX;
+      ctx.fillStyle = 'rgba(54,57,63,0.96)';
+      ctx.fillRect(m0, m0, W - m0 * 2, H - m0 * 2);
+      ctx.clearRect(m0 + rw, m0 + rw, W - (m0 + rw) * 2, H - (m0 + rw) * 2);
+      // Zufahrt vom Ring zum Tor in der Südmauer
+      ctx.fillRect((MAP_W / 2 - 3) * PX, H - m0 - 2, 7 * PX, m0 + 2);
+      for (let i = 0; i < 26000; i++) { // Körnung
+        const x = r() * W, y = r() * H;
+        const inBand = x > m0 && y > m0 && x < W - m0 && y < H - m0 && !(x > m0 + rw && y > m0 + rw && x < W - m0 - rw && y < H - m0 - rw);
+        if (!inBand) continue;
+        const c = 60 + r() * 40; ctx.fillStyle = `rgba(${c},${c},${c + 4},0.5)`; ctx.fillRect(x, y, 2, 2);
+      }
+    }
     // dunkle Reifenspuren
     ctx.lineCap = 'round';
     for (let i = 0; i < 160; i++) {
@@ -103,8 +118,7 @@ function markingsTexture() {
         else ctx.fillRect(cx - road / 2 + 6, cy + k * 14 - 4, road - 12, 8);
       }
     };
-    zebra(W * 0.5, m + road / 2, true); zebra(W * 0.5, H - m - road / 2, true);
-    zebra(m + road / 2, H * 0.5, false); zebra(W - m - road / 2, H * 0.5, false);
+    void zebra; // echte Zebrastreifen gibt es jetzt an den Ampelkreuzungen
     // Gelb-schwarze Absperrlinien an den Ecken
     ctx.fillStyle = 'rgba(240,200,40,0.55)';
     for (const [cx, cy] of [[m + road + 20, m + road + 20], [W - m - road - 120, m + road + 20], [m + road + 20, H - m - road - 40], [W - m - road - 120, H - m - road - 40]]) ctx.fillRect(cx, cy, 100, 6);
@@ -115,6 +129,38 @@ function markingsTexture() {
 
 function lowPoly(geo: THREE.BufferGeometry, color: string, rough = 0.8) {
   return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.05 }));
+}
+
+// ---- Ampeln: Gruppe 0 = Zufahrtsstraßen der Stände, Gruppe 1 = Außenstraße (Ring)
+export const LIGHT_CYCLE = 14;
+/** 0 = rot, 1 = gelb, 2 = grün */
+export function lightState(time: number, group: 0 | 1): 0 | 1 | 2 {
+  const t = (time + (group ? LIGHT_CYCLE / 2 : 0)) % LIGHT_CYCLE;
+  return t < 5.5 ? 2 : t < 6.5 ? 1 : 0;
+}
+export interface Crossing { x: number; z: number; ux: number; uz: number }
+
+// Mittellinie der Außenstraße (Felder vom Rand)
+export const RING_C = 7.5;
+/** Weg auf der Außenstraße von a nach b (beide auf der Mittellinie), kürzere Richtung, mit Ecken */
+export function ringWay(ax: number, az: number, bx: number, bz: number): [number, number][] {
+  const L = RING_C, R = MAP_W - RING_C, T = RING_C, B = MAP_H - RING_C;
+  const w = R - L, h = B - T, per = 2 * (w + h);
+  // Position auf dem Umfang (im Uhrzeigersinn ab oben links)
+  const pos = (x: number, z: number) => {
+    x = Math.max(L, Math.min(R, x)); z = Math.max(T, Math.min(B, z));
+    const d = [z - T, R - x, B - z, x - L], s = d.indexOf(Math.min(...d));
+    return s === 0 ? x - L : s === 1 ? w + (z - T) : s === 2 ? w + h + (R - x) : 2 * w + h + (B - z);
+  };
+  const corners: [number, number, number][] = [[0, L, T], [w, R, T], [w + h, R, B], [2 * w + h, L, B]];
+  const pa = pos(ax, az), pb = pos(bx, bz);
+  const fwd = (pb - pa + per) % per, cw = fwd <= per / 2;
+  const out: [number, number][] = [[ax, az]];
+  const dist = cw ? fwd : per - fwd;
+  const cs = corners.map(([p, x, z]) => ({ x, z, d: cw ? (p - pa + per) % per : (pa - p + per) % per })).filter((c) => c.d > 0.01 && c.d < dist).sort((a, b) => a.d - b.d);
+  for (const c of cs) out.push([c.x, c.z]);
+  out.push([bx, bz]);
+  return out;
 }
 
 interface Agent { x: number; z: number; tx: number; tz: number; speed: number; phase: number; kind: 0 | 1 | 2; dir: number; trip?: number; wait?: number }
@@ -218,8 +264,15 @@ export class Yard {
       }
       n++;
     };
-    for (let x = 22; x < MAP_W - 16; x += 40 + r() * 22) { place(x, 4.2 + r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); place(x + r() * 4, MAP_H - 4.2 - r() * 1.2, 3 + r() * 3, 2.4 + r() * 1.5, 2.2 + r() * 0.8, 0); }
-    for (let z = 34; z < MAP_H - 24; z += 44 + r() * 20) { place(4.2 + r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); place(MAP_W - 4.2 - r() * 1.2, z, 2.4 + r() * 1.5, 3 + r() * 3, 2.2 + r() * 0.8, 0); }
+    // Hütten stehen am Gehweg zwischen Mauer und Außenstraße (nicht auf der Fahrbahn)
+    for (let x = 22; x < MAP_W - 16; x += 40 + r() * 22) {
+      const d1 = 2.2 + r() * 1.2, d2 = 2.2 + r() * 1.2;
+      place(x, 0.3 + d1 / 2, 3 + r() * 3, d1, 2.2 + r() * 0.8, 0); place(x + r() * 4, MAP_H - 0.3 - d2 / 2, 3 + r() * 3, d2, 2.2 + r() * 0.8, 0);
+    }
+    for (let z = 34; z < MAP_H - 24; z += 44 + r() * 20) {
+      const w1 = 2.2 + r() * 1.2, w2 = 2.2 + r() * 1.2;
+      place(0.3 + w1 / 2, z, w1, 3 + r() * 3, 2.2 + r() * 0.8, 0); place(MAP_W - 0.3 - w2 / 2, z, w2, 3 + r() * 3, 2.2 + r() * 0.8, 0);
+    }
     huts.count = roofs.count = doors.count = n;
     doors.castShadow = false;
     wins.count = wn;
@@ -363,6 +416,24 @@ export class Yard {
   // Wege liegen auf der Fahrbahn rund um die Anlage (Streifen 3–10 Felder vom Rand)
   // Gesperrt: Bananenhaufen oder Gebäude (wird von der Welt gesetzt) – dort fährt und läuft niemand
   blocked: (x: number, z: number) => boolean = () => false;
+  /** Ampelkreuzungen (von der Welt gesetzt) */
+  crossings: Crossing[] = [];
+  private time = 0;
+  /** Steht vor mir (Fahrtrichtung dir) eine rote Ampel? ring = ich fahre auf der Außenstraße */
+  private redAhead(x: number, z: number, dir: number, ring: boolean): boolean {
+    if (!this.crossings.length) return false;
+    const hx = Math.sin(dir), hz = Math.cos(dir);
+    for (const c of this.crossings) {
+      const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz);
+      if (d < 2.6 || d > 5.2) continue;
+      if ((dx * hx + dz * hz) / d < 0.8) continue;
+      // Fahre ich entlang der Zufahrt (parallel zu u) oder quer (Ring)?
+      const along = Math.abs(hx * c.ux + hz * c.uz) > 0.7;
+      if (along === ring) continue;
+      if (lightState(this.time, ring ? 1 : 0) !== 2) return true;
+    }
+    return false;
+  }
   private free(x: number, z: number, r: number) {
     for (const [ox, oz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (this.blocked(x + ox, z + oz)) return false;
     return true;
@@ -407,9 +478,10 @@ export class Yard {
   callTruck(x: number, z: number, route?: [number, number][] | null) {
     if (this.pickups.length >= 14) return;
     if (route && route.length > 1) {
-      // Straße vom Stand zum Tor (Mittelfelder) → umgedreht, auf Ecken reduziert, Einfahrt von draußen
+      // Straße vom Stand zur Außenstraße (Mittelfelder) → umgedreht; davor: durchs Tor herein und über die Außenstraße bis zur Einmündung
       const pts: [number, number][] = route.map(([rx, ry]) => [rx + 0.5, ry + 0.5] as [number, number]).reverse();
-      const path: [number, number][] = [[Math.floor(MAP_W / 2) + 0.5, MAP_H + 14]];
+      const gx = Math.floor(MAP_W / 2) + 0.5;
+      const path: [number, number][] = [[gx, MAP_H + 14], ...ringWay(gx, MAP_H - RING_C, pts[0][0], pts[0][1])];
       for (let k = 0; k < pts.length; k++) {
         const p = pts[k], a = pts[k - 1], b = pts[k + 1];
         if (!a || !b || (a[0] - p[0]) * (b[1] - p[1]) - (a[1] - p[1]) * (b[0] - p[0]) !== 0) path.push(p);
@@ -431,7 +503,8 @@ export class Yard {
         const v = (p.ph === 0 ? 6 : 7) * dt;
         const blocked = p.ph === 0 && p.k === p.path.length - 1 && this.blocked(p.x + Math.sin(p.dir) * 3.5, p.z + Math.cos(p.dir) * 3.5);
         if (d > 0.05) p.dir = Math.atan2(dx, dz);
-        if (blocked) { p.ph = 1; p.w = 1.6; }
+        if (!blocked && (this.redAhead(p.x, p.z, p.dir, false) || this.redAhead(p.x, p.z, p.dir, true))) { /* wartet an der Ampel */ }
+        else if (blocked) { p.ph = 1; p.w = 1.6; }
         else if (d <= v) {
           p.x = tx; p.z = tz;
           if (p.k === p.path.length - 1) { if (p.ph === 0) { p.ph = 1; p.w = 1.6; } else { this.pickups.splice(i, 1); continue; } }
@@ -475,6 +548,7 @@ export class Yard {
   }
 
   update(dt: number, time: number) {
+    this.time = time;
     let w = 0, f = 0, tk = 0;
     for (const a of this.agents) {
       const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
@@ -482,6 +556,8 @@ export class Yard {
       if (a.kind === 2 && this.tripStep(a, dt)) { this.drawTruck(a); continue; }
       if (d < 0.4) { if (this.rand() < 0.3) this.pickStart(a); this.pickTarget(a); }
       else {
+        if (a.kind && this.redAhead(a.x, a.z, Math.atan2(dx, dz), true)) { a.dir = Math.atan2(dx, dz); }
+        else {
         const step = a.speed * dt, nx = a.x + dx / d * step, nz = a.z + dz / d * step;
         // Vorausschauen: steht vorne Bananenhaufen oder ein Gebäude, wird umgedreht
         const look = a.kind === 2 ? 3.2 : a.kind ? 1.6 : 0.6;
@@ -490,6 +566,7 @@ export class Yard {
           a.tx = Math.max(6, Math.min(MAP_W - 6, a.tx)); a.tz = Math.max(6, Math.min(MAP_H - 6, a.tz));
           if (this.blocked(a.x, a.z)) { this.pickStart(a); this.pickTarget(a); }
         } else { a.x = nx; a.z = nz; a.dir = Math.atan2(dx, dz); }
+        }
       }
       this.q.setFromAxisAngle(this.up, a.dir);
       if (a.kind === 0) {

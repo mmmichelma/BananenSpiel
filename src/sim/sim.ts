@@ -1088,7 +1088,6 @@ export class Sim {
   /** Wegsuche (Dijkstra mit Abbiege-Strafe) von einem Stand zum Tor oder zur nächsten Straße */
   private routeFrom(fx: number, fy: number, fw: number, fh: number, blocked: Uint8Array, roadCenters: Map<number, number>): number[] | null {
     const W = MAP_W, H = MAP_H, N = W * H;
-    const gate = (H - 2) * W + Math.floor(W / 2);
     const STEP = 10, TURN = 25;
     // Puffer werden wiederverwendet; „stamp“ markiert gültige Einträge dieses Durchlaufs (kein Neu-Füllen nötig)
     if (!Sim.rb || Sim.rb.dist.length !== N * 4) Sim.rb = { dist: new Int32Array(N * 4), par: new Int32Array(N * 4), stamp: new Uint32Array(N * 4), gen: 0 };
@@ -1096,17 +1095,15 @@ export class Sim {
     const dist = { get: (st: number) => (S[st] === G ? D[st] : 0x7fffffff) };
     const setD = (st: number, c: number, p: number) => { S[st] = G; D[st] = c; P[st] = p; };
     // Dial-Warteschlange (ganzzahlige Kosten)
-    // A*: Schätzung = Abstand zum Tor (Straßen führen alle dorthin, Kreuzungen liegen also auf dem Weg)
-    const gx0 = Math.floor(W / 2), gy0 = H - 2;
-    const hh = (i: number) => (Math.abs((i % W) - gx0) + Math.abs(((i / W) | 0) - gy0)) * STEP;
+    // A*: Schätzung = Abstand zur Außenstraße (jede Zufahrt endet dort oder an einer anderen Zufahrt)
+    const hh = (i: number) => Math.max(0, Sim.ringDist(i) - Sim.RING) * STEP;
     const buckets: number[][] = [];
     const push = (st: number, c: number) => { (buckets[c] ??= []).push(st); };
     // Start: Mitte jeder Seite, 2 Felder vor der Kante, Blick vom Stand weg
     const cx = fx + Math.floor(fw / 2), cy = fy + Math.floor(fh / 2);
-    // Hauptstraße: Spalte vom Tor nach Norden, so weit sie frei ist – Zufahrten münden dort mit einer Kreuzung ein
-    let mainTop = H - 2;
-    while (mainTop - 1 > 1 && !blocked[(mainTop - 1) * W + gx0]) mainTop--;
     const starts: [number, number, number][] = [[cx, fy + fh + 1, 1], [fx + fw + 1, cy, 0], [fx - 2, cy, 2], [cx, fy - 2, 3]];
+    // Liegt eine Seite direkt an einer vorhandenen Zufahrt? Dann dort einmünden (kurze Einfahrt statt Parallelstraße)
+    for (const [x, y] of starts) { const i = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && !blocked[i] && roadCenters.has(i)) return [i]; }
     starts.forEach(([x, y, d], k) => {
       if (x < 0 || y < 0 || x >= W || y >= H) return;
       const i = y * W + x;
@@ -1122,13 +1119,10 @@ export class Sim {
         const i = st >> 2, d = st & 3;
         const g = dist.get(st);
         if (g + hh(i) !== c) continue;
-        const onMain = i % W === gx0 && ((i / W) | 0) >= mainTop;
-        if (i === gate || roadCenters.has(i) || onMain) {
+        if (Sim.onRing(i) || roadCenters.has(i)) {
           const path: number[] = [];
           for (let s2 = st; s2 >= 0; s2 = P[s2]) path.push(s2 >> 2);
           path.reverse();
-          // Auf der Hauptstraße angekommen: geradeaus bis zum Tor weiter (wird Teil dieser Straße)
-          if (onMain && !roadCenters.has(i)) for (let y = ((i / W) | 0) + 1; y <= H - 2; y++) path.push(y * W + gx0);
           return path;
         }
         const x = i % W, y = (i / W) | 0;
@@ -1137,7 +1131,7 @@ export class Sim {
           const nx = x + DX[nd], ny = y + DY[nd];
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const ni = ny * W + nx;
-          if (blocked[ni] && ni !== gate) continue;
+          if (blocked[ni]) continue;
           const ns = ni * 4 + nd, ncost = g + STEP + (nd !== d ? TURN : 0);
           if (ncost < dist.get(ns)) { setD(ns, ncost, st); push(ns, ncost + hh(ni)); }
         }
@@ -1147,6 +1141,10 @@ export class Sim {
     return null;
   }
 
+  /** Außenstraße: Ring 4–11 Felder vom Rand; Zufahrten enden auf seiner Mittellinie (7 Felder vom Rand) */
+  static readonly RING = 7;
+  static ringDist(i: number): number { const x = i % MAP_W, y = (i / MAP_W) | 0; return Math.min(x, MAP_W - 1 - x, y, MAP_H - 1 - y); }
+  static onRing(i: number): boolean { return Sim.ringDist(i) <= Sim.RING; }
   private roadVer = 0;
   private stands(): Building[] {
     return this.buildingList().filter((b) => BUILDINGS[b.type].category === 'sell' && !BUILDINGS[b.type].fixed && b.type !== 'port').sort((a, b) => a.id - b.id);
@@ -1157,7 +1155,7 @@ export class Sim {
     if (b.roadJoin) {
       const t = this.ents.get(b.roadJoin);
       if (!t || t.kind !== 'building' || !t.road || !t.road.includes(b.road[b.road.length - 1])) return false;
-    } else if (b.road[b.road.length - 1] !== (MAP_H - 2) * MAP_W + Math.floor(MAP_W / 2)) return false;
+    } else if (!Sim.onRing(b.road[b.road.length - 1])) return false;
     for (const c of b.road) {
       const x = c % MAP_W, y = (c / MAP_W) | 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -2831,7 +2829,7 @@ export class Sim {
     }
     return {
       v: 1, money: this.money, nextId: this.nextId, tick: this.tick, finished: this.finished,
-      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 5, rv: 2,
+      pile, ents, salvage: enc(this.salvage), manuals: JSON.parse(JSON.stringify(this.manuals)), stats: { ...this.stats }, undo: JSON.parse(JSON.stringify(this.undoStack)), mw: MAP_W, mh: MAP_H, pv: 5, rv: 3,
       drones: this.drones.map((d) => ({ ...d })), droneUp: { ...this.droneUp }, manager: { ...this.manager }, rs: { ...this.research },
       win: [Array.from(this.winRevenue), Array.from(this.winSold), Array.from(this.winGrab), this.winSec],
     };
@@ -2965,7 +2963,7 @@ export class Sim {
     if (a.total !== T) throw new Error(`Spielstand ungültig: ${a.total} statt ${T} Bananen`);
     sim.netDirty = true;
     sim.recalcPower();
-    if ((d.rv ?? 1) < 2) for (const e of sim.ents.values()) if (e.kind === 'building') { e.road = undefined; e.roadJoin = undefined; } // einmal neu planen (Kreuzungen)
+    if ((d.rv ?? 1) < 3) for (const e of sim.ents.values()) if (e.kind === 'building') { e.road = undefined; e.roadJoin = undefined; } // einmal neu planen (Kreuzungen; ab rv 3 zur Außenstraße statt zum Tor)
     if ((d.pv ?? 0) < 5) sim.fixSideFeeds(); // früher ging es durch die ganze Seite hinein – jetzt nur durchs Tor: Bänder umlegen
     if ((sim.stats.freeStore ?? 0) > 1) sim.stats.freeStore = 1; // eingebauter Start-Akku nur noch 1 kWh (Strom kommt vom Bananen-Generator)
     sim.ensureRoads(); // Straßen alter Spielstände (oder ungültige) verlegen; gespeicherte bleiben, wie sie sind

@@ -5,6 +5,7 @@ import { BuildBar } from './ui/BuildBar';
 import { InfoPanel } from './ui/InfoPanel';
 import { PeelPanel } from './ui/PeelPanel';
 import { SkillModal } from './ui/Skills';
+import { LookEditor } from './ui/LookEditor';
 import { StatsModal, MenuModal, EndScreen, hintFor } from './ui/Modals';
 import { formatMoney, fmtInt } from './ui/format';
 import { stageValue } from './sim/sim';
@@ -102,6 +103,7 @@ export default function App() {
           <span>Der Bananenberg wird aufgeschüttet …</span>
         </div>
       )}
+      {ready && (engine.lookOpen || !engine.settings.lookDone) && <LookEditor engine={engine} onClose={() => { engine.lookOpen = false; engine.emit(); }} />}
       {ready && engine.paused && modal === 'none' && <TitleScreen engine={engine} onSettings={() => setModal('settings')} onHelp={() => setModal('help')} onFriends={() => setModal('friends')} />}
       {ready && engine.paused && (modal === 'settings' || modal === 'help' || modal === 'friends') && (
         <>

@@ -8,6 +8,7 @@ import { tutorialStep, tutorialView, tutorialTarget, alreadyExperienced, TutView
 import { Sim, Blueprint, rotatedSize, Ent, LOCAL, Manual, inputCells, outputCell, hasInput, hasOutput, mainInputCell } from './sim/sim';
 import { Cmd, applyCmd, validCmd, simHash } from './sim/commands';
 import { Online, OnlineUser } from './net/online';
+import { CharacterLook, DEFAULT_LOOK, LOOK_OPTIONS } from './render/character';
 import { Link, RoomLink, RoomMe, RoomGame, Lobby, getRoom, resetRoom, whoAmI, joinRoom, newCode, setNick, savedNick } from './net/room';
 import { Cloud } from './net/cloud';
 import { BUILDINGS, BELT_TIERS, DT, DX, DY, ManualUpgradeId, STAGES, GOALS, PLAN, PHASES, MAP_W, MAP_H, PILE_CX, PILE_CY, FRANCHISE_MAX, marketEvent, HAND_GATE, NODE_TYPES, SKILL_POINTS } from './sim/defs';
@@ -40,11 +41,14 @@ export interface Settings {
   sensitivity: number; invertY: boolean; runToggle: boolean; camFollow: boolean; autoQuality: boolean; mouseAim: boolean; fp: boolean;
   // Spiel
   hints: boolean; startView: 'walk' | 'build'; dayNight: boolean;
+  // Spielfigur
+  look: CharacterLook; lookDone: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 2, showFps: false, shadows: 'auto', ao: 'auto', resScale: 1, lodScale: 1, fpsLimit: 0, effects: true, fov: 42,
   master: 0.8, music: 0.5, sfx: 0.8, musicOn: true, sensitivity: 1, invertY: false, runToggle: false, camFollow: true, autoQuality: true, mouseAim: true, fp: true,
   hints: true, startView: 'walk', dayNight: true,
+  look: { ...DEFAULT_LOOK }, lookDone: false,
 };
 export type View = 'walk' | 'build';
 export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; isFullscreen(): Promise<boolean>; steamInfo(): Promise<{ available: boolean; name?: string }>; achievement(id: string): void }
@@ -52,10 +56,19 @@ export interface DesktopApi { quit(): void; setFullscreen(on: boolean): void; is
 // Neues Spiel: Strom ist Pflicht (ohne Solarmodul läuft keine Maschine)
 function startSim(map = 'berg', scn = '', franchise = 0, level = 1): Sim { const s = Sim.newGame(map, scn, level); s.stats.reqPower = true; s.stats.handGate = true; s.stats.skillGate = true; s.stats.freeStore = 1; s.recalcPower(); if (franchise > 0) s.stats.franchise = Math.min(FRANCHISE_MAX, franchise); return s; }
 const SETTINGS_KEY = 'banana-mountain-settings';
+/** Aussehen eines Mitspielers prüfen (nur erlaubte Werte) */
+function cleanLook(v: unknown): CharacterLook | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>, col = (x: unknown, d: string) => (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x) ? x : d);
+  const pick = <T extends string>(x: unknown, list: T[], d: T): T => (list.includes(x as T) ? (x as T) : d);
+  const D = DEFAULT_LOOK, L = LOOK_OPTIONS;
+  return { skin: col(o.skin, D.skin), hair: col(o.hair, D.hair), eyes: col(o.eyes, D.eyes), shirt: col(o.shirt, D.shirt), vest: col(o.vest, D.vest), pants: col(o.pants, D.pants), helmet: col(o.helmet, D.helmet),
+    hairStyle: pick(o.hairStyle, L.hairStyle, D.hairStyle), beard: pick(o.beard, L.beard, D.beard), build: pick(o.build, L.build, D.build) };
+}
 
 export type Mode = 'offline' | 'host' | 'guest';
 export interface ChatLine { id: number; name: string; text: string; mine: boolean }
-export interface Cursor { name: string; x: number; z: number; t: number }
+export interface Cursor { name: string; x: number; z: number; t: number; y?: number; yaw?: number; walk?: boolean; hold?: boolean; look?: CharacterLook }
 
 export class Engine {
   sim: Sim;
@@ -96,6 +109,7 @@ export class Engine {
   players: OnlineUser[] = [];
   chat: ChatLine[] = [];
   cursors = new Map<string, Cursor>();
+  private lookSent = -1e9;
   syncing = false;           // Gast wartet auf den Spielstand des Gastgebers
   private link: Link | null = null;
   // Browser-Mehrspieler (claude.ai-Seite)
@@ -886,7 +900,10 @@ export class Engine {
   // ---------------------------------------------------------------- Chat & Mauszeiger
   private onCursor(p: any) {
     if (!p || typeof p.pid !== 'string' || p.pid === this.pid || typeof p.x !== 'number' || typeof p.z !== 'number') return;
-    this.cursors.set(p.pid, { name: String(p.name || '?').slice(0, 16), x: p.x, z: p.z, t: performance.now() });
+    const old = this.cursors.get(p.pid);
+    const look = cleanLook(p.lk) ?? old?.look;
+    this.cursors.set(p.pid, { name: String(p.name || '?').slice(0, 16), x: p.x, z: p.z, t: performance.now(),
+      y: typeof p.y === 'number' ? p.y : undefined, yaw: typeof p.yaw === 'number' ? p.yaw : undefined, walk: !!p.walk, hold: !!p.hold, look });
   }
   private onChat(p: any) {
     if (!p || typeof p.text !== 'string') return;
@@ -1173,6 +1190,7 @@ export class Engine {
   prestigeOffer = false;
   private victoryShown = false;
   skillsOpen = false;
+  lookOpen = false;
   private lvlSeen = 0;
   private ctSeen = 0;
   async prestige() {
@@ -1263,6 +1281,8 @@ export class Engine {
       this.r.setTuning({ resScale: s.resScale, lodScale: s.lodScale, shadows: s.shadows, effects: s.effects, ao: s.ao }, s.fov);
       this.r.setQuality(QUALITIES[s.quality]);
       this.r.dayNight = s.dayNight;
+      this.r.setLook(s.look);
+      if (this.goldFound) this.r.player.setGoldHelmet();
     }
     setVolumes({ master: s.master, music: s.music, sfx: s.sfx, musicOn: s.musicOn });
     this.running = s.runToggle;
@@ -1398,7 +1418,8 @@ export class Engine {
     const now = performance.now();
     if (this.link && this.myName && this.players.length > 1 && now - this.lastAvatarSend > 100) {
       this.lastAvatarSend = now;
-      this.link.send('cursor', { pid: this.pid, name: this.myName, x: p.x, z: p.z, y: p.y, yaw: p.yaw, walk: true, hold: this.myManual().slots.length > 0 });
+      const lk = performance.now() - this.lookSent > 4000 ? (this.lookSent = performance.now(), this.settings.look) : undefined;
+      this.link.send('cursor', { pid: this.pid, name: this.myName, x: p.x, z: p.z, y: p.y, yaw: p.yaw, walk: true, hold: this.myManual().slots.length > 0, lk });
     }
   }
 
@@ -1852,7 +1873,8 @@ export class Engine {
     const changed = !tile || !this.hover || tile.x !== this.hover.x || tile.y !== this.hover.y;
     if (tile && changed && this.link && this.myName && this.players.length > 1 && performance.now() - this.lastCursor > 150 && this.view !== 'walk') {
       this.lastCursor = performance.now();
-      this.link.send('cursor', { pid: this.pid, name: this.myName, x: tile.x + 0.5, z: tile.y + 0.5 });
+      const lk = performance.now() - this.lookSent > 4000 ? (this.lookSent = performance.now(), this.settings.look) : undefined;
+      this.link.send('cursor', { pid: this.pid, name: this.myName, x: tile.x + 0.5, z: tile.y + 0.5, lk });
     }
     this.hover = tile;
     if (this.gesture === 'beltDrag' && tile) this.extendPath(tile);

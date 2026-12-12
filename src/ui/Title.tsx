@@ -93,6 +93,7 @@ export function TitleScreen({ engine, onSettings, onHelp, onFriends }: { engine:
             ? <button className="btn ghost" onClick={() => setConfirm(true)}>Neues Spiel</button>
             : <div className="confirm"><span>Den alten Spielstand löschen?</span><button className="btn danger" onClick={() => { engine.newGame().then(() => { engine.restartTutorial(); engine.startFromTitle(); }); }}>Ja, neues Spiel</button><button className="btn ghost" onClick={() => setConfirm(false)}>Nein</button></div>)}
           <button className="btn" onClick={onFriends}>👥 Mit anderen zusammen spielen</button>
+          <button className="btn ghost" onClick={() => { engine.lookOpen = true; engine.emit(); }}>🧑 Figur anpassen</button>
           <button className="btn ghost" onClick={onSettings}>Einstellungen</button>
           <button className="btn ghost" onClick={onHelp}>Steuerung</button>
           {d && <button className="btn ghost" onClick={() => { engine.save().finally(() => d.quit()); }}>Beenden</button>}

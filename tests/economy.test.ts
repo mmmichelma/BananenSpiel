@@ -513,7 +513,7 @@ it('Alter Spielstand: Maschinen, die nicht mehr passen, geben Zutaten als Geld z
 });
 
 describe('LKW-Zufahrtsstraßen', () => {
-  it('neuer Verkaufsstand bekommt eine Straße bis zum Tor, auf der nichts gebaut werden kann', async () => {
+  it('neuer Verkaufsstand bekommt eine Straße bis zur Außenstraße, auf der nichts gebaut werden kann', async () => {
     const { Sim } = await import('../src/sim/sim');
     const { MAP_W, MAP_H } = await import('../src/sim/defs');
     const sim = Sim.newGame();
@@ -523,7 +523,8 @@ describe('LKW-Zufahrtsstraßen', () => {
     const route = sim.roadRoute(st.id)!;
     expect(route).toBeTruthy();
     const [gx, gy] = route[route.length - 1];
-    expect(gx).toBe(Math.floor(MAP_W / 2)); expect(gy).toBe(MAP_H - 2); // endet am Tor
+    expect(Math.min(gx, MAP_W - 1 - gx, gy, MAP_H - 1 - gy)).toBe(7); // endet auf der Außenstraße (keine große Hauptstraße mehr)
+    expect(route.length).toBeLessThan(80);
     const [sx, sy] = route[0];
     expect(sim.onRoad(sx, sy)).toBe(true);
     expect(sim.place('solar', sx - 1, sy, 0)).toBeNull();               // auf der Straße nicht bauen
@@ -535,7 +536,7 @@ describe('LKW-Zufahrtsstraßen', () => {
     sim.money = 1e9;
     const a = sim.place('sell1', 60, 330, 0)!;
     const ra = sim.roadRoute(a.id)!;
-    const b = sim.place('sell1', 30, 380, 0)!;
+    const b = sim.place('sell1', 30, 328, 0)!;               // direkt an der Straße von A
     expect(b).toBeTruthy();
     const pb = sim.roadPaths().find((p) => p.id === b.id)!.path;
     const end = pb[pb.length - 1];
@@ -572,7 +573,7 @@ describe('Bandbrücken über LKW-Straßen', () => {
     const { BELT_TIERS } = await import('../src/sim/defs');
     const sim = Sim.newGame();
     sim.money = 1e9;
-    const st = sim.place('sell1', 60, 330, 0)!;
+    const st = sim.place('sell1', 100, 395, 0)!;
     const route = sim.roadRoute(st.id)!;
     // ein gerades Stück der Straße in Nord-Süd-Richtung suchen und quer (Ost-West) ein Band darüber legen
     const [cx, y] = route.find(([x, yy], k) => k > 2 && route[k - 1][0] === x && route[k + 1]?.[0] === x && route[k - 1][1] !== yy)!;

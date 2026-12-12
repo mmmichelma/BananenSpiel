@@ -95,6 +95,7 @@ export function MenuModal({ engine, onClose, onLogout, onSettings }: { engine: E
           : <><NewGameOptions engine={engine} /><div className="confirm"><span>Wirklich? Die aktuelle Fabrik wird gelöscht.</span><button className="btn danger" onClick={() => { engine.newGame(); onClose(); }}>Ja, neues Spiel</button><button className="btn ghost" onClick={() => setConfirm(false)}>Abbrechen</button></div></>}
       </div>
       <button className="btn ghost wide-btn" onClick={() => { onClose(); onSettings(); }}>Einstellungen (Grafik, Audio, Steuerung)</button>
+      <button className="btn ghost wide-btn" onClick={() => { onClose(); engine.lookOpen = true; engine.emit(); }}>🧑 Figur anpassen</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.restartTutorial(); onClose(); }}>Tutorial neu starten</button>
       <button className="btn ghost wide-btn" onClick={() => { engine.save(); engine.showTitle(); onClose(); }}>Hauptmenü</button>
       {engine.desktop && <button className="btn ghost wide-btn" onClick={() => { engine.save().finally(() => engine.desktop!.quit()); }}>Spiel beenden</button>}
