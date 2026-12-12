@@ -54,6 +54,13 @@ func _process(_d: float) -> bool:
 		eng.sim.stats.sold = 900
 		eng.sim.money = 30000
 		hud.panels[OS.get_environment("PANEL")].open()
+	if frames == 25 and OS.get_environment("SEL") != "":
+		eng.set_view("build")
+		for e in eng.sim.ents.values():
+			if e.get("type") == OS.get_environment("SEL") or (OS.get_environment("SEL") == "belt" and e.kind == "belt"):
+				eng.select([e.id])
+				eng.gv.cam.merge({"tx": e.x, "tz": e.y, "dist": 40.0}, true)
+				break
 	if frames == 25 and OS.get_environment("WALK") != "":
 		eng.joy = Vector2(0.3, -1)
 	if frames == 60 and OS.get_environment("WALK") != "":

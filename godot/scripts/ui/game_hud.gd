@@ -33,6 +33,11 @@ var undo_btn: Button
 var sel_panel: PanelContainer
 var sel_title: Label
 var sel_sub: Label
+var sel_grid: GridContainer
+var sel_cfg: VBoxContainer
+var sel_scroll: ScrollContainer
+var cfg_sig := ""
+var grid_sig := ""
 var sel_up: Button
 var sel_toggle: Button
 var toast_box: VBoxContainer
@@ -366,7 +371,7 @@ func _selection_panel() -> void:
 	sel_panel.offset_right = -14
 	sel_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	sel_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	sel_panel.custom_minimum_size = Vector2(270, 0)
+	sel_panel.custom_minimum_size = Vector2(380, 0)
 	sel_panel.visible = false
 	root.add_child(sel_panel)
 	var v := VBoxContainer.new()
@@ -381,6 +386,22 @@ func _selection_panel() -> void:
 	sel_sub.add_theme_font_size_override("font_size", 16)
 	sel_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(sel_sub)
+	sel_scroll = ScrollContainer.new()
+	sel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sel_scroll.custom_minimum_size = Vector2(0, 220)
+	v.add_child(sel_scroll)
+	var sv := VBoxContainer.new()
+	sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sv.add_theme_constant_override("separation", 8)
+	sel_scroll.add_child(sv)
+	sel_grid = GridContainer.new()
+	sel_grid.columns = 2
+	sel_grid.add_theme_constant_override("h_separation", 10)
+	sel_grid.add_theme_constant_override("v_separation", 2)
+	sv.add_child(sel_grid)
+	sel_cfg = VBoxContainer.new()
+	sel_cfg.add_theme_constant_override("separation", 6)
+	sv.add_child(sel_cfg)
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 8)
@@ -539,6 +560,8 @@ func refresh() -> void:
 	power_lbl.get_parent().add_theme_stylebox_override("panel", UiTheme.chip(Color("#ffd0c8") if sim.power.factor < 1.0 else UiTheme.CREAM))
 	level_lbl.text = "Lv %d · %d SP" % [sim.playerLevel(), sim.skillPoints()]
 	hands_lbl.text = "Hände %d/%d" % [sim.getManual(eng.pid).slots.size(), sim.handsOf(eng.pid)]
+	hands_lbl.get_parent().visible = eng.view == "walk"
+	rate_lbl.get_parent().visible = get_viewport().get_visible_rect().size.x > 1500 or eng.view == "build"
 	peel.refresh()
 	_refresh_tracker()
 	var lv := sim.playerLevel()
@@ -601,17 +624,61 @@ func refresh() -> void:
 				if e.kind == "building":
 					var d: Dictionary = Defs.BUILDINGS[e.type]
 					sel_title.text = d.name
-					sel_sub.text = "Stufe %d · %s\n%s" % [e.level, _status(e.status), str(d.get("desc", ""))]
+					sel_sub.text = InfoDetails.status_text(e)
 				else:
-					sel_title.text = "%s-Band" % Defs.BELT_TIERS[e.tier].name
-					sel_sub.text = "%d Bananen drauf" % e.count()
+					sel_title.text = "%s-Förderband" % Defs.BELT_TIERS[e.tier].name
+					sel_sub.text = ""
+				_fill_info(e)
 				sel_toggle.text = "Aus" if e.get("enabled") != false else "An"
 		else:
 			sel_title.text = "%d Teile" % ids.size()
-			sel_sub.text = "ausgewählt"
+			sel_sub.text = "ausgewählt – Befehle gelten für alle"
+			_fill_info(null)
 		var up := eng.upgrade_selection_cost()
 		sel_up.text = "Verbessern %s" % Fmt.money(up) if up > 0 else "Max. Stufe"
 		sel_up.disabled = up <= 0
+
+func _fill_info(e) -> void:
+	sel_scroll.visible = e != null
+	if e == null:
+		return
+	var rows := InfoDetails.rows(eng.sim, e)
+	var gs := str(e.id) + ":" + str(rows.size())
+	if gs != grid_sig:
+		grid_sig = gs
+		for c in sel_grid.get_children():
+			sel_grid.remove_child(c)
+			c.queue_free()
+		for r in rows:
+			var k := Label.new()
+			k.add_theme_font_size_override("font_size", 15)
+			k.add_theme_color_override("font_color", UiTheme.MUTED)
+			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			sel_grid.add_child(k)
+			var v := Label.new()
+			v.add_theme_font_size_override("font_size", 16)
+			v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.custom_minimum_size.x = 200
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sel_grid.add_child(v)
+	var kids := sel_grid.get_children()
+	for i in rows.size():
+		kids[i * 2].text = rows[i][0]
+		kids[i * 2 + 1].text = str(rows[i][1])
+	var cs := JSON.stringify([e.id, e.get("outMask"), e.get("prio"), e.get("filter"), e.get("type"), eng.sim.depotIng(e) if e.get("type") == "depot" else 0, eng.sim.money > 1e9])
+	if cs != cfg_sig:
+		cfg_sig = cs
+		for c in sel_cfg.get_children():
+			sel_cfg.remove_child(c)
+			c.queue_free()
+		InfoDetails.config(sel_cfg, eng, e, func(parent: Control, text: String, cb: Callable, c: Color, enabled: bool):
+			var b := Button.new()
+			b.text = " " + text + " "
+			b.custom_minimum_size = Vector2(0, 44)
+			UiTheme.tint(b, c)
+			b.disabled = not enabled
+			b.pressed.connect(cb)
+			parent.add_child(b))
 
 ## Liegt an dieser Bildschirmstelle ein Fenster oder Knopf?
 func _hit(pos: Vector2) -> bool:
