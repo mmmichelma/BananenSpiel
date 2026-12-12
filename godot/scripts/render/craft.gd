@@ -1,25 +1,26 @@
 class_name Craft
 extends RefCounted
-## Neu gebaute Gebäudemodelle im ruhigen, weichen Stil (runde Kanten, wenige gedeckte Farben).
+## Neu gebaute Gebäudemodelle im realistischen Industrie-Stil (kleine Fasen, Metall, Beton, gedeckte Farben).
 ## Ersetzt für die wichtigsten Typen das alte three.js-Modell. Bewegliche Teile tragen dieselben
 ## Namen wie früher (Meta "nm" + "mv"), damit die Animationen in ModelInst unverändert laufen.
 
 const TYPES := ["grab1", "grab2", "vacuum", "peeler", "cutter", "mixer", "fryer", "oven", "sell1", "sell2", "storage", "solarmini", "solar", "battery"]
 
 # Palette
-const C_BASE := Color("#7d776e")
-const C_BASE_TOP := Color("#8f897f")
-const C_CREAM := Color("#c8b99c")
-const C_ROOF := Color("#56626e")
-const C_BANANA := Color("#e2b947")
-const C_SLATE := Color("#4b5560")
-const C_SLATE_L := Color("#6f7c88")
-const C_WOOD := Color("#a0744c")
-const C_WOOD_D := Color("#7a5434")
-const C_TERRA := Color("#b4654a")
-const C_SAGE := Color("#7a9a74")
-const C_CARD := Color("#b8925f")
+const C_BASE := Color("#77736d")
+const C_BASE_TOP := Color("#86827c")
+const C_CREAM := Color("#8e928e")
+const C_ROOF := Color("#4f565c")
+const C_BANANA := Color("#c9a227")
+const C_SLATE := Color("#3f454b")
+const C_SLATE_L := Color("#8d969e")
+const C_WOOD := Color("#8b6a47")
+const C_WOOD_D := Color("#6b4f35")
+const C_TERRA := Color("#8e4f3d")
+const C_SAGE := Color("#5e7a64")
+const C_CARD := Color("#a98a5e")
 
+const BEVEL := 0.03   # kleine, realistische Fase statt Spielzeug-Rundung
 static var _mats := {}
 static var _rb := {}
 
@@ -33,7 +34,19 @@ static func m(c: Color, rough := 0.7) -> StandardMaterial3D:
 	var mt := StandardMaterial3D.new()
 	mt.albedo_color = c
 	mt.roughness = rough
-	Toon.style(mt)
+	# Stahlteile glänzen metallisch, Lack/Beton/Holz bleiben matt
+	if c == C_SLATE_L:
+		mt.metallic = 0.75
+		mt.roughness = 0.38
+	elif c == C_SLATE:
+		mt.metallic = 0.55
+		mt.roughness = 0.45
+	elif c == Color("#c7ccd1"):
+		mt.metallic = 0.9
+		mt.roughness = 0.25
+	else:
+		mt.roughness = maxf(rough, 0.6)
+	mt.metallic_specular = 0.5
 	_mats[key] = mt
 	return mt
 
@@ -43,9 +56,9 @@ static func rbox_mesh(size: Vector3, r: float) -> ArrayMesh:
 	if _rb.has(key):
 		return _rb[key]
 	var h := size / 2.0
-	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.98)
+	r = minf(minf(r, BEVEL), minf(h.x, minf(h.y, h.z)) * 0.98)
 	var core := h - Vector3.ONE * r
-	var k := 3
+	var k := 2
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Gitterwerte je Achse (in Einheiten des halben Maßes): runder Rand + flache Mitte
@@ -129,15 +142,20 @@ static func tag(n: Node3D, nm: String, mv := true) -> void:
 
 ## Gemeinsamer Sockel: abgerundete Platte, hellere Oberseite
 static func plinth(root: Node3D, w: float, d: float) -> void:
-	rbox(root, Vector3(w - 0.08, 0.14, d - 0.08), Vector3(0, 0.07, 0), 0.06, m(C_BASE, 0.85))
-	rbox(root, Vector3(w - 0.24, 0.05, d - 0.24), Vector3(0, 0.15, 0), 0.025, m(C_BASE_TOP, 0.85))
+	# Betonfundament mit Stahlkante
+	rbox(root, Vector3(w - 0.08, 0.12, d - 0.08), Vector3(0, 0.06, 0), 0.02, m(C_BASE, 0.95))
+	rbox(root, Vector3(w - 0.06, 0.03, d - 0.06), Vector3(0, 0.125, 0), 0.01, m(C_SLATE, 0.5))
+	rbox(root, Vector3(w - 0.16, 0.03, d - 0.16), Vector3(0, 0.13, 0), 0.01, m(C_BASE_TOP, 0.95))
 
 ## Statuslampe auf kleinem Pfosten
 static func lamp(root: Node3D, pos: Vector3) -> void:
-	Meshes.cyl(root, 0.025, 0.035, pos.y - 0.1, Vector3(pos.x, (pos.y - 0.1) / 2.0 + 0.1, pos.z), m(C_SLATE, 0.6), 10)
-	Meshes.cyl(root, 0.075, 0.075, 0.03, Vector3(pos.x, pos.y - 0.07, pos.z), m(C_SLATE, 0.6), 16)
-	var l := Meshes.sphere(root, 0.075, pos, ModelLib.lamp_mat("off"))
+	# Signalleuchte: Vierkantrohr, Sockel, Leuchtkörper, Kappe
+	var hgt := pos.y - 0.14
+	Meshes.box(root, Vector3(0.035, hgt, 0.035), Vector3(pos.x, 0.14 + hgt / 2.0 - 0.05, pos.z), m(C_SLATE, 0.5))
+	Meshes.cyl(root, 0.045, 0.05, 0.04, Vector3(pos.x, pos.y - 0.06, pos.z), m(C_SLATE, 0.5), 14)
+	var l := Meshes.cyl(root, 0.04, 0.04, 0.08, pos, ModelLib.lamp_mat("off"), 14)
 	tag(l, "lamp")
+	Meshes.cyl(root, 0.046, 0.046, 0.02, Vector3(pos.x, pos.y + 0.05, pos.z), m(C_SLATE, 0.5), 14)
 
 ## Kleine Banane (Kapsel, leicht gebogen wirkend)
 static func banana(parent: Node3D, pos: Vector3, s := 1.0) -> Node3D:
@@ -342,16 +360,10 @@ static func _sell2(root: Node3D) -> void:
 	# Kisten auf der Rampe
 	for k in 3:
 		rbox(root, Vector3(0.26, 0.2, 0.26), Vector3(-0.6 + k * 0.32, 0.45, 0.55), 0.03, m(C_CARD, 0.85))
-	# Drehendes Schild
-	var sign := node(root, "sign", Vector3(1.1, 1.9, -0.55), true)
-	Meshes.cyl(sign, 0.025, 0.025, 0.5, Vector3(0, -0.25, 0), m(C_SLATE, 0.6), 8)
-	var disc := Meshes.cyl(sign, 0.3, 0.3, 0.06, Vector3(0, 0.2, 0), m(C_CREAM, 0.6), 32)
-	disc.rotation.x = PI / 2
-	var ring := Meshes.cyl(sign, 0.32, 0.32, 0.04, Vector3(0, 0.2, 0), m(C_BANANA, 0.6), 32)
-	ring.rotation.x = PI / 2
-	for sz in [0.04, -0.04]:
-		var bb := banana(sign, Vector3(0, 0.2, sz), 1.6)
-		bb.rotation.z = 0.4
+	# Firmenschild an der Fassade (statisch)
+	node(root, "sign", Vector3(1.1, 1.9, -0.55), true)
+	rbox(root, Vector3(1.4, 0.3, 0.05), Vector3(-0.1, 1.25, 0.31), 0.01, m(C_SAGE, 0.7))
+	rbox(root, Vector3(1.3, 0.04, 0.06), Vector3(-0.1, 1.25, 0.32), 0.005, m(Color("#d9d5c9"), 0.7))
 	lamp(root, Vector3(1.2, 1.2, -1.2))
 
 # ---------------------------------------------------------------- Puffer (1×1)
@@ -422,10 +434,10 @@ static func _vacuum(root: Node3D) -> void:
 	for k in seg + 1:
 		var t := k / float(seg)
 		var p := Vector3(2.3 * t, -0.85 * t * t + 0.25 * sin(t * PI), 0)
-		Meshes.sphere(hose, 0.085, p, m(C_BANANA if k % 2 == 0 else C_BANANA.darkened(0.12), 0.6))
+		Meshes.sphere(hose, 0.082, p, m(Color("#2e3236"), 0.8))
 		if k > 0:
 			var mid := (p + prev) / 2.0
-			var c := Meshes.cyl(hose, 0.075, 0.075, (p - prev).length(), mid, m(C_BANANA, 0.6), 14)
+			var c := Meshes.cyl(hose, 0.075, 0.075, (p - prev).length(), mid, m(Color("#2e3236"), 0.8), 14)
 			c.look_at_from_position(mid, p, Vector3.UP if absf((p - prev).normalized().y) < 0.95 else Vector3.RIGHT)
 			c.rotate_object_local(Vector3.RIGHT, PI / 2)
 		prev = p
@@ -578,7 +590,7 @@ static func _peeler(root: Node3D) -> void:
 	rb.rotation.x = PI / 2
 	for i in 3:
 		var r := node(rb, "rollers_%d" % i, Vector3([-0.4, -0.05, 0.3][i], 0, 0), true)
-		Meshes.cyl(r, 0.09, 0.09, 0.7, Vector3.ZERO, m(C_BANANA if i % 2 == 0 else C_CREAM, 0.5), 18)
+		Meshes.cyl(r, 0.09, 0.09, 0.7, Vector3.ZERO, m(C_SLATE_L if i % 2 == 0 else Color("#2e3236"), 0.5), 18)
 		for k in 4:
 			var rib := Meshes.cyl(r, 0.095, 0.095, 0.03, Vector3(0, -0.27 + k * 0.18, 0), m(C_SLATE, 0.6), 18)
 			rib.name = "rib"
@@ -636,12 +648,14 @@ static func _oven(root: Node3D) -> void:
 	Meshes.cyl(ch, 0.27, 0.27, 0.1, Vector3(0, 0.25, 0), m(C_TERRA, 0.8), 24)
 	var top := node(ch, "top", Vector3(0, 0.95, 0), true)
 	Meshes.cyl(top, 0.3, 0.25, 0.1, Vector3.ZERO, m(C_SLATE, 0.6), 24)
-	# Brot-Schild auf dem Dach
-	var loaf := Meshes.sphere(root, 0.32, Vector3(0.55, 1.86, -0.2), m(Color("#d9a35a"), 0.75), Vector3(1.4, 0.62, 0.85))
-	loaf.name = "loaf"
-	for k in 3:
-		var cut := Meshes.box(root, Vector3(0.05, 0.03, 0.3), Vector3(0.3 + k * 0.25, 2.05, -0.2), m(Color("#efd29a"), 0.8))
-		cut.rotation.y = 0.5
+	# Lüftungsgeräte auf dem Dach
+	for k in 2:
+		rbox(root, Vector3(0.6, 0.3, 0.5), Vector3(0.3 + k * 0.75, 1.81, -0.5), 0.02, m(C_SLATE_L, 0.4))
+		var gr := Meshes.cyl(root, 0.17, 0.17, 0.03, Vector3(0.3 + k * 0.75, 1.97, -0.5), m(C_SLATE, 0.5), 18)
+		gr.name = "grill"
+	# Rohrleitung
+	var pipe := Meshes.cyl(root, 0.05, 0.05, 1.4, Vector3(1.7, 1.0, 0.6), m(C_SLATE_L, 0.4), 12)
+	pipe.name = "pipe"
 	lamp(root, Vector3(1.4, 1.95, -1.25))
 
 # ---------------------------------------------------------------- Verkaufsstand
@@ -654,17 +668,14 @@ static func _sell1(root: Node3D) -> void:
 		Meshes.box(root, Vector3(0.025, 0.6, 0.01), Vector3(-0.6 + k * 0.4, 0.52, 0.705), m(C_WOOD_D, 0.8))
 	# Pfosten
 	for p in [Vector2(-0.8, 0.7), Vector2(0.8, 0.7), Vector2(-0.8, -0.65), Vector2(0.8, -0.65)]:
-		Meshes.cyl(root, 0.035, 0.04, 1.65, Vector3(p.x, 0.98, p.y), m(C_CREAM, 0.6), 12)
-	# Markise: abwechselnd Creme und Bananengelb, leicht geneigt
+		Meshes.cyl(root, 0.03, 0.03, 1.65, Vector3(p.x, 0.98, p.y), m(C_SLATE_L, 0.4), 12)
+	# Markise aus Segeltuch: Grün/Naturweiß gestreift, mit Volant
 	var aw := node(root, "aw", Vector3(0, 1.82, 0.02))
 	aw.rotation.x = 0.12
 	for k in 6:
-		var col := C_BANANA if k % 2 == 0 else C_CREAM
-		rbox(aw, Vector3(0.31, 0.07, 1.7), Vector3(-0.78 + k * 0.312, 0, 0), 0.03, m(col, 0.75))
-	for k in 6:
-		var col2 := C_BANANA if k % 2 == 0 else C_CREAM
-		var fl := Meshes.sphere(aw, 0.155, Vector3(-0.78 + k * 0.312, -0.03, 0.86), m(col2, 0.75), Vector3(1.0, 0.55, 0.4))
-		fl.name = "flap"
+		var col := C_SAGE if k % 2 == 0 else Color("#d9d5c9")
+		rbox(aw, Vector3(0.312, 0.03, 1.7), Vector3(-0.78 + k * 0.312, 0, 0), 0.005, m(col, 0.9))
+		rbox(aw, Vector3(0.312, 0.14, 0.02), Vector3(-0.78 + k * 0.312, -0.08, 0.85), 0.005, m(col, 0.9))
 	# Kasse mit Schublade
 	var reg := node(root, "reg", Vector3(0.35, 0.95, 0.4))
 	rbox(reg, Vector3(0.36, 0.22, 0.28), Vector3(0, 0.12, 0), 0.05, m(C_SLATE_L, 0.6))
@@ -678,16 +689,10 @@ static func _sell1(root: Node3D) -> void:
 		for j in 3:
 			banana(root, Vector3(cx - 0.06 + j * 0.05, 1.08, 0.38 + (j - 1) * 0.06), 0.9).rotation.y = j * 0.6
 	rbox(root, Vector3(0.5, 0.3, 0.4), Vector3(-0.3, 0.34, -0.4), 0.04, m(C_WOOD_D, 0.8))
-	# Drehendes Schild oben: runde Scheibe mit Banane
-	var sign := node(root, "sign", Vector3(0, 2.25, 0), true)
-	Meshes.cyl(sign, 0.02, 0.02, 0.3, Vector3(0, -0.15, 0), m(C_SLATE, 0.6), 8)
-	var disc := Meshes.cyl(sign, 0.28, 0.28, 0.06, Vector3(0, 0.15, 0), m(C_CREAM, 0.6), 32)
-	disc.rotation.x = PI / 2
-	var ring := Meshes.cyl(sign, 0.3, 0.3, 0.04, Vector3(0, 0.15, 0), m(C_BANANA, 0.6), 32)
-	ring.rotation.x = PI / 2
-	for sz in [0.04, -0.04]:
-		var bb := banana(sign, Vector3(0, 0.15, sz), 1.5)
-		bb.rotation.z = 0.4
+	# Schildtafel über der Theke (statisch)
+	node(root, "sign", Vector3(0, 2.25, 0), true)
+	rbox(root, Vector3(1.2, 0.22, 0.04), Vector3(0, 1.62, 0.79), 0.01, m(C_SAGE, 0.7))
+	rbox(root, Vector3(1.1, 0.03, 0.05), Vector3(0, 1.62, 0.8), 0.005, m(Color("#d9d5c9"), 0.7))
 	lamp(root, Vector3(0.82, 1.06, -0.2))
 
 # ---------------------------------------------------------------- Lager

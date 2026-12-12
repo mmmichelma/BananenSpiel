@@ -15,7 +15,7 @@ static func outline_mat() -> ShaderMaterial:
 	return outline
 
 ## Farbe kräftiger machen (Comic-Palette)
-static func punch(c: Color, sat := 1.04, val := 1.0) -> Color:
+static func punch(c: Color, sat := 0.9, val := 0.96) -> Color:
 	var h := c.h
 	var s := clampf(c.s * sat, 0, 1)
 	var v := clampf(c.v * val, 0, 1)
@@ -33,13 +33,10 @@ static func style(m: StandardMaterial3D, keep_tex := false) -> void:
 	# leichter Glanz, Metall wirkt als glatter Lack
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	if m.metallic > 0.3:
-		m.albedo_color = m.albedo_color.lightened(0.1 * m.metallic)
-	m.metallic = minf(m.metallic, 0.15)
-	m.roughness = clampf(m.roughness, 0.45, 0.85)
-	m.rim_enabled = true
-	m.rim = 0.25
-	m.rim_tint = 0.6
+	# Realistischer: echtes Metall erlaubt, kein weicher Randschein
+	m.metallic = minf(m.metallic, 0.6)
+	m.roughness = clampf(m.roughness, 0.3, 0.9)
+	m.rim_enabled = false
 	m.normal_enabled = false
 	m.normal_texture = null
 	m.roughness_texture = null
