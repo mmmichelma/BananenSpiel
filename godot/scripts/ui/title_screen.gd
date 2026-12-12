@@ -130,6 +130,7 @@ func _build() -> void:
 		box.add_child(h)
 		_btn(h, "  Start  ", func():
 			eng.new_game(opt.map, opt.scn, int(opt.level))
+			eng.tut.restart()
 			_start(), UiTheme.BANANA).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_btn(h, "  Abbrechen  ", func():
 			mode = "main"

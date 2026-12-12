@@ -29,6 +29,7 @@ var save_t := 0.0
 var emit_t := 0.0
 var pid: String = Sim.LOCAL   # eigene Spieler-Kennung (online: Konto-ID)
 var net: NetPlay
+var tut: Tutorial
 var ui_hit: Callable          # liefert true, wenn an dieser Stelle die Oberfläche liegt
 
 # ---- Laufen (wie engine.ts updateWalk)
@@ -87,6 +88,7 @@ func _ready() -> void:
 	set_view(settings.get("view", "walk"))
 	apply_settings()
 	net = NetPlay.new(self)
+	tut = Tutorial.new(self)
 	add_child(net)
 	net.changed.connect(func(): changed.emit())
 	if not Engine.has_meta("no_net"):
@@ -447,6 +449,8 @@ func _process(dt: float) -> void:
 	emit_t += dt
 	if emit_t > 0.25:
 		emit_t = 0.0
+		if tut:
+			tut.update()
 		changed.emit()
 
 const CMD_SOUND := {"take": "grab", "peel": "peel", "sellHand": "sell", "place": "build", "belts": "build", "paste": "build",

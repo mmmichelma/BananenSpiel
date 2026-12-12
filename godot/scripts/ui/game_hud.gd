@@ -60,6 +60,11 @@ var tracker: Button
 var tr_title: Label
 var tr_text: Label
 var tr_bar: ProgressBar
+var tut_card: PanelContainer
+var tut_head: Label
+var tut_title: Label
+var tut_text: Label
+var tut_bar: ProgressBar
 var last_level := -1
 var title: TitleScreen
 var top_left: Control
@@ -102,6 +107,7 @@ func _init(e: GameEngine) -> void:
 		panels[k] = m
 		root.add_child(m)
 	_tracker()
+	_tut_card()
 	var fl := Label.new()
 	fl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	fl.position = Vector2(-90, -30)
@@ -571,12 +577,64 @@ func _tracker() -> void:
 	tr_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(tr_bar)
 
+func _tut_card() -> void:
+	tut_card = PanelContainer.new()
+	tut_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	tut_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tut_card.offset_top = 66
+	tut_card.custom_minimum_size = Vector2(470, 0)
+	tut_card.add_theme_stylebox_override("panel", UiTheme.box(Color("#fff3c4"), 16, 3, 4, 12))
+	tut_card.visible = false
+	root.add_child(tut_card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	tut_card.add_child(v)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	tut_head = Label.new()
+	tut_head.add_theme_font_size_override("font_size", 14)
+	tut_head.add_theme_color_override("font_color", UiTheme.MUTED)
+	tut_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(tut_head)
+	var sk := Button.new()
+	sk.text = " Überspringen "
+	sk.flat = true
+	sk.add_theme_font_size_override("font_size", 14)
+	sk.add_theme_color_override("font_color", UiTheme.MUTED)
+	sk.pressed.connect(func(): eng.tut.skip())
+	h.add_child(sk)
+	tut_title = Label.new()
+	tut_title.add_theme_font_override("font", UiTheme.font_bold)
+	tut_title.add_theme_font_size_override("font_size", 20)
+	v.add_child(tut_title)
+	tut_text = Label.new()
+	tut_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tut_text.custom_minimum_size.x = 440
+	tut_text.add_theme_font_size_override("font_size", 16)
+	v.add_child(tut_text)
+	tut_bar = ProgressBar.new()
+	tut_bar.show_percentage = false
+	tut_bar.custom_minimum_size = Vector2(0, 10)
+	tut_bar.max_value = 1.0
+	tut_bar.add_theme_stylebox_override("background", UiTheme.box(Color("#efe2c4"), 6, 0, 0, 0))
+	tut_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.BANANA, 6, 0, 0, 0))
+	v.add_child(tut_bar)
+
 func _refresh_tracker() -> void:
 	var t := GoalsPanel.tracker(eng.sim)
 	var covered := menu_panel.visible or online.panel.visible or look.visible or title.visible
 	for m in panels.values():
 		covered = covered or m.visible
-	tracker.visible = not t.is_empty() and not covered
+	var tv: Dictionary = eng.tut.view if eng.tut else {}
+	tut_card.visible = not tv.is_empty() and not covered
+	if tut_card.visible:
+		tut_head.text = "Tutorial · Schritt %d von %d" % [tv.i + 1, tv.n]
+		tut_title.text = tv.title
+		tut_text.text = tv.text
+		tut_bar.visible = tv.progress >= 0.0
+		tut_bar.value = maxf(0.0, tv.progress)
+		tut_card.reset_size()
+	tracker.visible = not t.is_empty() and not covered and tv.is_empty()
 	if t.is_empty():
 		return
 	tr_title.text = t[0]

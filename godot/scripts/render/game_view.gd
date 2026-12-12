@@ -252,6 +252,74 @@ func render(dt: float, alpha: float) -> void:
 	_update_day_night()
 	belts.update(sim, time, alpha, view_rect)
 	_update_buildings(dt)
+	_update_beacon()
+
+## Gelber Tutorial-Pfeil mit Puls-Ring
+var beacon: Node3D
+var beacon_target = null
+var beacon_ring: MeshInstance3D
+func set_beacon(t) -> void:
+	beacon_target = t
+	if t == null:
+		if beacon:
+			beacon.visible = false
+		return
+	if beacon == null:
+		beacon = Node3D.new()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("#ffd21f")
+		mat.emission_enabled = true
+		mat.emission = Color("#ffb000")
+		mat.emission_energy_multiplier = 0.7
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.5
+		cm.height = 0.85
+		cone.mesh = cm
+		cone.rotation.x = PI
+		cone.position.y = 0.42
+		cone.material_override = mat
+		beacon.add_child(cone)
+		var shaft := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.18
+		sm.bottom_radius = 0.18
+		sm.height = 0.8
+		shaft.mesh = sm
+		shaft.position.y = 1.2
+		shaft.material_override = mat
+		beacon.add_child(shaft)
+		for m in [cone, shaft]:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.material_overlay = Toon.outline_mat()
+		beacon_ring = MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.72
+		tm.outer_radius = 0.84
+		beacon_ring.mesh = tm
+		var rm := StandardMaterial3D.new()
+		rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rm.albedo_color = Color("#ffd21f")
+		beacon_ring.material_override = rm
+		beacon_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beacon.add_child(beacon_ring)
+		add_child(beacon)
+	beacon.visible = true
+
+func _update_beacon() -> void:
+	if beacon == null or beacon_target == null or not beacon.visible:
+		return
+	var t: Vector2 = beacon_target
+	var h := ground_height(t.x, t.y)
+	var bob := absf(sin(time * 3.0)) * 0.5
+	beacon.position = Vector3(t.x, h + 1.6 + bob, t.y)
+	beacon.rotation.y = time * 1.5
+	beacon_ring.position.y = -1.5 - bob
+	var ph := fmod(time * 0.8, 1.0)
+	beacon_ring.scale = Vector3.ONE * (1.0 + ph * 0.7)
+	(beacon_ring.material_override as StandardMaterial3D).albedo_color.a = 0.9 * (1.0 - ph)
 
 ## Tag und Nacht wie auf der Website: dieselbe Tageszeit wie in der Simulation (Strom-Verkauf)
 var _last_day := -1.0
