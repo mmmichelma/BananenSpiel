@@ -1,0 +1,3070 @@
+{
+ "APPRENTICE_RATE": [
+  0,
+  0.6,
+  1.2,
+  2.5,
+  5,
+  10
+ ],
+ "AUTOGRAB_RATE": [
+  0,
+  0.5,
+  1,
+  2,
+  4
+ ],
+ "AUTOMATION_PRICE": 5,
+ "BELT_TIERS": [
+  {
+   "name": "Standard",
+   "price": 6,
+   "cap": 4,
+   "speed": 0.5,
+   "color": "#c9a227"
+  },
+  {
+   "name": "Schnell",
+   "price": 40,
+   "cap": 4,
+   "speed": 1.25,
+   "color": "#d94040"
+  },
+  {
+   "name": "Turbo",
+   "price": 200,
+   "cap": 6,
+   "speed": 2.5,
+   "color": "#3a7bd5"
+  },
+  {
+   "name": "Industriell",
+   "price": 900,
+   "cap": 10,
+   "speed": 5,
+   "color": "#9b59b6"
+  },
+  {
+   "name": "Hyper",
+   "price": 4500,
+   "cap": 20,
+   "speed": 10,
+   "color": "#19d3e6"
+  },
+  {
+   "name": "Quanten",
+   "price": 25000,
+   "cap": 30,
+   "speed": 15,
+   "color": "#ff4fd8"
+  },
+  {
+   "name": "Plasma",
+   "price": 120000,
+   "cap": 60,
+   "speed": 15,
+   "color": "#7dff3a"
+  },
+  {
+   "name": "Warp",
+   "price": 600000,
+   "cap": 200,
+   "speed": 15,
+   "color": "#ff8a1f"
+  },
+  {
+   "name": "Gravitron",
+   "price": 3000000,
+   "cap": 800,
+   "speed": 15,
+   "color": "#ffffff"
+  },
+  {
+   "name": "Singularität",
+   "price": 15000000,
+   "cap": 2000,
+   "speed": 15,
+   "color": "#b026ff"
+  }
+ ],
+ "BUILDINGS": {
+  "grab1": {
+   "id": "grab1",
+   "name": "Kleiner Greifarm",
+   "category": "collector",
+   "price": 1000,
+   "w": 2,
+   "h": 2,
+   "speed": 1,
+   "radius": 3,
+   "upgradable": true,
+   "desc": "Greift Bananen aus dem Haufen."
+  },
+  "grab2": {
+   "id": "grab2",
+   "name": "Doppelgreifarm",
+   "category": "collector",
+   "price": 7500,
+   "w": 2,
+   "h": 2,
+   "speed": 3,
+   "radius": 4,
+   "upgradable": true,
+   "desc": "Zwei Arme, doppelt so fleißig."
+  },
+  "vacuum": {
+   "id": "vacuum",
+   "name": "Bananensauger",
+   "category": "collector",
+   "price": 40000,
+   "w": 2,
+   "h": 2,
+   "speed": 10,
+   "radius": 4,
+   "upgradable": true,
+   "desc": "Saugt Bananen durch einen Schlauch."
+  },
+  "robot": {
+   "id": "robot",
+   "name": "Sammelroboter",
+   "category": "collector",
+   "price": 200000,
+   "w": 3,
+   "h": 3,
+   "speed": 25,
+   "radius": 5,
+   "upgradable": true,
+   "desc": "Ein Roboter mit vier Greifern."
+  },
+  "digger": {
+   "id": "digger",
+   "name": "Industrieller Bagger",
+   "category": "collector",
+   "price": 900000,
+   "w": 3,
+   "h": 3,
+   "speed": 100,
+   "radius": 6,
+   "upgradable": true,
+   "desc": "Schaufelt ganze Ladungen."
+  },
+  "mega": {
+   "id": "mega",
+   "name": "Mega-Sammler",
+   "category": "collector",
+   "price": 9000000,
+   "w": 4,
+   "h": 4,
+   "speed": 500,
+   "radius": 8,
+   "upgradable": true,
+   "desc": "Ein riesiges Schaufelrad."
+  },
+  "tower": {
+   "id": "tower",
+   "name": "Saugturm",
+   "category": "collector",
+   "price": 450000,
+   "w": 4,
+   "h": 4,
+   "speed": 60,
+   "radius": 7,
+   "upgradable": true,
+   "big": true,
+   "desc": "Ein hoher Turm mit schwenkbarem Saugrüssel."
+  },
+  "crane": {
+   "id": "crane",
+   "name": "Portalkran",
+   "category": "collector",
+   "price": 3000000,
+   "w": 5,
+   "h": 5,
+   "speed": 250,
+   "radius": 9,
+   "upgradable": true,
+   "big": true,
+   "desc": "Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg."
+  },
+  "wheel": {
+   "id": "wheel",
+   "name": "Schaufelradbagger",
+   "category": "collector",
+   "price": 30000000,
+   "w": 6,
+   "h": 6,
+   "speed": 750,
+   "radius": 16,
+   "upgradable": true,
+   "big": true,
+   "desc": "Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg."
+  },
+  "peeler": {
+   "id": "peeler",
+   "name": "Schälmaschine",
+   "category": "machine",
+   "price": 1000,
+   "w": 2,
+   "h": 2,
+   "speed": 3,
+   "inStage": 0,
+   "upgradable": true,
+   "desc": "Roh → Geschält"
+  },
+  "cutter": {
+   "id": "cutter",
+   "name": "Schneidemaschine",
+   "category": "machine",
+   "price": 3000,
+   "w": 3,
+   "h": 3,
+   "speed": 3,
+   "inStage": 1,
+   "upgradable": true,
+   "desc": "Geschält → Geschnitten"
+  },
+  "mixer": {
+   "id": "mixer",
+   "name": "Smoothie-Mixer",
+   "category": "machine",
+   "price": 4000,
+   "w": 2,
+   "h": 2,
+   "speed": 3,
+   "inStage": 1,
+   "outStage": 11,
+   "only": true,
+   "upgradable": true,
+   "desc": "Geschält → Smoothie (schnelles Geld)"
+  },
+  "fryer": {
+   "id": "fryer",
+   "name": "Chips-Fritteuse",
+   "category": "machine",
+   "price": 7500,
+   "w": 3,
+   "h": 3,
+   "speed": 3,
+   "inStage": 2,
+   "outStage": 10,
+   "only": true,
+   "upgradable": true,
+   "desc": "Geschnitten → Chips (schnelles Geld)"
+  },
+  "oven": {
+   "id": "oven",
+   "name": "Backofen",
+   "category": "machine",
+   "price": 6000,
+   "w": 4,
+   "h": 4,
+   "speed": 2,
+   "inStage": 2,
+   "upgradable": true,
+   "desc": "Geschnitten → Gebacken"
+  },
+  "caramel": {
+   "id": "caramel",
+   "name": "Karamellisierer",
+   "category": "machine",
+   "price": 7500,
+   "w": 4,
+   "h": 4,
+   "speed": 2,
+   "inStage": 3,
+   "upgradable": true,
+   "desc": "Gebacken → Karamellisiert"
+  },
+  "choco": {
+   "id": "choco",
+   "name": "Schokoladenmaschine",
+   "category": "machine",
+   "price": 20000,
+   "w": 5,
+   "h": 5,
+   "speed": 2,
+   "inStage": 4,
+   "upgradable": true,
+   "desc": "Karamellisiert → Schokoliert"
+  },
+  "glaze": {
+   "id": "glaze",
+   "name": "Glasiermaschine",
+   "category": "machine",
+   "price": 50000,
+   "w": 5,
+   "h": 5,
+   "speed": 2,
+   "inStage": 5,
+   "upgradable": true,
+   "desc": "Schokoliert → Glasiert"
+  },
+  "refine": {
+   "id": "refine",
+   "name": "Veredelungsmaschine",
+   "category": "machine",
+   "price": 100000,
+   "w": 6,
+   "h": 6,
+   "speed": 2,
+   "inStage": 6,
+   "upgradable": true,
+   "desc": "Glasiert → Veredelt"
+  },
+  "pack": {
+   "id": "pack",
+   "name": "Verpackungsmaschine",
+   "category": "machine",
+   "price": 250000,
+   "w": 6,
+   "h": 6,
+   "speed": 3,
+   "inStage": 7,
+   "upgradable": true,
+   "desc": "Veredelt → Verpackt"
+  },
+  "premium": {
+   "id": "premium",
+   "name": "Premium-Produktionsmaschine",
+   "category": "machine",
+   "price": 375000,
+   "w": 7,
+   "h": 7,
+   "speed": 5,
+   "inStage": 8,
+   "upgradable": true,
+   "desc": "Verpackt → Premium"
+  },
+  "combo1": {
+   "id": "combo1",
+   "name": "Schäl-Schneider",
+   "category": "machine",
+   "price": 5250,
+   "w": 4,
+   "h": 4,
+   "speed": 3,
+   "inStage": 0,
+   "outStage": 2,
+   "upgradable": true,
+   "desc": "Kombi: Roh → Geschält → Geschnitten in einer Maschine."
+  },
+  "combo2": {
+   "id": "combo2",
+   "name": "Back-Straße",
+   "category": "machine",
+   "price": 17500,
+   "w": 5,
+   "h": 5,
+   "speed": 2,
+   "inStage": 2,
+   "outStage": 4,
+   "upgradable": true,
+   "desc": "Kombi: Geschnitten → Gebacken → Karamell."
+  },
+  "combo3": {
+   "id": "combo3",
+   "name": "Edel-Straße",
+   "category": "machine",
+   "price": 250000,
+   "w": 7,
+   "h": 7,
+   "speed": 2,
+   "inStage": 4,
+   "outStage": 7,
+   "upgradable": true,
+   "desc": "Kombi: Karamell → Schoko → Glasiert → Veredelt."
+  },
+  "combo4": {
+   "id": "combo4",
+   "name": "Premium-Straße",
+   "category": "machine",
+   "price": 800000,
+   "w": 8,
+   "h": 8,
+   "speed": 3,
+   "inStage": 7,
+   "outStage": 9,
+   "upgradable": true,
+   "desc": "Kombi: Veredelt → Verpackt → Premium."
+  },
+  "blender": {
+   "id": "blender",
+   "name": "Zutaten-Mischer",
+   "category": "machine",
+   "price": 15000,
+   "w": 3,
+   "h": 3,
+   "speed": 5,
+   "recipes": true,
+   "upgradable": true,
+   "desc": "Stufe 1: Banane + Öl / Mehl / Milch → Chips, Brot, Nektar."
+  },
+  "refiner": {
+   "id": "refiner",
+   "name": "Veredler",
+   "category": "machine",
+   "price": 150000,
+   "w": 5,
+   "h": 5,
+   "speed": 8,
+   "recipes": true,
+   "upgradable": true,
+   "desc": "Stufe 2 (verarbeitet mehrere Stücke gleichzeitig): Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel."
+  },
+  "plasma": {
+   "id": "plasma",
+   "name": "Plasma-Presse",
+   "category": "machine",
+   "price": 2000000,
+   "w": 7,
+   "h": 7,
+   "speed": 16,
+   "recipes": true,
+   "upgradable": true,
+   "desc": "Stufe 3 (Großanlage, viele Stücke gleichzeitig): Veredeltes Produkt + Katalysator → Plasma-Bananenzelle."
+  },
+  "synth": {
+   "id": "synth",
+   "name": "Kern-Synthese",
+   "category": "machine",
+   "price": 30000000,
+   "w": 8,
+   "h": 8,
+   "speed": 30,
+   "recipes": true,
+   "upgradable": true,
+   "big": true,
+   "desc": "Stufe 4 (Großanlage, viele Stücke gleichzeitig): Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern."
+  },
+  "works1": {
+   "id": "works1",
+   "name": "Bananenwerk",
+   "category": "machine",
+   "price": 500000,
+   "w": 8,
+   "h": 8,
+   "speed": 30,
+   "inStage": 0,
+   "outStage": 3,
+   "upgradable": true,
+   "big": true,
+   "desc": "Roh / Geschält / Geschnitten → Gebacken",
+   "how": "Ersetzt Schäler, Schneider und Backofen. Führe einfach rohe Bananen vom Sammler hinein. Heraus kommen Gebackene – die passen direkt ins Süßwarenwerk."
+  },
+  "works2": {
+   "id": "works2",
+   "name": "Süßwarenwerk",
+   "category": "machine",
+   "price": 5000000,
+   "w": 9,
+   "h": 9,
+   "speed": 25,
+   "inStage": 3,
+   "outStage": 6,
+   "upgradable": true,
+   "big": true,
+   "desc": "Gebacken / Karamell / Schoko → Glasiert",
+   "how": "Ersetzt Karamellisierer, Schoko- und Glasiermaschine. Füttere es mit Gebackenen Bananen (kommen aus dem Bananenwerk oder dem Backofen). Heraus kommen Glasierte – die passen direkt ins Veredelungswerk."
+  },
+  "works3": {
+   "id": "works3",
+   "name": "Veredelungswerk",
+   "category": "machine",
+   "price": 12500000,
+   "w": 10,
+   "h": 10,
+   "speed": 20,
+   "inStage": 6,
+   "outStage": 9,
+   "upgradable": true,
+   "big": true,
+   "desc": "Glasiert / Veredelt / Verpackt → Premium",
+   "how": "Ersetzt Veredelung, Verpackung und Premium-Maschine. Füttere es mit Glasierten Bananen (kommen aus dem Süßwarenwerk oder der Glasiermaschine). Heraus kommt direkt Premium – das Wertvollste."
+  },
+  "works4": {
+   "id": "works4",
+   "name": "Plasmawerk",
+   "category": "machine",
+   "price": 150000000,
+   "w": 11,
+   "h": 11,
+   "speed": 6,
+   "inStage": 9,
+   "outStage": 27,
+   "only": true,
+   "upgradable": true,
+   "big": true,
+   "desc": "Premium → Plasma → Fusions-Kern",
+   "how": "Die Stufe nach dem Veredelungswerk. Füttere es mit Premium-Bananen (kommen aus dem Veredelungswerk). Drinnen werden sie zu Plasma und dann zum Fusions-Bananen-Kern – ganz ohne Katalysator oder Helium. Die Kerne fährst du per Band in den Bananen-Fusionsreaktor: der zahlt sie aus und zündet die Fusion (viel Strom, +50 % Erlös, +25 % Tempo)."
+  },
+  "reactor": {
+   "id": "reactor",
+   "name": "Bananen-Fusionsreaktor",
+   "category": "machine",
+   "price": 300000000,
+   "w": 15,
+   "h": 15,
+   "speed": 120,
+   "inStage": 0,
+   "outStage": 9,
+   "upgradable": true,
+   "big": true,
+   "kw": 300,
+   "desc": "Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt, schickt es über den Ausgang weiter (am besten zum Raumhafen) und liefert 300 kW Strom.",
+   "how": "Das letzte Glied der Kette: Fahre die Fusions-Kerne aus dem Plasmawerk hier hinein (Eingang mit dem grünen Pfeil). Am Ausgang ein Band zum Bananen-Raumhafen legen – der schießt die Ware ins Weltall. Jeder Kern zündet die Fusion und kommt als leuchtende Sternen-Banane (12.000 $) hinten raus – die kauft nur der Raumhafen. Die Fusion brennt: viel Strom, +50 % Erlös und +25 % Tempo für die ganze Fabrik."
+  },
+  "base": {
+   "id": "base",
+   "name": "Bananen-Base",
+   "category": "sell",
+   "price": 0,
+   "w": 4,
+   "h": 3,
+   "rate": 20,
+   "hidden": true,
+   "fixed": true,
+   "desc": "Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s)."
+  },
+  "sell1": {
+   "id": "sell1",
+   "name": "Standard-Verkauf",
+   "category": "sell",
+   "price": 2500,
+   "w": 2,
+   "h": 2,
+   "rate": 10,
+   "desc": "Verkauft 10 Bananen/s. Nimmt von allen Seiten an."
+  },
+  "sell2": {
+   "id": "sell2",
+   "name": "Großhandel",
+   "category": "sell",
+   "price": 75000,
+   "w": 3,
+   "h": 3,
+   "rate": 50,
+   "desc": "Verkauft 50 Bananen/s."
+  },
+  "sell3": {
+   "id": "sell3",
+   "name": "Exportzentrum",
+   "category": "sell",
+   "price": 1250000,
+   "w": 3,
+   "h": 3,
+   "rate": 250,
+   "desc": "Verkauft 250 Bananen/s."
+  },
+  "sell4": {
+   "id": "sell4",
+   "name": "Globales Vertriebszentrum",
+   "category": "sell",
+   "price": 10000000,
+   "w": 4,
+   "h": 4,
+   "rate": 1000,
+   "desc": "Verkauft 1.000 Bananen/s."
+  },
+  "solarmini": {
+   "id": "solarmini",
+   "name": "Solarmodul (klein)",
+   "category": "power",
+   "price": 40,
+   "w": 1,
+   "h": 1,
+   "kw": 2,
+   "desc": "Ohne Strom läuft keine Maschine! Liefert 2 kW."
+  },
+  "solar": {
+   "id": "solar",
+   "name": "Solarfeld (mittel)",
+   "category": "power",
+   "price": 1500,
+   "w": 3,
+   "h": 3,
+   "kw": 30,
+   "desc": "Sechs Module: liefert 30 kW Strom."
+  },
+  "solarpark": {
+   "id": "solarpark",
+   "name": "Solarpark (groß)",
+   "category": "power",
+   "price": 6000,
+   "w": 5,
+   "h": 5,
+   "kw": 100,
+   "desc": "Nachgeführte Modulreihen: liefert 100 kW Strom."
+  },
+  "biogen": {
+   "id": "biogen",
+   "name": "Bananen-Generator",
+   "category": "power",
+   "price": 300,
+   "w": 2,
+   "h": 2,
+   "kw": 12,
+   "desc": "Verbrennt rohe Bananen (1 alle 4 s) und liefert 12 kW – für die ersten Nächte. Bananen per Band zuführen."
+  },
+  "battery": {
+   "id": "battery",
+   "name": "Akku-Speicher",
+   "category": "accu",
+   "price": 7500,
+   "w": 3,
+   "h": 3,
+   "store": 10,
+   "desc": "Speichert Überschuss-Strom für die Nacht: 10 kWh."
+  },
+  "bigbattery": {
+   "id": "bigbattery",
+   "name": "Großspeicher",
+   "category": "accu",
+   "price": 50000,
+   "w": 5,
+   "h": 5,
+   "store": 100,
+   "desc": "Große Batteriehalle: speichert 100 kWh für die Nacht."
+  },
+  "burner": {
+   "id": "burner",
+   "name": "Schalen-Kraftwerk",
+   "category": "power",
+   "price": 50000,
+   "w": 5,
+   "h": 5,
+   "kw": 400,
+   "big": true,
+   "desc": "Verbrennt Bananenschalen: 400 kW Strom."
+  },
+  "port": {
+   "id": "port",
+   "name": "Bananen-Raumhafen",
+   "category": "sell",
+   "price": 30000000,
+   "w": 11,
+   "h": 11,
+   "rate": 5000,
+   "big": true,
+   "desc": "Schießt Bananen per Rakete ins Weltall (5.000/s) – ohne LKW und Straße. Ideal hinter dem Bananen-Fusionsreaktor."
+  },
+  "airport": {
+   "id": "airport",
+   "name": "Frachtflughafen",
+   "category": "export",
+   "price": 1250000,
+   "w": 22,
+   "h": 9,
+   "big": true,
+   "desc": "Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus."
+  },
+  "fusion": {
+   "id": "fusion",
+   "name": "Fusionsreaktor",
+   "category": "power",
+   "price": 20000000,
+   "w": 11,
+   "h": 11,
+   "big": true,
+   "desc": "Riesiges Kraftwerk: liefert ständig 6.000 kW Strom – ganz ohne Brennstoff, wie die anderen Kraftwerke."
+  },
+  "depot": {
+   "id": "depot",
+   "name": "Zutaten-Lieferstation",
+   "category": "supply",
+   "price": 1500,
+   "w": 2,
+   "h": 2,
+   "rate": 6,
+   "desc": "Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück."
+  },
+  "buffer": {
+   "id": "buffer",
+   "name": "Puffer",
+   "category": "storage",
+   "hidden": true,
+   "price": 100,
+   "w": 1,
+   "h": 1,
+   "capacity": 50,
+   "rate": 20,
+   "desc": "Kleiner Zwischenspeicher (50)."
+  },
+  "storage": {
+   "id": "storage",
+   "name": "Lager",
+   "category": "storage",
+   "hidden": true,
+   "price": 1500,
+   "w": 2,
+   "h": 2,
+   "capacity": 1000,
+   "rate": 60,
+   "desc": "Großes Lager (1.000)."
+  },
+  "silo": {
+   "id": "silo",
+   "name": "Bananensilo",
+   "category": "storage",
+   "hidden": true,
+   "price": 40000,
+   "w": 3,
+   "h": 3,
+   "capacity": 20000,
+   "rate": 400,
+   "desc": "Riesiges Silo (20.000)."
+  },
+  "splitter": {
+   "id": "splitter",
+   "name": "Förderbandteiler",
+   "category": "logistic",
+   "price": 20,
+   "w": 1,
+   "h": 1,
+   "desc": "Teilt ein Band auf vorne, rechts und links – gleichmäßig oder mit Vorfahrt. Auch direkt auf ein Band setzbar."
+  },
+  "merger": {
+   "id": "merger",
+   "name": "Förderbandverbinder",
+   "category": "logistic",
+   "price": 20,
+   "w": 1,
+   "h": 1,
+   "desc": "Führt bis zu drei Bänder fair zu einem zusammen."
+  },
+  "filter": {
+   "id": "filter",
+   "name": "Filter",
+   "category": "logistic",
+   "price": 100,
+   "w": 1,
+   "h": 1,
+   "desc": "Gewählte Zustände gehen geradeaus, alle anderen zur Seite."
+  },
+  "crossing": {
+   "id": "crossing",
+   "name": "Kreuzung",
+   "category": "logistic",
+   "price": 30,
+   "w": 1,
+   "h": 1,
+   "desc": "Zwei Bänder kreuzen sich, ohne sich zu vermischen."
+  },
+  "tunnelIn": {
+   "id": "tunnelIn",
+   "name": "Tunnel-Eingang",
+   "category": "logistic",
+   "price": 50,
+   "w": 1,
+   "h": 1,
+   "desc": "Unterirdisches Band – verbindet sich mit dem nächsten Ausgang (max. 6 Felder)."
+  },
+  "tunnelOut": {
+   "id": "tunnelOut",
+   "name": "Tunnel-Ausgang",
+   "category": "logistic",
+   "price": 50,
+   "w": 1,
+   "h": 1,
+   "desc": "Ende eines unterirdischen Bandes."
+  }
+ },
+ "BUILDING_LIST": [
+  {
+   "id": "grab1",
+   "name": "Kleiner Greifarm",
+   "category": "collector",
+   "price": 1000,
+   "w": 2,
+   "h": 2,
+   "speed": 1,
+   "radius": 3,
+   "upgradable": true,
+   "desc": "Greift Bananen aus dem Haufen."
+  },
+  {
+   "id": "grab2",
+   "name": "Doppelgreifarm",
+   "category": "collector",
+   "price": 7500,
+   "w": 2,
+   "h": 2,
+   "speed": 3,
+   "radius": 4,
+   "upgradable": true,
+   "desc": "Zwei Arme, doppelt so fleißig."
+  },
+  {
+   "id": "vacuum",
+   "name": "Bananensauger",
+   "category": "collector",
+   "price": 40000,
+   "w": 2,
+   "h": 2,
+   "speed": 10,
+   "radius": 4,
+   "upgradable": true,
+   "desc": "Saugt Bananen durch einen Schlauch."
+  },
+  {
+   "id": "robot",
+   "name": "Sammelroboter",
+   "category": "collector",
+   "price": 200000,
+   "w": 3,
+   "h": 3,
+   "speed": 25,
+   "radius": 5,
+   "upgradable": true,
+   "desc": "Ein Roboter mit vier Greifern."
+  },
+  {
+   "id": "digger",
+   "name": "Industrieller Bagger",
+   "category": "collector",
+   "price": 900000,
+   "w": 3,
+   "h": 3,
+   "speed": 100,
+   "radius": 6,
+   "upgradable": true,
+   "desc": "Schaufelt ganze Ladungen."
+  },
+  {
+   "id": "mega",
+   "name": "Mega-Sammler",
+   "category": "collector",
+   "price": 9000000,
+   "w": 4,
+   "h": 4,
+   "speed": 500,
+   "radius": 8,
+   "upgradable": true,
+   "desc": "Ein riesiges Schaufelrad."
+  },
+  {
+   "id": "tower",
+   "name": "Saugturm",
+   "category": "collector",
+   "price": 450000,
+   "w": 4,
+   "h": 4,
+   "speed": 60,
+   "radius": 7,
+   "upgradable": true,
+   "big": true,
+   "desc": "Ein hoher Turm mit schwenkbarem Saugrüssel."
+  },
+  {
+   "id": "crane",
+   "name": "Portalkran",
+   "category": "collector",
+   "price": 3000000,
+   "w": 5,
+   "h": 5,
+   "speed": 250,
+   "radius": 9,
+   "upgradable": true,
+   "big": true,
+   "desc": "Riesiger Kran: die Laufkatze greift ganze Ladungen aus dem Berg."
+  },
+  {
+   "id": "wheel",
+   "name": "Schaufelradbagger",
+   "category": "collector",
+   "price": 30000000,
+   "w": 6,
+   "h": 6,
+   "speed": 750,
+   "radius": 16,
+   "upgradable": true,
+   "big": true,
+   "desc": "Das größte Fahrzeug der Welt: Schaufelrad am Ausleger, frisst sich durch den Berg."
+  },
+  {
+   "id": "peeler",
+   "name": "Schälmaschine",
+   "category": "machine",
+   "price": 1000,
+   "w": 2,
+   "h": 2,
+   "speed": 3,
+   "inStage": 0,
+   "upgradable": true,
+   "desc": "Roh → Geschält"
+  },
+  {
+   "id": "cutter",
+   "name": "Schneidemaschine",
+   "category": "machine",
+   "price": 3000,
+   "w": 3,
+   "h": 3,
+   "speed": 3,
+   "inStage": 1,
+   "upgradable": true,
+   "desc": "Geschält → Geschnitten"
+  },
+  {
+   "id": "mixer",
+   "name": "Smoothie-Mixer",
+   "category": "machine",
+   "price": 4000,
+   "w": 2,
+   "h": 2,
+   "speed": 3,
+   "inStage": 1,
+   "outStage": 11,
+   "only": true,
+   "upgradable": true,
+   "desc": "Geschält → Smoothie (schnelles Geld)"
+  },
+  {
+   "id": "fryer",
+   "name": "Chips-Fritteuse",
+   "category": "machine",
+   "price": 7500,
+   "w": 3,
+   "h": 3,
+   "speed": 3,
+   "inStage": 2,
+   "outStage": 10,
+   "only": true,
+   "upgradable": true,
+   "desc": "Geschnitten → Chips (schnelles Geld)"
+  },
+  {
+   "id": "oven",
+   "name": "Backofen",
+   "category": "machine",
+   "price": 6000,
+   "w": 4,
+   "h": 4,
+   "speed": 2,
+   "inStage": 2,
+   "upgradable": true,
+   "desc": "Geschnitten → Gebacken"
+  },
+  {
+   "id": "caramel",
+   "name": "Karamellisierer",
+   "category": "machine",
+   "price": 7500,
+   "w": 4,
+   "h": 4,
+   "speed": 2,
+   "inStage": 3,
+   "upgradable": true,
+   "desc": "Gebacken → Karamellisiert"
+  },
+  {
+   "id": "choco",
+   "name": "Schokoladenmaschine",
+   "category": "machine",
+   "price": 20000,
+   "w": 5,
+   "h": 5,
+   "speed": 2,
+   "inStage": 4,
+   "upgradable": true,
+   "desc": "Karamellisiert → Schokoliert"
+  },
+  {
+   "id": "glaze",
+   "name": "Glasiermaschine",
+   "category": "machine",
+   "price": 50000,
+   "w": 5,
+   "h": 5,
+   "speed": 2,
+   "inStage": 5,
+   "upgradable": true,
+   "desc": "Schokoliert → Glasiert"
+  },
+  {
+   "id": "refine",
+   "name": "Veredelungsmaschine",
+   "category": "machine",
+   "price": 100000,
+   "w": 6,
+   "h": 6,
+   "speed": 2,
+   "inStage": 6,
+   "upgradable": true,
+   "desc": "Glasiert → Veredelt"
+  },
+  {
+   "id": "pack",
+   "name": "Verpackungsmaschine",
+   "category": "machine",
+   "price": 250000,
+   "w": 6,
+   "h": 6,
+   "speed": 3,
+   "inStage": 7,
+   "upgradable": true,
+   "desc": "Veredelt → Verpackt"
+  },
+  {
+   "id": "premium",
+   "name": "Premium-Produktionsmaschine",
+   "category": "machine",
+   "price": 375000,
+   "w": 7,
+   "h": 7,
+   "speed": 5,
+   "inStage": 8,
+   "upgradable": true,
+   "desc": "Verpackt → Premium"
+  },
+  {
+   "id": "combo1",
+   "name": "Schäl-Schneider",
+   "category": "machine",
+   "price": 5250,
+   "w": 4,
+   "h": 4,
+   "speed": 3,
+   "inStage": 0,
+   "outStage": 2,
+   "upgradable": true,
+   "desc": "Kombi: Roh → Geschält → Geschnitten in einer Maschine."
+  },
+  {
+   "id": "combo2",
+   "name": "Back-Straße",
+   "category": "machine",
+   "price": 17500,
+   "w": 5,
+   "h": 5,
+   "speed": 2,
+   "inStage": 2,
+   "outStage": 4,
+   "upgradable": true,
+   "desc": "Kombi: Geschnitten → Gebacken → Karamell."
+  },
+  {
+   "id": "combo3",
+   "name": "Edel-Straße",
+   "category": "machine",
+   "price": 250000,
+   "w": 7,
+   "h": 7,
+   "speed": 2,
+   "inStage": 4,
+   "outStage": 7,
+   "upgradable": true,
+   "desc": "Kombi: Karamell → Schoko → Glasiert → Veredelt."
+  },
+  {
+   "id": "combo4",
+   "name": "Premium-Straße",
+   "category": "machine",
+   "price": 800000,
+   "w": 8,
+   "h": 8,
+   "speed": 3,
+   "inStage": 7,
+   "outStage": 9,
+   "upgradable": true,
+   "desc": "Kombi: Veredelt → Verpackt → Premium."
+  },
+  {
+   "id": "blender",
+   "name": "Zutaten-Mischer",
+   "category": "machine",
+   "price": 15000,
+   "w": 3,
+   "h": 3,
+   "speed": 5,
+   "recipes": true,
+   "upgradable": true,
+   "desc": "Stufe 1: Banane + Öl / Mehl / Milch → Chips, Brot, Nektar."
+  },
+  {
+   "id": "refiner",
+   "name": "Veredler",
+   "category": "machine",
+   "price": 150000,
+   "w": 5,
+   "h": 5,
+   "speed": 8,
+   "recipes": true,
+   "upgradable": true,
+   "desc": "Stufe 2 (verarbeitet mehrere Stücke gleichzeitig): Produkt + Schoko / Karamell / Nuss → Schoko-Chips, Kuchen, Riegel."
+  },
+  {
+   "id": "plasma",
+   "name": "Plasma-Presse",
+   "category": "machine",
+   "price": 2000000,
+   "w": 7,
+   "h": 7,
+   "speed": 16,
+   "recipes": true,
+   "upgradable": true,
+   "desc": "Stufe 3 (Großanlage, viele Stücke gleichzeitig): Veredeltes Produkt + Katalysator → Plasma-Bananenzelle."
+  },
+  {
+   "id": "synth",
+   "name": "Kern-Synthese",
+   "category": "machine",
+   "price": 30000000,
+   "w": 8,
+   "h": 8,
+   "speed": 30,
+   "recipes": true,
+   "upgradable": true,
+   "big": true,
+   "desc": "Stufe 4 (Großanlage, viele Stücke gleichzeitig): Plasma-Zelle + Flüssig-Helium → Fusions-Bananen-Kern."
+  },
+  {
+   "id": "works1",
+   "name": "Bananenwerk",
+   "category": "machine",
+   "price": 500000,
+   "w": 8,
+   "h": 8,
+   "speed": 30,
+   "inStage": 0,
+   "outStage": 3,
+   "upgradable": true,
+   "big": true,
+   "desc": "Roh / Geschält / Geschnitten → Gebacken",
+   "how": "Ersetzt Schäler, Schneider und Backofen. Führe einfach rohe Bananen vom Sammler hinein. Heraus kommen Gebackene – die passen direkt ins Süßwarenwerk."
+  },
+  {
+   "id": "works2",
+   "name": "Süßwarenwerk",
+   "category": "machine",
+   "price": 5000000,
+   "w": 9,
+   "h": 9,
+   "speed": 25,
+   "inStage": 3,
+   "outStage": 6,
+   "upgradable": true,
+   "big": true,
+   "desc": "Gebacken / Karamell / Schoko → Glasiert",
+   "how": "Ersetzt Karamellisierer, Schoko- und Glasiermaschine. Füttere es mit Gebackenen Bananen (kommen aus dem Bananenwerk oder dem Backofen). Heraus kommen Glasierte – die passen direkt ins Veredelungswerk."
+  },
+  {
+   "id": "works3",
+   "name": "Veredelungswerk",
+   "category": "machine",
+   "price": 12500000,
+   "w": 10,
+   "h": 10,
+   "speed": 20,
+   "inStage": 6,
+   "outStage": 9,
+   "upgradable": true,
+   "big": true,
+   "desc": "Glasiert / Veredelt / Verpackt → Premium",
+   "how": "Ersetzt Veredelung, Verpackung und Premium-Maschine. Füttere es mit Glasierten Bananen (kommen aus dem Süßwarenwerk oder der Glasiermaschine). Heraus kommt direkt Premium – das Wertvollste."
+  },
+  {
+   "id": "works4",
+   "name": "Plasmawerk",
+   "category": "machine",
+   "price": 150000000,
+   "w": 11,
+   "h": 11,
+   "speed": 6,
+   "inStage": 9,
+   "outStage": 27,
+   "only": true,
+   "upgradable": true,
+   "big": true,
+   "desc": "Premium → Plasma → Fusions-Kern",
+   "how": "Die Stufe nach dem Veredelungswerk. Füttere es mit Premium-Bananen (kommen aus dem Veredelungswerk). Drinnen werden sie zu Plasma und dann zum Fusions-Bananen-Kern – ganz ohne Katalysator oder Helium. Die Kerne fährst du per Band in den Bananen-Fusionsreaktor: der zahlt sie aus und zündet die Fusion (viel Strom, +50 % Erlös, +25 % Tempo)."
+  },
+  {
+   "id": "reactor",
+   "name": "Bananen-Fusionsreaktor",
+   "category": "machine",
+   "price": 300000000,
+   "w": 15,
+   "h": 15,
+   "speed": 120,
+   "inStage": 0,
+   "outStage": 9,
+   "upgradable": true,
+   "big": true,
+   "kw": 300,
+   "desc": "Das Kraftwerk der Bananen: macht aus jeder Banane sofort ein Premium-Produkt, schickt es über den Ausgang weiter (am besten zum Raumhafen) und liefert 300 kW Strom.",
+   "how": "Das letzte Glied der Kette: Fahre die Fusions-Kerne aus dem Plasmawerk hier hinein (Eingang mit dem grünen Pfeil). Am Ausgang ein Band zum Bananen-Raumhafen legen – der schießt die Ware ins Weltall. Jeder Kern zündet die Fusion und kommt als leuchtende Sternen-Banane (12.000 $) hinten raus – die kauft nur der Raumhafen. Die Fusion brennt: viel Strom, +50 % Erlös und +25 % Tempo für die ganze Fabrik."
+  },
+  {
+   "id": "base",
+   "name": "Bananen-Base",
+   "category": "sell",
+   "price": 0,
+   "w": 4,
+   "h": 3,
+   "rate": 20,
+   "hidden": true,
+   "fixed": true,
+   "desc": "Deine Base: Hier verkaufst du Bananen aus deinen Händen. Förderbänder können von allen Seiten anliefern (20/s)."
+  },
+  {
+   "id": "sell1",
+   "name": "Standard-Verkauf",
+   "category": "sell",
+   "price": 2500,
+   "w": 2,
+   "h": 2,
+   "rate": 10,
+   "desc": "Verkauft 10 Bananen/s. Nimmt von allen Seiten an."
+  },
+  {
+   "id": "sell2",
+   "name": "Großhandel",
+   "category": "sell",
+   "price": 75000,
+   "w": 3,
+   "h": 3,
+   "rate": 50,
+   "desc": "Verkauft 50 Bananen/s."
+  },
+  {
+   "id": "sell3",
+   "name": "Exportzentrum",
+   "category": "sell",
+   "price": 1250000,
+   "w": 3,
+   "h": 3,
+   "rate": 250,
+   "desc": "Verkauft 250 Bananen/s."
+  },
+  {
+   "id": "sell4",
+   "name": "Globales Vertriebszentrum",
+   "category": "sell",
+   "price": 10000000,
+   "w": 4,
+   "h": 4,
+   "rate": 1000,
+   "desc": "Verkauft 1.000 Bananen/s."
+  },
+  {
+   "id": "solarmini",
+   "name": "Solarmodul (klein)",
+   "category": "power",
+   "price": 40,
+   "w": 1,
+   "h": 1,
+   "kw": 2,
+   "desc": "Ohne Strom läuft keine Maschine! Liefert 2 kW."
+  },
+  {
+   "id": "solar",
+   "name": "Solarfeld (mittel)",
+   "category": "power",
+   "price": 1500,
+   "w": 3,
+   "h": 3,
+   "kw": 30,
+   "desc": "Sechs Module: liefert 30 kW Strom."
+  },
+  {
+   "id": "solarpark",
+   "name": "Solarpark (groß)",
+   "category": "power",
+   "price": 6000,
+   "w": 5,
+   "h": 5,
+   "kw": 100,
+   "desc": "Nachgeführte Modulreihen: liefert 100 kW Strom."
+  },
+  {
+   "id": "biogen",
+   "name": "Bananen-Generator",
+   "category": "power",
+   "price": 300,
+   "w": 2,
+   "h": 2,
+   "kw": 12,
+   "desc": "Verbrennt rohe Bananen (1 alle 4 s) und liefert 12 kW – für die ersten Nächte. Bananen per Band zuführen."
+  },
+  {
+   "id": "battery",
+   "name": "Akku-Speicher",
+   "category": "accu",
+   "price": 7500,
+   "w": 3,
+   "h": 3,
+   "store": 10,
+   "desc": "Speichert Überschuss-Strom für die Nacht: 10 kWh."
+  },
+  {
+   "id": "bigbattery",
+   "name": "Großspeicher",
+   "category": "accu",
+   "price": 50000,
+   "w": 5,
+   "h": 5,
+   "store": 100,
+   "desc": "Große Batteriehalle: speichert 100 kWh für die Nacht."
+  },
+  {
+   "id": "burner",
+   "name": "Schalen-Kraftwerk",
+   "category": "power",
+   "price": 50000,
+   "w": 5,
+   "h": 5,
+   "kw": 400,
+   "big": true,
+   "desc": "Verbrennt Bananenschalen: 400 kW Strom."
+  },
+  {
+   "id": "port",
+   "name": "Bananen-Raumhafen",
+   "category": "sell",
+   "price": 30000000,
+   "w": 11,
+   "h": 11,
+   "rate": 5000,
+   "big": true,
+   "desc": "Schießt Bananen per Rakete ins Weltall (5.000/s) – ohne LKW und Straße. Ideal hinter dem Bananen-Fusionsreaktor."
+  },
+  {
+   "id": "airport",
+   "name": "Frachtflughafen",
+   "category": "export",
+   "price": 1250000,
+   "w": 22,
+   "h": 9,
+   "big": true,
+   "desc": "Hochwertige Ware wird in Chargen per Frachtflugzeug exportiert – mit Luftfracht- und Kombo-Bonus."
+  },
+  {
+   "id": "fusion",
+   "name": "Fusionsreaktor",
+   "category": "power",
+   "price": 20000000,
+   "w": 11,
+   "h": 11,
+   "big": true,
+   "desc": "Riesiges Kraftwerk: liefert ständig 6.000 kW Strom – ganz ohne Brennstoff, wie die anderen Kraftwerke."
+  },
+  {
+   "id": "depot",
+   "name": "Zutaten-Lieferstation",
+   "category": "supply",
+   "price": 1500,
+   "w": 2,
+   "h": 2,
+   "rate": 6,
+   "desc": "Bestellt die gewählte Zutat im Shop und liefert sie aufs Band (6/s). Bezahlt wird pro Stück."
+  },
+  {
+   "id": "buffer",
+   "name": "Puffer",
+   "category": "storage",
+   "hidden": true,
+   "price": 100,
+   "w": 1,
+   "h": 1,
+   "capacity": 50,
+   "rate": 20,
+   "desc": "Kleiner Zwischenspeicher (50)."
+  },
+  {
+   "id": "storage",
+   "name": "Lager",
+   "category": "storage",
+   "hidden": true,
+   "price": 1500,
+   "w": 2,
+   "h": 2,
+   "capacity": 1000,
+   "rate": 60,
+   "desc": "Großes Lager (1.000)."
+  },
+  {
+   "id": "silo",
+   "name": "Bananensilo",
+   "category": "storage",
+   "hidden": true,
+   "price": 40000,
+   "w": 3,
+   "h": 3,
+   "capacity": 20000,
+   "rate": 400,
+   "desc": "Riesiges Silo (20.000)."
+  },
+  {
+   "id": "splitter",
+   "name": "Förderbandteiler",
+   "category": "logistic",
+   "price": 20,
+   "w": 1,
+   "h": 1,
+   "desc": "Teilt ein Band auf vorne, rechts und links – gleichmäßig oder mit Vorfahrt. Auch direkt auf ein Band setzbar."
+  },
+  {
+   "id": "merger",
+   "name": "Förderbandverbinder",
+   "category": "logistic",
+   "price": 20,
+   "w": 1,
+   "h": 1,
+   "desc": "Führt bis zu drei Bänder fair zu einem zusammen."
+  },
+  {
+   "id": "filter",
+   "name": "Filter",
+   "category": "logistic",
+   "price": 100,
+   "w": 1,
+   "h": 1,
+   "desc": "Gewählte Zustände gehen geradeaus, alle anderen zur Seite."
+  },
+  {
+   "id": "crossing",
+   "name": "Kreuzung",
+   "category": "logistic",
+   "price": 30,
+   "w": 1,
+   "h": 1,
+   "desc": "Zwei Bänder kreuzen sich, ohne sich zu vermischen."
+  },
+  {
+   "id": "tunnelIn",
+   "name": "Tunnel-Eingang",
+   "category": "logistic",
+   "price": 50,
+   "w": 1,
+   "h": 1,
+   "desc": "Unterirdisches Band – verbindet sich mit dem nächsten Ausgang (max. 6 Felder)."
+  },
+  {
+   "id": "tunnelOut",
+   "name": "Tunnel-Ausgang",
+   "category": "logistic",
+   "price": 50,
+   "w": 1,
+   "h": 1,
+   "desc": "Ende eines unterirdischen Bandes."
+  }
+ ],
+ "DAY_SECONDS": 600,
+ "DRONE_CAP": [
+  12,
+  24,
+  44,
+  72,
+  120
+ ],
+ "DRONE_GRAB": 0.25,
+ "DRONE_MAX": 20,
+ "DRONE_SPEED": [
+  8,
+  12,
+  18,
+  27,
+  40
+ ],
+ "DRONE_UP_COST": {
+  "speed": [
+   300,
+   1800,
+   10000,
+   60000
+  ],
+  "cap": [
+   450,
+   3000,
+   18000,
+   100000
+  ]
+ },
+ "DRONE_VALUE": 12,
+ "DT": 0.05,
+ "DX": [
+  1,
+  0,
+  -1,
+  0
+ ],
+ "DY": [
+  0,
+  1,
+  0,
+  -1
+ ],
+ "FACTORY_SALE": 0.5,
+ "FRANCHISE_BONUS": 0.1,
+ "FRANCHISE_MAX": 10,
+ "GOALS": [
+  {
+   "name": "Erster Verkauf",
+   "desc": "Verkaufe deine erste Banane.",
+   "metric": "sold",
+   "target": 1,
+   "reward": 5
+  },
+  {
+   "name": "Schälprofi",
+   "desc": "Verkaufe 25 von Hand geschälte Bananen.",
+   "metric": "peeled",
+   "target": 25,
+   "reward": 25
+  },
+  {
+   "name": "Helfende Hand",
+   "desc": "Baue deine erste Sammelmaschine.",
+   "metric": "collectors",
+   "target": 1,
+   "reward": 20
+  },
+  {
+   "name": "Die Fabrik läuft",
+   "desc": "Lass die Fabrik eine Banane verkaufen.",
+   "metric": "factorySold",
+   "target": 1,
+   "reward": 30
+  },
+  {
+   "name": "Maschinenbauer",
+   "desc": "Baue deine erste Produktionsmaschine.",
+   "metric": "machines",
+   "target": 1,
+   "reward": 60
+  },
+  {
+   "name": "Bandwurm",
+   "desc": "Verlege 25 Förderbänder.",
+   "metric": "belts",
+   "target": 25,
+   "reward": 60
+  },
+  {
+   "name": "Tausendsassa",
+   "desc": "Verkaufe 1.000 Bananen.",
+   "metric": "sold",
+   "target": 1000,
+   "reward": 250
+  },
+  {
+   "name": "Aus dem Ofen",
+   "desc": "Verkaufe eine gebackene Banane.",
+   "metric": "bestStage",
+   "target": 3,
+   "reward": 400
+  },
+  {
+   "name": "Verkehrsplaner",
+   "desc": "Baue einen Teiler, Verbinder, Filter oder eine Kreuzung.",
+   "metric": "logistic",
+   "target": 1,
+   "reward": 300
+  },
+  {
+   "name": "Aufgerüstet",
+   "desc": "Rüste Gebäude insgesamt 10-mal auf.",
+   "metric": "upgrades",
+   "target": 10,
+   "reward": 800
+  },
+  {
+   "name": "Sammelleidenschaft",
+   "desc": "Besitze 5 Sammelmaschinen.",
+   "metric": "collectors",
+   "target": 5,
+   "reward": 1500
+  },
+  {
+   "name": "Geldmaschine",
+   "desc": "Erreiche 100 $ pro Sekunde.",
+   "metric": "income",
+   "target": 100,
+   "reward": 3000
+  },
+  {
+   "name": "Schokoladenseite",
+   "desc": "Verkaufe eine schokolierte Banane.",
+   "metric": "bestStage",
+   "target": 5,
+   "reward": 6000
+  },
+  {
+   "name": "Zehntausend",
+   "desc": "Verkaufe 10.000 Bananen.",
+   "metric": "sold",
+   "target": 10000,
+   "reward": 12000
+  },
+  {
+   "name": "Großbaustelle",
+   "desc": "Besitze 40 Gebäude.",
+   "metric": "buildings",
+   "target": 40,
+   "reward": 20000
+  },
+  {
+   "name": "Veredelt",
+   "desc": "Verkaufe eine veredelte Banane.",
+   "metric": "bestStage",
+   "target": 7,
+   "reward": 40000
+  },
+  {
+   "name": "Goldesel",
+   "desc": "Erreiche 1.000 $ pro Sekunde.",
+   "metric": "income",
+   "target": 1000,
+   "reward": 80000
+  },
+  {
+   "name": "Premium!",
+   "desc": "Verkaufe ein Premium-Bananenprodukt.",
+   "metric": "bestStage",
+   "target": 9,
+   "reward": 200000
+  },
+  {
+   "name": "Hunderttausend",
+   "desc": "Verkaufe 100.000 Bananen.",
+   "metric": "sold",
+   "target": 100000,
+   "reward": 300000
+  },
+  {
+   "name": "Bergfest",
+   "desc": "Trage den halben Bananenberg ab.",
+   "metric": "mined",
+   "target": 500000,
+   "reward": 750000
+  },
+  {
+   "name": "Fast geschafft",
+   "desc": "Verkaufe 900.000 Bananen.",
+   "metric": "sold",
+   "target": 900000,
+   "reward": 2000000
+  },
+  {
+   "name": "Roboter-Staffel",
+   "desc": "Besitze 5 Helfer-Drohnen.",
+   "metric": "drones",
+   "target": 5,
+   "reward": 2500
+  },
+  {
+   "name": "Zutat bestellt",
+   "desc": "Bestelle die erste Zutat im Shop (Zutaten-Lieferstation).",
+   "metric": "ingSpent",
+   "target": 1,
+   "reward": 4000
+  },
+  {
+   "name": "Luftfracht",
+   "desc": "Schicke einen Frachtflug vom Flughafen los.",
+   "metric": "flights",
+   "target": 1,
+   "reward": 150000
+  },
+  {
+   "name": "Fusion!",
+   "desc": "Zünde den Fusionsreaktor mit einem Fusions-Bananen-Kern.",
+   "metric": "fuel",
+   "target": 1,
+   "reward": 2000000
+  }
+ ],
+ "GRID_KW": 30,
+ "HAND_GATE": 3,
+ "LEGACY_MAP": {
+  "w": 128,
+  "h": 112
+ },
+ "LEVEL_K": 20,
+ "LOGISTIC_CAP": 12,
+ "MANAGER_COST": 80000,
+ "MANUAL_UPGRADES": [
+  {
+   "id": "finger",
+   "name": "Geschickte Finger",
+   "desc": "Du musst weniger weit ziehen, um einen Streifen abzuschälen.",
+   "costs": [
+    16,
+    120
+   ]
+  },
+  {
+   "id": "strips",
+   "name": "Profi-Schältechnik",
+   "desc": "Ein Zug schält 2 Streifen – auf der höchsten Stufe alle 3.",
+   "costs": [
+    70,
+    440
+   ]
+  },
+  {
+   "id": "hands",
+   "name": "Mehr Hände",
+   "desc": "Du hältst eine Banane mehr. Alle werden gleichzeitig geschält.",
+   "costs": [
+    40,
+    180,
+    800,
+    3600,
+    15000
+   ]
+  },
+  {
+   "id": "tongs",
+   "name": "Bananenzange",
+   "desc": "Ein Klick auf den Berg füllt alle freien Hände.",
+   "costs": [
+    90
+   ]
+  },
+  {
+   "id": "autosell",
+   "name": "Verkaufskorb",
+   "desc": "An einer Verkaufsstation werden geschälte Bananen automatisch verkauft – du musst nur hinlaufen.",
+   "costs": [
+    140
+   ]
+  },
+  {
+   "id": "autograb",
+   "name": "Nachschub-Rutsche",
+   "desc": "Leere Hände werden automatisch aus dem Berg gefüllt.",
+   "costs": [
+    700,
+    3000,
+    12000,
+    48000
+   ]
+  },
+  {
+   "id": "apprentice",
+   "name": "Schäl-Lehrling",
+   "desc": "Ein Helfer schält automatisch Streifen ab.",
+   "costs": [
+    500,
+    2400,
+    10000,
+    40000,
+    160000
+   ]
+  }
+ ],
+ "MAPS": [
+  {
+   "id": "berg",
+   "name": "Bananenberg",
+   "desc": "Ein großer Kegel in der Mitte – der Klassiker."
+  },
+  {
+   "id": "doppel",
+   "name": "Zwillingshügel",
+   "desc": "Zwei Hügel nebeneinander: mehr Platz für lange Linien."
+  },
+  {
+   "id": "krater",
+   "name": "Vulkankrater",
+   "desc": "Ein Ring mit leerem Krater in der Mitte."
+  },
+  {
+   "id": "kamm",
+   "name": "Bergkamm",
+   "desc": "Ein langer, schmaler Rücken quer durch die Halle."
+  }
+ ],
+ "MAP_H": 436,
+ "MAP_W": 320,
+ "MAX_LEVEL": 10,
+ "MIN_POWER": 0.35,
+ "NODE_TYPES": [
+  "splitter",
+  "merger",
+  "filter",
+  "crossing"
+ ],
+ "PEEL_DISTANCE": [
+  70,
+  45,
+  25
+ ],
+ "PHASES": [
+  "Phase 1 – Handarbeit",
+  "Phase 2 – Erste Automatisierung",
+  "Phase 3 – Kleine Fabrik",
+  "Phase 4 – Industrielle Fabrik",
+  "Phase 5 – Megafabrik",
+  "Phase 6 – Geschafft!"
+ ],
+ "PILE_CX": 160,
+ "PILE_CY": 218,
+ "PILE_R": 31,
+ "PILE_RING": 35.495,
+ "PLAN": [
+  {
+   "name": "Handarbeit",
+   "icon": "🖐",
+   "desc": "Schäle von Hand und rüste deine Hände in der Werkstatt auf.",
+   "reward": 400,
+   "goals": [
+    {
+     "text": "Verkaufe 25 von Hand geschälte Bananen",
+     "metric": "peeled",
+     "target": 25
+    },
+    {
+     "text": "Kaufe Hand-Upgrades in der Werkstatt",
+     "metric": "handUp",
+     "target": 3
+    }
+   ]
+  },
+  {
+   "name": "Die erste Fabrik",
+   "icon": "🏭",
+   "desc": "Sammler holen Bananen, Schäler und Bänder bringen sie zur Base.",
+   "reward": 4000,
+   "goals": [
+    {
+     "text": "Besitze 3 Sammelmaschinen",
+     "metric": "collectors",
+     "target": 3
+    },
+    {
+     "text": "Besitze 2 Produktionsmaschinen",
+     "metric": "machines",
+     "target": 2
+    },
+    {
+     "text": "Verlege 30 Förderbänder",
+     "metric": "belts",
+     "target": 30
+    },
+    {
+     "text": "Verkaufe 1.000 Bananen",
+     "metric": "sold",
+     "target": 1000
+    }
+   ]
+  },
+  {
+   "name": "Zutaten & Mischer",
+   "icon": "🥣",
+   "desc": "Banane + eine Zutat: Chips, Brot und Nektar bringen ein Vielfaches.",
+   "reward": 100000,
+   "goals": [
+    {
+     "text": "Bestelle Zutaten (Zutaten-Lieferstation)",
+     "metric": "ingSpent",
+     "target": 1
+    },
+    {
+     "text": "Stelle ein Stufe-1-Produkt her (Chips, Brot oder Nektar)",
+     "metric": "bestProd",
+     "target": 20
+    },
+    {
+     "text": "Erreiche 1.000 $ pro Sekunde",
+     "metric": "income",
+     "target": 1000
+    }
+   ]
+  },
+  {
+   "name": "Veredelung",
+   "icon": "🍫",
+   "desc": "Der Veredler macht aus Stufe-1-Produkten Schoko-Chips, Kuchen und Riegel.",
+   "reward": 600000,
+   "goals": [
+    {
+     "text": "Stelle ein Stufe-2-Produkt her (Veredler)",
+     "metric": "bestProd",
+     "target": 23
+    },
+    {
+     "text": "Rüste Gebäude insgesamt 20-mal auf",
+     "metric": "upgrades",
+     "target": 20
+    },
+    {
+     "text": "Erreiche 10.000 $ pro Sekunde",
+     "metric": "income",
+     "target": 10000
+    }
+   ]
+  },
+  {
+   "name": "Strom & Speicher",
+   "icon": "⚡",
+   "desc": "Verkaufe Überschuss-Strom, speichere ihn in Akkus für die Nacht.",
+   "reward": 3000000,
+   "goals": [
+    {
+     "text": "Verdiene 5.000 $ mit Überschuss-Strom",
+     "metric": "powerRev",
+     "target": 5000
+    },
+    {
+     "text": "Baue einen Akku-Speicher",
+     "metric": "accu",
+     "target": 1
+    },
+    {
+     "text": "Besitze 3 Helfer-Drohnen",
+     "metric": "drones",
+     "target": 3
+    }
+   ]
+  },
+  {
+   "name": "Weltweiter Export",
+   "icon": "✈",
+   "desc": "Der Frachtflughafen bringt Luftfracht-Aufschläge und Kombo-Boni.",
+   "reward": 20000000,
+   "goals": [
+    {
+     "text": "Schicke 5 Frachtflüge los",
+     "metric": "flights",
+     "target": 5
+    },
+    {
+     "text": "Erreiche 50.000 $ pro Sekunde",
+     "metric": "income",
+     "target": 50000
+    }
+   ]
+  },
+  {
+   "name": "Fusion",
+   "icon": "⚛",
+   "desc": "Plasma-Zellen, Fusions-Kerne und der Reaktor liefern gewaltigen Strom.",
+   "reward": 120000000,
+   "goals": [
+    {
+     "text": "Stelle eine Plasma-Zelle her (Plasma-Presse)",
+     "metric": "bestProd",
+     "target": 26
+    },
+    {
+     "text": "Verbrenne 20 Fusions-Kerne im Reaktor",
+     "metric": "fuel",
+     "target": 20
+    }
+   ]
+  },
+  {
+   "name": "Finale: Weltmarkt",
+   "icon": "🚀",
+   "desc": "Baue den Bananen-Raumhafen und erreiche den großen Umsatz. Das Spiel ist erst zu Ende, wenn der ganze Bananenberg weg ist.",
+   "reward": 0,
+   "goals": [
+    {
+     "text": "Baue einen Bananen-Raumhafen",
+     "metric": "ports",
+     "target": 1
+    },
+    {
+     "text": "Verbrenne 100 Fusions-Kerne im Reaktor",
+     "metric": "fuel",
+     "target": 100
+    },
+    {
+     "text": "Erreiche 500.000.000 $ Gesamtumsatz",
+     "metric": "revenue",
+     "target": 500000000
+    }
+   ]
+  }
+ ],
+ "POWER_DEMAND_MULT": 3,
+ "POWER_SELL": 0.25,
+ "RESEARCH": [
+  {
+   "id": "collect",
+   "name": "Sammel-Technik",
+   "desc": "Alle Sammler arbeiten schneller.",
+   "icon": "⛏",
+   "per": 0.12,
+   "max": 8,
+   "base": 25000
+  },
+  {
+   "id": "process",
+   "name": "Verarbeitungs-Technik",
+   "desc": "Alle Produktionsmaschinen arbeiten schneller.",
+   "icon": "⚙",
+   "per": 0.12,
+   "max": 8,
+   "base": 25000
+  },
+  {
+   "id": "market",
+   "name": "Marktforschung",
+   "desc": "Alle Bananen bringen mehr Geld.",
+   "icon": "📈",
+   "per": 0.04,
+   "max": 8,
+   "base": 40000
+  }
+ ],
+ "RESIZED": [
+  "cutter",
+  "fryer",
+  "oven",
+  "caramel",
+  "choco",
+  "glaze",
+  "refine",
+  "pack",
+  "premium",
+  "blender",
+  "refiner",
+  "plasma",
+  "synth",
+  "combo1",
+  "combo2",
+  "combo3",
+  "combo4",
+  "works1",
+  "works2",
+  "works3"
+ ],
+ "SCENARIOS": [
+  {
+   "id": "sprint",
+   "name": "Sprint",
+   "desc": "Verkaufe 20.000 Bananen in 30 Minuten.",
+   "limit": 1800,
+   "metric": "sold",
+   "target": 20000
+  },
+  {
+   "id": "reich",
+   "name": "Schnell reich",
+   "desc": "Verdiene 5 Mio. $ in 40 Minuten.",
+   "limit": 2400,
+   "metric": "revenue",
+   "target": 5000000
+  },
+  {
+   "id": "strom",
+   "name": "Stromnetz",
+   "desc": "Baue in 25 Minuten ein Stromnetz mit 300 kW – ohne Mangel.",
+   "limit": 1500,
+   "metric": "kw",
+   "target": 300
+  }
+ ],
+ "SIDE_STAGE": 10,
+ "SIM_HZ": 20,
+ "SKILLS": [
+  {
+   "id": "grab2",
+   "name": "Doppelgreifarm",
+   "branch": "collect",
+   "cost": 2,
+   "unlocks": [
+    "grab2"
+   ],
+   "desc": "Schneller sammeln."
+  },
+  {
+   "id": "vacuum",
+   "name": "Bananensauger",
+   "branch": "collect",
+   "cost": 3,
+   "req": "grab2",
+   "unlocks": [
+    "vacuum"
+   ],
+   "desc": "Saugt Bananen im Radius."
+  },
+  {
+   "id": "robot",
+   "name": "Sammelroboter",
+   "branch": "collect",
+   "cost": 5,
+   "req": "vacuum",
+   "unlocks": [
+    "robot"
+   ],
+   "desc": "Fährt selbst zu den Bananen."
+  },
+  {
+   "id": "tower",
+   "name": "Saugturm",
+   "branch": "collect",
+   "cost": 7,
+   "req": "vacuum",
+   "unlocks": [
+    "tower"
+   ],
+   "desc": "Großer Sammelradius."
+  },
+  {
+   "id": "digger",
+   "name": "Industrieller Bagger",
+   "branch": "collect",
+   "cost": 8,
+   "req": "robot",
+   "unlocks": [
+    "digger"
+   ],
+   "desc": "Gräbt große Mengen ab."
+  },
+  {
+   "id": "crane",
+   "name": "Portalkran",
+   "branch": "collect",
+   "cost": 12,
+   "req": "digger",
+   "unlocks": [
+    "crane"
+   ],
+   "desc": "Riesiger Sammler."
+  },
+  {
+   "id": "mega",
+   "name": "Mega-Sammler",
+   "branch": "collect",
+   "cost": 15,
+   "req": "crane",
+   "unlocks": [
+    "mega"
+   ],
+   "desc": "Gewaltige Entnahme."
+  },
+  {
+   "id": "wheel",
+   "name": "Schaufelradbagger",
+   "branch": "collect",
+   "cost": 20,
+   "req": "mega",
+   "unlocks": [
+    "wheel"
+   ],
+   "desc": "Der größte Sammler."
+  },
+  {
+   "id": "cutter",
+   "name": "Schneiden & Mixen",
+   "branch": "make",
+   "cost": 2,
+   "unlocks": [
+    "cutter",
+    "mixer"
+   ],
+   "desc": "Schneidemaschine und Smoothie-Mixer."
+  },
+  {
+   "id": "fryer",
+   "name": "Chips-Fritteuse",
+   "branch": "make",
+   "cost": 2,
+   "req": "cutter",
+   "unlocks": [
+    "fryer"
+   ],
+   "desc": "Chips: schnelles Geld."
+  },
+  {
+   "id": "oven",
+   "name": "Backofen",
+   "branch": "make",
+   "cost": 3,
+   "req": "cutter",
+   "unlocks": [
+    "oven"
+   ],
+   "desc": "Gebackene Bananen."
+  },
+  {
+   "id": "caramel",
+   "name": "Karamellisierer",
+   "branch": "make",
+   "cost": 3,
+   "req": "oven",
+   "unlocks": [
+    "caramel"
+   ],
+   "desc": "Karamell-Stufe."
+  },
+  {
+   "id": "choco",
+   "name": "Schokoladenmaschine",
+   "branch": "make",
+   "cost": 4,
+   "req": "caramel",
+   "unlocks": [
+    "choco"
+   ],
+   "desc": "Schoko-Stufe."
+  },
+  {
+   "id": "glaze",
+   "name": "Glasiermaschine",
+   "branch": "make",
+   "cost": 5,
+   "req": "choco",
+   "unlocks": [
+    "glaze"
+   ],
+   "desc": "Glasierte Bananen."
+  },
+  {
+   "id": "refine",
+   "name": "Veredelungsmaschine",
+   "branch": "make",
+   "cost": 6,
+   "req": "glaze",
+   "unlocks": [
+    "refine"
+   ],
+   "desc": "Veredelte Bananen."
+  },
+  {
+   "id": "pack",
+   "name": "Verpackungsmaschine",
+   "branch": "make",
+   "cost": 8,
+   "req": "refine",
+   "unlocks": [
+    "pack"
+   ],
+   "desc": "Verpackte Ware."
+  },
+  {
+   "id": "premium",
+   "name": "Premium-Maschine",
+   "branch": "make",
+   "cost": 10,
+   "req": "pack",
+   "unlocks": [
+    "premium"
+   ],
+   "desc": "Premium-Bananen."
+  },
+  {
+   "id": "combo1",
+   "name": "Schäl-Schneider",
+   "branch": "make",
+   "cost": 2,
+   "req": "cutter",
+   "unlocks": [
+    "combo1"
+   ],
+   "desc": "Kombi-Maschine: schält und schneidet."
+  },
+  {
+   "id": "combo2",
+   "name": "Back-Straße",
+   "branch": "make",
+   "cost": 4,
+   "req": "caramel",
+   "unlocks": [
+    "combo2"
+   ],
+   "desc": "Kombi-Maschine: backen und karamellisieren."
+  },
+  {
+   "id": "combo3",
+   "name": "Edel-Straße",
+   "branch": "make",
+   "cost": 9,
+   "req": "refine",
+   "unlocks": [
+    "combo3"
+   ],
+   "desc": "Kombi-Maschine: Schoko, Glasur, Veredelung."
+  },
+  {
+   "id": "combo4",
+   "name": "Premium-Straße",
+   "branch": "make",
+   "cost": 12,
+   "req": "premium",
+   "unlocks": [
+    "combo4"
+   ],
+   "desc": "Kombi-Maschine: Verpacken und Premium."
+  },
+  {
+   "id": "blender",
+   "name": "Zutaten-Mischer",
+   "branch": "make",
+   "cost": 3,
+   "req": "cutter",
+   "unlocks": [
+    "blender"
+   ],
+   "desc": "Banane + Zutat → Chips, Brot, Nektar."
+  },
+  {
+   "id": "refiner",
+   "name": "Veredler",
+   "branch": "make",
+   "cost": 7,
+   "req": "blender",
+   "unlocks": [
+    "refiner"
+   ],
+   "desc": "Schoko-Chips, Kuchen, Riegel."
+  },
+  {
+   "id": "plasma",
+   "name": "Plasma-Presse",
+   "branch": "make",
+   "cost": 12,
+   "req": "refiner",
+   "unlocks": [
+    "plasma"
+   ],
+   "desc": "Plasma-Bananenzelle."
+  },
+  {
+   "id": "synth",
+   "name": "Kern-Synthese",
+   "branch": "make",
+   "cost": 20,
+   "req": "plasma",
+   "unlocks": [
+    "synth"
+   ],
+   "desc": "Fusions-Bananen-Kern."
+  },
+  {
+   "id": "works1",
+   "name": "Bananenwerk",
+   "branch": "make",
+   "cost": 9,
+   "req": "oven",
+   "unlocks": [
+    "works1"
+   ],
+   "desc": "Großanlage: Roh → Gebacken."
+  },
+  {
+   "id": "works2",
+   "name": "Süßwarenwerk",
+   "branch": "make",
+   "cost": 15,
+   "req": "works1",
+   "unlocks": [
+    "works2"
+   ],
+   "desc": "Großanlage: Gebacken → Glasiert."
+  },
+  {
+   "id": "works3",
+   "name": "Veredelungswerk",
+   "branch": "make",
+   "cost": 23,
+   "req": "works2",
+   "unlocks": [
+    "works3"
+   ],
+   "desc": "Großanlage: Glasiert → Premium."
+  },
+  {
+   "id": "works4",
+   "name": "Plasmawerk",
+   "branch": "make",
+   "cost": 28,
+   "req": "works3",
+   "unlocks": [
+    "works4",
+    "fusion"
+   ],
+   "desc": "Großanlage: Premium → Fusions-Kern. Schaltet auch den Fusionsreaktor frei."
+  },
+  {
+   "id": "reactor",
+   "name": "Bananen-Fusionsreaktor",
+   "branch": "make",
+   "cost": 30,
+   "req": "works4",
+   "unlocks": [
+    "reactor"
+   ],
+   "desc": "Das Kraftwerk der Bananen – verwertet die Fusions-Kerne aus dem Plasmawerk."
+  },
+  {
+   "id": "sell2",
+   "name": "Großhandel",
+   "branch": "sell",
+   "cost": 2,
+   "unlocks": [
+    "sell2"
+   ],
+   "desc": "50 Bananen/s verkaufen."
+  },
+  {
+   "id": "sell3",
+   "name": "Exportzentrum",
+   "branch": "sell",
+   "cost": 8,
+   "req": "sell2",
+   "unlocks": [
+    "sell3"
+   ],
+   "desc": "250 Bananen/s."
+  },
+  {
+   "id": "sell4",
+   "name": "Globales Vertriebszentrum",
+   "branch": "sell",
+   "cost": 15,
+   "req": "sell3",
+   "unlocks": [
+    "sell4"
+   ],
+   "desc": "1.000 Bananen/s."
+  },
+  {
+   "id": "port",
+   "name": "Bananen-Raumhafen",
+   "branch": "sell",
+   "cost": 23,
+   "req": "sell4",
+   "unlocks": [
+    "port"
+   ],
+   "desc": "Raketen in die ganze Welt."
+  },
+  {
+   "id": "airport",
+   "name": "Frachtflughafen",
+   "branch": "sell",
+   "cost": 8,
+   "req": "sell2",
+   "unlocks": [
+    "airport"
+   ],
+   "desc": "Fliegt Produkte aus."
+  },
+  {
+   "id": "solar",
+   "name": "Solarfeld",
+   "branch": "power",
+   "cost": 1,
+   "unlocks": [
+    "solar"
+   ],
+   "desc": "30 kW tagsüber."
+  },
+  {
+   "id": "solarpark",
+   "name": "Solarpark",
+   "branch": "power",
+   "cost": 3,
+   "req": "solar",
+   "unlocks": [
+    "solarpark"
+   ],
+   "desc": "Großer Solarpark."
+  },
+  {
+   "id": "battery",
+   "name": "Akku-Speicher",
+   "branch": "power",
+   "cost": 3,
+   "req": "solar",
+   "unlocks": [
+    "battery"
+   ],
+   "desc": "Strom für die Nacht."
+  },
+  {
+   "id": "bigbattery",
+   "name": "Großspeicher",
+   "branch": "power",
+   "cost": 5,
+   "req": "battery",
+   "unlocks": [
+    "bigbattery"
+   ],
+   "desc": "100 kWh Speicher."
+  },
+  {
+   "id": "burner",
+   "name": "Schalen-Kraftwerk",
+   "branch": "power",
+   "cost": 4,
+   "req": "solar",
+   "unlocks": [
+    "burner"
+   ],
+   "desc": "Strom aus Bananenschalen."
+  },
+  {
+   "id": "fusion",
+   "name": "Fusionsreaktor",
+   "branch": "power",
+   "cost": 20,
+   "req": "burner",
+   "unlocks": [
+    "fusion"
+   ],
+   "desc": "Gewaltige Energie."
+  },
+  {
+   "id": "filter",
+   "name": "Filter",
+   "branch": "logi",
+   "cost": 1,
+   "unlocks": [
+    "filter"
+   ],
+   "desc": "Sortiert nach Stufe."
+  },
+  {
+   "id": "crossing",
+   "name": "Kreuzung",
+   "branch": "logi",
+   "cost": 2,
+   "unlocks": [
+    "crossing"
+   ],
+   "desc": "Bänder kreuzen."
+  },
+  {
+   "id": "tunnel",
+   "name": "Tunnel",
+   "branch": "logi",
+   "cost": 2,
+   "req": "crossing",
+   "unlocks": [
+    "tunnelIn",
+    "tunnelOut"
+   ],
+   "desc": "Unter Gebäuden hindurch."
+  },
+  {
+   "id": "depot",
+   "name": "Zutaten-Lieferstation",
+   "branch": "logi",
+   "cost": 3,
+   "req": "blender",
+   "unlocks": [
+    "depot"
+   ],
+   "desc": "Liefert Zutaten."
+  }
+ ],
+ "SKILL_BRANCHES": [
+  {
+   "id": "make",
+   "name": "Verarbeiten",
+   "icon": "🏭"
+  },
+  {
+   "id": "collect",
+   "name": "Sammeln",
+   "icon": "🦾"
+  },
+  {
+   "id": "sell",
+   "name": "Verkauf",
+   "icon": "💰"
+  },
+  {
+   "id": "power",
+   "name": "Strom",
+   "icon": "⚡"
+  },
+  {
+   "id": "logi",
+   "name": "Logistik",
+   "icon": "📦"
+  }
+ ],
+ "SKILL_POINTS": 6,
+ "SP_CASH_LEVEL": 15,
+ "STAGES": [
+  {
+   "name": "Rohe Banane",
+   "short": "Roh",
+   "value": 1,
+   "color": "#ffd21f"
+  },
+  {
+   "name": "Geschälte Banane",
+   "short": "Geschält",
+   "value": 3,
+   "color": "#f4ecc8"
+  },
+  {
+   "name": "Geschnittene Banane",
+   "short": "Geschnitten",
+   "value": 6,
+   "color": "#efe3b0"
+  },
+  {
+   "name": "Gebackene Banane",
+   "short": "Gebacken",
+   "value": 12,
+   "color": "#c98a3c"
+  },
+  {
+   "name": "Karamellisierte Banane",
+   "short": "Karamell",
+   "value": 25,
+   "color": "#d9822b"
+  },
+  {
+   "name": "Schokolierte Banane",
+   "short": "Schoko",
+   "value": 50,
+   "color": "#5a321b"
+  },
+  {
+   "name": "Glasierte Banane",
+   "short": "Glasiert",
+   "value": 100,
+   "color": "#f27aa8"
+  },
+  {
+   "name": "Veredelte Banane",
+   "short": "Veredelt",
+   "value": 200,
+   "color": "#ffcf40"
+  },
+  {
+   "name": "Verpackte Banane",
+   "short": "Verpackt",
+   "value": 350,
+   "color": "#c49a6c"
+  },
+  {
+   "name": "Premium-Bananenprodukt",
+   "short": "Premium",
+   "value": 500,
+   "color": "#8e5cf0"
+  },
+  {
+   "name": "Bananenchips",
+   "short": "Chips",
+   "value": 18,
+   "color": "#ffe38a"
+  },
+  {
+   "name": "Bananen-Smoothie",
+   "short": "Smoothie",
+   "value": 9,
+   "color": "#f6a5c0"
+  },
+  {
+   "name": "Frittieröl",
+   "short": "Öl",
+   "value": 0,
+   "color": "#e9d34a",
+   "ing": true
+  },
+  {
+   "name": "Mehl",
+   "short": "Mehl",
+   "value": 0,
+   "color": "#f1ead7",
+   "ing": true
+  },
+  {
+   "name": "Milch",
+   "short": "Milch",
+   "value": 0,
+   "color": "#f4f8ff",
+   "ing": true
+  },
+  {
+   "name": "Flüssigschokolade",
+   "short": "Schoko",
+   "value": 0,
+   "color": "#5a321b",
+   "ing": true
+  },
+  {
+   "name": "Karamell",
+   "short": "Karamell",
+   "value": 0,
+   "color": "#d9822b",
+   "ing": true
+  },
+  {
+   "name": "Nuss-Extrakt",
+   "short": "Nuss",
+   "value": 0,
+   "color": "#a8743a",
+   "ing": true
+  },
+  {
+   "name": "Katalysator",
+   "short": "Katalysator",
+   "value": 0,
+   "color": "#38e0b0",
+   "ing": true
+  },
+  {
+   "name": "Flüssig-Helium",
+   "short": "Helium",
+   "value": 0,
+   "color": "#6fb8ff",
+   "ing": true
+  },
+  {
+   "name": "Knusper-Chips",
+   "short": "Knusper",
+   "value": 30,
+   "color": "#f2c94c"
+  },
+  {
+   "name": "Bananenbrot",
+   "short": "Brot",
+   "value": 26,
+   "color": "#b9824a"
+  },
+  {
+   "name": "Bananen-Nektar",
+   "short": "Nektar",
+   "value": 20,
+   "color": "#f7d8a0"
+  },
+  {
+   "name": "Schoko-Bananenchips",
+   "short": "Schoko-Chips",
+   "value": 110,
+   "color": "#6b3a22"
+  },
+  {
+   "name": "Karamell-Bananenkuchen",
+   "short": "Kuchen",
+   "value": 120,
+   "color": "#d98a3a"
+  },
+  {
+   "name": "Bananen-Proteinriegel",
+   "short": "Riegel",
+   "value": 125,
+   "color": "#8a5a2a"
+  },
+  {
+   "name": "Plasma-Bananenzelle",
+   "short": "Plasma-Zelle",
+   "value": 700,
+   "color": "#37e6c8"
+  },
+  {
+   "name": "Fusions-Bananen-Kern",
+   "short": "Fusions-Kern",
+   "value": 4000,
+   "color": "#9b5cff",
+   "fuel": true
+  },
+  {
+   "name": "Sternen-Banane",
+   "short": "Sternen-Banane",
+   "value": 12000,
+   "color": "#ffe066"
+  }
+ ],
+ "START_BUILDINGS": [
+  "base",
+  "biogen",
+  "grab1",
+  "peeler",
+  "sell1",
+  "solarmini",
+  "splitter",
+  "merger"
+ ],
+ "SUPPORT_PRICE": 2.5,
+ "TOTAL": 3000000,
+ "TOTAL_L2": 10000000,
+ "TRUCK_EVERY": {
+  "base": 20,
+  "sell1": 30,
+  "sell2": 24,
+  "sell3": 18,
+  "sell4": 12,
+  "port": 8
+ },
+ "TUNNEL_RANGE": 6,
+ "UPGRADE_BASE": 0.4,
+ "UPGRADE_GROWTH": 1.7,
+ "AIRPORT": {
+  "capacity": 500,
+  "terminalCap": 1500,
+  "minValue": 9,
+  "maxWait": 50,
+  "minLoad": 12,
+  "takeoff": 3,
+  "away": 8,
+  "landing": 4,
+  "priceMult": 1.25,
+  "comboPerType": 0.12,
+  "comboMaxTypes": 6,
+  "fullLoad": 0.15
+ },
+ "FUSION": {
+  "hopper": 12,
+  "coreSecs": 20,
+  "kw": 6000,
+  "valueBonus": 0.5,
+  "speedBonus": 0.25
+ },
+ "ING": {
+  "oil": 12,
+  "flour": 13,
+  "milk": 14,
+  "choc": 15,
+  "caramel": 16,
+  "nut": 17,
+  "catalyst": 18,
+  "helium": 19
+ },
+ "INGREDIENTS": [
+  {
+   "id": "oil",
+   "name": "Frittieröl",
+   "short": "Öl",
+   "color": "#e9d34a",
+   "price": 4,
+   "unlock": 0,
+   "tier": 1,
+   "icon": "🛢️"
+  },
+  {
+   "id": "flour",
+   "name": "Mehl",
+   "short": "Mehl",
+   "color": "#f1ead7",
+   "price": 3,
+   "unlock": 0,
+   "tier": 1,
+   "icon": "🌾"
+  },
+  {
+   "id": "milk",
+   "name": "Milch",
+   "short": "Milch",
+   "color": "#f4f8ff",
+   "price": 3,
+   "unlock": 0,
+   "tier": 1,
+   "icon": "🥛"
+  },
+  {
+   "id": "choc",
+   "name": "Flüssigschokolade",
+   "short": "Schoko",
+   "color": "#5a321b",
+   "price": 22,
+   "unlock": 15000,
+   "tier": 2,
+   "icon": "🍫"
+  },
+  {
+   "id": "caramel",
+   "name": "Karamell",
+   "short": "Karamell",
+   "color": "#d9822b",
+   "price": 18,
+   "unlock": 15000,
+   "tier": 2,
+   "icon": "🍮"
+  },
+  {
+   "id": "nut",
+   "name": "Nuss-Extrakt",
+   "short": "Nuss",
+   "color": "#a8743a",
+   "price": 26,
+   "unlock": 20000,
+   "tier": 2,
+   "icon": "🥜"
+  },
+  {
+   "id": "catalyst",
+   "name": "Katalysator",
+   "short": "Katalysator",
+   "color": "#38e0b0",
+   "price": 220,
+   "unlock": 400000,
+   "tier": 3,
+   "icon": "⚗️"
+  },
+  {
+   "id": "helium",
+   "name": "Flüssig-Helium",
+   "short": "Helium",
+   "color": "#6fb8ff",
+   "price": 2400,
+   "unlock": 6000000,
+   "tier": 4,
+   "icon": "❄️"
+  }
+ ],
+ "ING_BASE": 12,
+ "ING_BUFFER": 6,
+ "PRODUCTS": [
+  {
+   "id": "crisps",
+   "name": "Knusper-Chips",
+   "short": "Knusper",
+   "color": "#f2c94c",
+   "value": 30,
+   "tier": 1,
+   "icon": "🍟"
+  },
+  {
+   "id": "bread",
+   "name": "Bananenbrot",
+   "short": "Brot",
+   "color": "#b9824a",
+   "value": 26,
+   "tier": 1,
+   "icon": "🍞"
+  },
+  {
+   "id": "nectar",
+   "name": "Bananen-Nektar",
+   "short": "Nektar",
+   "color": "#f7d8a0",
+   "value": 20,
+   "tier": 1,
+   "icon": "🧃"
+  },
+  {
+   "id": "chocCrisps",
+   "name": "Schoko-Bananenchips",
+   "short": "Schoko-Chips",
+   "color": "#6b3a22",
+   "value": 110,
+   "tier": 2,
+   "icon": "🍫"
+  },
+  {
+   "id": "cake",
+   "name": "Karamell-Bananenkuchen",
+   "short": "Kuchen",
+   "color": "#d98a3a",
+   "value": 120,
+   "tier": 2,
+   "icon": "🍰"
+  },
+  {
+   "id": "bar",
+   "name": "Bananen-Proteinriegel",
+   "short": "Riegel",
+   "color": "#8a5a2a",
+   "value": 125,
+   "tier": 2,
+   "icon": "💪"
+  },
+  {
+   "id": "plasma",
+   "name": "Plasma-Bananenzelle",
+   "short": "Plasma-Zelle",
+   "color": "#37e6c8",
+   "value": 700,
+   "tier": 3,
+   "icon": "🔋"
+  },
+  {
+   "id": "core",
+   "name": "Fusions-Bananen-Kern",
+   "short": "Fusions-Kern",
+   "color": "#9b5cff",
+   "value": 4000,
+   "tier": 4,
+   "icon": "⚛️",
+   "fuel": true
+  },
+  {
+   "id": "star",
+   "name": "Sternen-Banane",
+   "short": "Sternen-Banane",
+   "color": "#ffe066",
+   "value": 12000,
+   "tier": 4,
+   "icon": "🌟"
+  }
+ ],
+ "PROD_BASE": 20,
+ "RECIPES": [
+  {
+   "machine": "blender",
+   "banana": 2,
+   "ing": 12,
+   "out": 20
+  },
+  {
+   "machine": "blender",
+   "banana": 1,
+   "ing": 13,
+   "out": 21
+  },
+  {
+   "machine": "blender",
+   "banana": 1,
+   "ing": 14,
+   "out": 22
+  },
+  {
+   "machine": "refiner",
+   "banana": 20,
+   "ing": 15,
+   "out": 23
+  },
+  {
+   "machine": "refiner",
+   "banana": 21,
+   "ing": 16,
+   "out": 24
+  },
+  {
+   "machine": "refiner",
+   "banana": 1,
+   "ing": 17,
+   "out": 25
+  },
+  {
+   "machine": "plasma",
+   "banana": 23,
+   "ing": 18,
+   "out": 26
+  },
+  {
+   "machine": "plasma",
+   "banana": 24,
+   "ing": 18,
+   "out": 26
+  },
+  {
+   "machine": "plasma",
+   "banana": 25,
+   "ing": 18,
+   "out": 26
+  },
+  {
+   "machine": "synth",
+   "banana": 26,
+   "ing": 19,
+   "out": 27
+  }
+ ],
+ "S": {
+  "crisps": 20,
+  "bread": 21,
+  "nectar": 22,
+  "chocCrisps": 23,
+  "cake": 24,
+  "bar": 25,
+  "plasma": 26,
+  "core": 27,
+  "star": 28,
+  "peeled": 1,
+  "sliced": 2
+ }
+}
