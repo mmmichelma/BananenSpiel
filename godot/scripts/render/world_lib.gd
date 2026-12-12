@@ -7,16 +7,21 @@ extends RefCounted
 const PATH := "res://assets/world.json"
 
 static var nodes := {}   # Name -> [Knoten]
+static var geos: Array = []
+static var cache := {}
+static var extra := {}   # z. B. "pile": Geometrien/Materialien des Bananenbergs
 
 static func build() -> Node3D:
 	ModelLib.material(0) # gemeinsame Materialien laden
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	nodes.clear()
-	var cache := {}
+	cache = {}
+	geos = j["geometries"]
+	extra = {"pile": j.get("pile", {})}
 	var root := Node3D.new()
 	root.name = "World"
 	for c in j["root"]["ch"]:
-		var n := _node(c, j["geometries"], cache)
+		var n := _node(c, geos, cache)
 		if n != null:
 			root.add_child(n)
 	for g in nodes.get("r.grid", []):

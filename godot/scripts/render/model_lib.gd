@@ -329,7 +329,14 @@ static func proto(type: String) -> Node3D:
 	_flatten(root)
 	_protos[type] = root
 	_meta[type] = {"height": j["height"]}
+	for k in ["lodH", "boxH"]:
+		if j.has(k):
+			_meta[type][k] = j[k]
 	return root
+
+static func meta(type: String) -> Dictionary:
+	proto(type)
+	return _meta[type]
 
 static func height(type: String) -> float:
 	proto(type)

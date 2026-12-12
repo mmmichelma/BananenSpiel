@@ -237,7 +237,7 @@ window.exportModel = (type: string) => {
   const moving = movingParts(m);
   m.group.name = type;
   const root = node(m.group, moving);
-  return { root, geometries, height: m.height, lamp: 'lamp', emitters: m.emitters.map((e) => e.name), stats };
+  return { root, geometries, height: m.height, lodH: m.height * m.lod.scale.y, boxH: Math.max(1, new THREE.Box3().setFromObject(m.detail).max.y), lamp: 'lamp', emitters: m.emitters.map((e) => e.name), stats };
 };
 window.exportShared = () => ({ materials, textures });
 
@@ -271,7 +271,18 @@ window.exportWorld = () => {
   const scene = r.scene as THREE.Scene;
   const skip = new Set<THREE.Object3D>([(r.pile as { group: THREE.Object3D }).group, (r.player as { root: THREE.Object3D }).root, r.camera as THREE.Object3D]);
   const root = { n: 'world', ch: scene.children.filter((c) => !skip.has(c)).map((c) => node(c, new Set())) };
-  return { root, geometries, stats };
+  // Bananenberg: Geometrien und Materialien (der Berg selbst wird in Godot aus der Simulation gebaut)
+  const pv = r.pile as { bananaGeo: THREE.BufferGeometry; bunchGeo: THREE.BufferGeometry; bananaMat: THREE.Material; mesh: THREE.Mesh };
+  const pile = { banana: geoRef(pv.bananaGeo), bunch: geoRef(pv.bunchGeo), bananaMat: matRef(pv.bananaMat), surfMat: matRef(pv.mesh.material as THREE.Material) };
+  // Straßen-Bausatz: dieselben Geometrien/Materialien wie updateRoads (Reihenfolge: Asphalt, Randlinien, Mittellinie,
+  // Haltelinie, Zebra, Kreuzungsfläche, Außen-Kreuzung, Haltelinien, Zebra, Ampelmast, Gehäuse, Blenden, 6 Lampen,
+  // Laternenmast, Arm, Kopf, Stoppschild-Mast, Rand, Schild, Aufschrift)
+  const rr = r as unknown as { roadTimer: number; updateRoads: (dt: number) => void; roadMeshes: THREE.Mesh[]; lightMats: THREE.Material[][]; streetLampMat: THREE.Material };
+  rr.roadTimer = 0;
+  rr.updateRoads(1);
+  const roadKit = rr.roadMeshes.map((m) => ({ g: geoRef(m.geometry), m: matRef(m.material as THREE.Material), c: m.castShadow ? 1 : 0 }));
+  const roadMats = { lights: rr.lightMats.map((g) => g.map((m) => matRef(m))), street: matRef(rr.streetLampMat) };
+  return { root, geometries, stats, pile, roadKit, roadMats };
 };
 declare global { interface Window { geoTests: () => J[] } }
 window.geoTests = () => {

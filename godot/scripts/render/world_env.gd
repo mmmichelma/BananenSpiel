@@ -14,10 +14,16 @@ const FILL_I := 0.7
 const ENV_I := 0.5
 const EXPOSURE := 1.08
 const BG := Color("#dca978")
+const ENV_RGB := Color(1.42, 1.52, 1.76)
 
 # Umrechnung three.js-Lichtstärke -> Godot (three teilt diffuses Licht durch π)
 static var K_LIGHT := 1.0 / PI
-static var K_AMB := 0.38
+static var K_AMB := float(OS.get_environment("K_AMB")) if OS.get_environment("K_AMB") != "" else 0.38
+static var K_SUN := float(OS.get_environment("K_SUN")) if OS.get_environment("K_SUN") != "" else 0.19
+static var ENV_E := float(OS.get_environment("ENV_E")) if OS.get_environment("ENV_E") != "" else 1.0
+static var HEMI_K := float(OS.get_environment("HEMI_K")) if OS.get_environment("HEMI_K") != "" else 1.0
+static var FILL_K := float(OS.get_environment("FILL_K")) if OS.get_environment("FILL_K") != "" else 1.0
+static var AMB_MIX := float(OS.get_environment("AMB_MIX")) if OS.get_environment("AMB_MIX") != "" else 0.1
 static var K_ENV := 1.0
 
 var env: Environment
@@ -38,7 +44,7 @@ func _init() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = EXPOSURE
+	env.tonemap_white = 16.0
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 170
@@ -49,10 +55,12 @@ func _init() -> void:
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.shadow_enabled = OS.get_environment("NOSHADOW") == ""
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if OS.get_environment("SH2") != "" else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.0
+	sun.light_cull_mask = 0 if OS.get_environment("CM0") != "" else (0xFFFFF & ~2) # Ebene 2 (Bergoberfläche) bekommt keine Sonne
+	sun.directional_shadow_pancake_size = 0.0 # sonst Schattenflecken auf dem großen Berg
 	add_child(sun)
 	fill = DirectionalLight3D.new()
 	add_child(fill)
@@ -61,7 +69,7 @@ func _init() -> void:
 
 ## Lichter nach Tageszeit (day 0 Nacht … 1 Tag, dusk Dämmerungsanteil)
 func set_day(day: float, dusk: float) -> void:
-	sun.light_energy = (0.1 + (SUN_I - 0.1) * day) * K_LIGHT * PI * 0.38
+	sun.light_energy = (0.1 + (SUN_I - 0.1) * day) * K_SUN
 	sun.light_color = Color("#7f9cff").lerp(SUN_COLOR, day).lerp(Color("#ff9a5a"), minf(0.6, dusk * 0.6))
 	var hemi := 0.12 + (AMB_I - 0.12) * day
 	var envi := 0.12 + (ENV_I - 0.12) * day
@@ -70,12 +78,18 @@ func set_day(day: float, dusk: float) -> void:
 	sky_mat.ground_horizon_color = Color(0.6, 0.6, 0.62)
 	sky_mat.ground_bottom_color = GROUND
 	sky_mat.sky_energy_multiplier = 1.0
-	env.ambient_light_color = SKY.lerp(GROUND, 0.35).lerp(Color(0.8, 0.82, 0.88), 0.55)
-	env.ambient_light_energy = (hemi + envi) * K_AMB
+	# three.js: Halbkugel-Licht wirkt wie diffuses Licht (÷π), die Raum-Umgebung (envMapIntensity 0,9) direkt
+	# (Godot erwartet die Farbe in sRGB, gerechnet wird linear)
+	var hc := SKY.srgb_to_linear().lerp(GROUND.srgb_to_linear(), AMB_MIX) * (hemi / PI) * HEMI_K
+	# Raum-Umgebung (RoomEnvironment) wirkt hell und leicht bläulich – gemessen an three.js-Bildern
+	var ec := ENV_RGB * (envi * 0.9 * ENV_E)
+	env.ambient_light_color = Color(hc.r + ec.r, hc.g + ec.g, hc.b + ec.b).linear_to_srgb()
+	env.ambient_light_energy = 1.0
 	env.ambient_light_sky_contribution = 1.0
 	fill.light_color = FILL
-	fill.light_energy = (0.08 + (FILL_I - 0.08) * day) * K_LIGHT
-	env.tonemap_exposure = EXPOSURE * (0.84 + 0.16 * day)
+	fill.light_energy = (0.08 + (FILL_I - 0.08) * day) * K_LIGHT * FILL_K
+	# three.js ACESFilmic = Godot-ACES mit großem Weißwert und Belichtung × (1/0,6)/1,8
+	env.tonemap_exposure = EXPOSURE * (0.84 + 0.16 * day) * (1.0 / 0.6) / 1.8
 	var bg := Color("#0e1220").lerp(BG, day)
 	env.background_color = bg
 	env.fog_light_color = bg
