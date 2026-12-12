@@ -4,7 +4,7 @@ extends RefCounted
 ## Ersetzt für die wichtigsten Typen das alte three.js-Modell. Bewegliche Teile tragen dieselben
 ## Namen wie früher (Meta "nm" + "mv"), damit die Animationen in ModelInst unverändert laufen.
 
-const TYPES := ["grab1", "grab2", "peeler", "cutter", "oven", "sell1", "sell2", "storage"]
+const TYPES := ["grab1", "grab2", "vacuum", "peeler", "cutter", "mixer", "fryer", "oven", "sell1", "sell2", "storage", "solarmini", "solar", "battery"]
 
 # Palette
 const C_BASE := Color("#7d776e")
@@ -218,6 +218,12 @@ static func build(type: String) -> Node3D:
 	match type:
 		"grab1": _grab1(root)
 		"grab2": _grab2(root)
+		"vacuum": _vacuum(root)
+		"mixer": _mixer(root)
+		"fryer": _fryer(root)
+		"solarmini": _solarmini(root)
+		"solar": _solar(root)
+		"battery": _battery(root)
 		"cutter": _cutter(root)
 		"sell2": _sell2(root)
 		"buffer": _buffer(root)
@@ -390,6 +396,175 @@ static func _silo(root: Node3D) -> void:
 		var rung := Meshes.cyl(root, 0.018, 0.018, 0.24, Vector3(1.12, 0.75 + k * 0.25, 0), m(C_SLATE, 0.6), 8)
 		rung.rotation.x = PI / 2
 	lamp(root, Vector3(-1.25, 1.2, -1.25))
+
+# ---------------------------------------------------------------- Bananen-Sauger
+static func _vacuum(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	# Sammeltank
+	rbox(root, Vector3(1.2, 0.75, 1.2), Vector3(-0.2, 0.55, 0), 0.22, m(C_SAGE, 0.7))
+	Meshes.cyl(root, 0.5, 0.55, 0.12, Vector3(-0.2, 0.97, 0), m(C_CREAM, 0.6), 32)
+	# Sichtfenster mit Bananen
+	rbox(root, Vector3(0.06, 0.34, 0.5), Vector3(0.41, 0.6, 0), 0.04, m(C_SLATE, 0.6))
+	rbox(root, Vector3(0.04, 0.26, 0.42), Vector3(0.43, 0.6, 0), 0.03, m(C_BANANA, 0.6))
+	# Ventilator oben
+	Meshes.cyl(root, 0.38, 0.4, 0.14, Vector3(-0.2, 1.1, 0), m(C_SLATE_L, 0.6), 32)
+	var fan := node(root, "fanG", Vector3(-0.2, 1.3, 0), true)
+	Meshes.cyl(fan, 0.06, 0.06, 0.08, Vector3.ZERO, m(C_SLATE, 0.5), 12)
+	for k in 4:
+		var bl := rbox(fan, Vector3(0.3, 0.025, 0.09), Vector3(cos(k * TAU / 4) * 0.17, 0, sin(k * TAU / 4) * 0.17), 0.012, m(C_CREAM, 0.6))
+		bl.rotation.y = -k * TAU / 4
+	# Schlauch (dreht sich zum Berg)
+	var hy := node(root, "hoseYaw", Vector3(-0.2, 1.05, 0), true)
+	Meshes.sphere(hy, 0.13, Vector3.ZERO, m(C_SLATE, 0.6))
+	var hose := node(hy, "hose", Vector3.ZERO, true)
+	var seg := 7
+	var prev := Vector3.ZERO
+	for k in seg + 1:
+		var t := k / float(seg)
+		var p := Vector3(2.3 * t, -0.85 * t * t + 0.25 * sin(t * PI), 0)
+		Meshes.sphere(hose, 0.085, p, m(C_BANANA if k % 2 == 0 else C_BANANA.darkened(0.12), 0.6))
+		if k > 0:
+			var mid := (p + prev) / 2.0
+			var c := Meshes.cyl(hose, 0.075, 0.075, (p - prev).length(), mid, m(C_BANANA, 0.6), 14)
+			c.look_at_from_position(mid, p, Vector3.UP if absf((p - prev).normalized().y) < 0.95 else Vector3.RIGHT)
+			c.rotate_object_local(Vector3.RIGHT, PI / 2)
+		prev = p
+	var nz := node(hy, "nozzle", Vector3(2.3, -0.85, 0), true)
+	var cone := Meshes.cyl(nz, 0.16, 0.09, 0.22, Vector3(0, -0.08, 0), m(C_SLATE_L, 0.6), 18)
+	cone.name = "cone"
+	lamp(root, Vector3(0.72, 0.7, -0.72))
+
+# ---------------------------------------------------------------- Glasier-Mixer (2×2)
+static func _mixer(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	rbox(root, Vector3(1.5, 0.5, 1.3), Vector3(0, 0.42, 0), 0.12, m(C_CREAM, 0.7))
+	# Rührkessel
+	Meshes.cyl(root, 0.42, 0.36, 0.55, Vector3(-0.15, 0.95, -0.15), m(C_SLATE_L, 0.5), 28)
+	Meshes.cyl(root, 0.44, 0.44, 0.05, Vector3(-0.15, 1.22, -0.15), m(C_SLATE, 0.5), 28)
+	Meshes.cyl(root, 0.36, 0.36, 0.02, Vector3(-0.15, 1.2, -0.15), m(Color("#e8b6a0"), 0.4), 28)
+	# Glasur-Vorhang (fließt beim Arbeiten)
+	var tex_img := Image.create(4, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		var c := Color("#f0c6b4").lerp(Color("#d98f82"), 0.5 + 0.5 * sin(y / 32.0 * TAU * 2))
+		for x in 4:
+			tex_img.set_pixel(x, y, c)
+	var flow := StandardMaterial3D.new()
+	flow.albedo_texture = ImageTexture.create_from_image(tex_img)
+	flow.roughness = 0.35
+	flow.uv1_scale = Vector3(1, 1, 1)
+	var cu := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.6, 0.5)
+	cu.mesh = qm
+	cu.material_override = flow
+	cu.position = Vector3(0.3, 0.95, 0.2)
+	cu.rotation.y = PI / 2
+	tag(cu, "curtain")
+	root.add_child(cu)
+	rbox(root, Vector3(0.7, 0.08, 0.22), Vector3(0.3, 1.22, 0.2), 0.03, m(C_SLATE, 0.6))
+	# Zahnrad vorn
+	var g := node(root, "g", Vector3(0.5, 0.45, 0.67), true)
+	var gc := Meshes.cyl(g, 0.15, 0.15, 0.05, Vector3.ZERO, m(C_SLATE_L, 0.5), 24)
+	gc.rotation.x = PI / 2
+	for k in 8:
+		var a := k * TAU / 8.0
+		var tooth := Meshes.box(g, Vector3(0.06, 0.06, 0.05), Vector3(cos(a) * 0.17, sin(a) * 0.17, 0), m(C_SLATE_L, 0.5))
+		tooth.rotation.z = a
+	lamp(root, Vector3(0.75, 1.0, -0.75))
+
+# ---------------------------------------------------------------- Fritteuse (3×3)
+static func _fryer(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	rbox(root, Vector3(2.4, 1.0, 2.1), Vector3(0, 0.68, 0), 0.2, m(C_SLATE_L, 0.6))
+	rbox(root, Vector3(2.5, 0.1, 2.2), Vector3(0, 1.22, 0), 0.05, m(C_CREAM, 0.6))
+	# Ölbecken (glüht beim Arbeiten)
+	var glow := StandardMaterial3D.new()
+	glow.resource_name = "glowMat"
+	glow.albedo_color = Color("#e0a84a")
+	glow.emission_enabled = true
+	glow.emission = Color("#ffb040")
+	glow.emission_energy_multiplier = 1.0
+	glow.roughness = 0.25
+	rbox(root, Vector3(1.4, 0.06, 1.0), Vector3(0.2, 1.27, 0.2), 0.05, glow)
+	rbox(root, Vector3(1.55, 0.1, 1.15), Vector3(0.2, 1.25, 0.2), 0.05, m(C_SLATE, 0.6))
+	# Frittierkorb
+	for k in 2:
+		rbox(root, Vector3(0.55, 0.16, 0.7), Vector3(-0.12 + k * 0.62, 1.38, 0.2), 0.04, m(Color("#c7ccd1"), 0.4))
+		Meshes.cyl(root, 0.02, 0.02, 0.5, Vector3(-0.12 + k * 0.62, 1.5, -0.35), m(C_SLATE, 0.6), 8).rotation.x = 0.6
+	for k in 6:
+		var chip := Meshes.box(root, Vector3(0.12, 0.02, 0.08), Vector3(-0.3 + k * 0.2, 1.48, 0.15 + (k % 2) * 0.12), m(Color("#e8c25e"), 0.6))
+		chip.rotation.y = k * 0.7
+	# Bedienfeld
+	rbox(root, Vector3(0.6, 0.36, 0.06), Vector3(-0.6, 0.75, 1.06), 0.04, m(C_CREAM, 0.6))
+	for k in 3:
+		Meshes.sphere(root, 0.04, Vector3(-0.75 + k * 0.15, 0.75, 1.1), m([C_SAGE, C_BANANA, C_TERRA][k], 0.5))
+	# Abzug
+	var ch := node(root, "chimney", Vector3(-0.75, 1.3, -0.6))
+	Meshes.cyl(ch, 0.2, 0.24, 0.8, Vector3(0, 0.4, 0), m(C_CREAM, 0.7), 24)
+	var top := node(ch, "top", Vector3(0, 0.85, 0), true)
+	Meshes.cyl(top, 0.28, 0.22, 0.1, Vector3.ZERO, m(C_SLATE, 0.6), 24)
+	lamp(root, Vector3(1.2, 1.6, -1.2))
+
+# ---------------------------------------------------------------- Solar
+static func _panel_mat() -> StandardMaterial3D:
+	var pm := StandardMaterial3D.new()
+	pm.resource_name = "panelMat"
+	pm.albedo_color = Color("#34506f")
+	pm.roughness = 0.3
+	pm.metallic = 0.1
+	pm.emission_enabled = true
+	pm.emission = Color("#4a6f96")
+	pm.emission_energy_multiplier = 0.3
+	return pm
+
+static func _solar_panel(parent: Node3D, pos: Vector3, size: Vector2, pm: Material) -> void:
+	var p := node(parent, "pp", pos)
+	p.rotation.x = 0.45
+	rbox(p, Vector3(size.x + 0.06, 0.05, size.y + 0.06), Vector3.ZERO, 0.02, m(C_CREAM, 0.6))
+	var cell := rbox(p, Vector3(size.x, 0.03, size.y), Vector3(0, 0.02, 0), 0.01, pm)
+	tag(cell, "cell", false)
+	for k in range(1, 3):
+		Meshes.box(p, Vector3(0.012, 0.035, size.y), Vector3(-size.x / 2 + k * size.x / 3, 0.022, 0), m(C_CREAM, 0.5))
+	Meshes.cyl(parent, 0.03, 0.035, pos.y, Vector3(pos.x, pos.y / 2, pos.z), m(C_SLATE_L, 0.6), 8)
+
+static func _solarmini(root: Node3D) -> void:
+	plinth(root, 1.0, 1.0)
+	_solar_panel(root, Vector3(0, 0.4, 0), Vector2(0.7, 0.55), _panel_mat())
+	lamp(root, Vector3(0.38, 0.45, -0.38))
+
+static func _solar(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	var pm := _panel_mat()
+	for z in [-0.7, 0.7]:
+		for x in [-0.85, 0.0, 0.85]:
+			_solar_panel(root, Vector3(x, 0.55, z), Vector2(0.75, 0.9), pm)
+	lamp(root, Vector3(1.3, 0.9, -1.3))
+
+# ---------------------------------------------------------------- Akku (3×3)
+static func _battery(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	rbox(root, Vector3(2.2, 1.5, 1.3), Vector3(0, 0.95, 0), 0.25, m(C_SLATE_L, 0.6))
+	rbox(root, Vector3(2.3, 0.12, 1.4), Vector3(0, 0.28, 0), 0.05, m(C_SLATE, 0.7))
+	# Pole oben
+	for x in [-0.55, 0.55]:
+		Meshes.cyl(root, 0.16, 0.18, 0.16, Vector3(x, 1.78, 0), m(C_CREAM, 0.5), 20)
+	Meshes.box(root, Vector3(0.18, 0.04, 0.05), Vector3(-0.55, 1.88, 0), m(C_SLATE, 0.5))
+	Meshes.box(root, Vector3(0.18, 0.04, 0.05), Vector3(0.55, 1.88, 0), m(C_SLATE, 0.5))
+	Meshes.box(root, Vector3(0.05, 0.04, 0.18), Vector3(0.55, 1.88, 0), m(C_SLATE, 0.5))
+	# Ladeanzeige vorn
+	rbox(root, Vector3(1.9, 0.26, 0.05), Vector3(0, 0.92, 0.66), 0.05, m(C_SLATE, 0.6))
+	for k in 7:
+		var lm := StandardMaterial3D.new()
+		lm.albedo_color = C_SAGE
+		lm.emission_enabled = true
+		lm.emission = Color("#9fd88f")
+		lm.emission_energy_multiplier = 0.6
+		var led := rbox(root, Vector3(0.2, 0.14, 0.03), Vector3(-0.79 + k * 0.263, 0.92, 0.69), 0.03, lm)
+		tag(led, "leds_%d" % k, false)
+	# Blitz-Symbol
+	var bolt := Meshes.box(root, Vector3(0.1, 0.32, 0.03), Vector3(0, 1.35, 0.665), m(C_BANANA, 0.5))
+	bolt.rotation.z = 0.35
+	lamp(root, Vector3(-1.2, 1.4, -1.2))
 
 # ---------------------------------------------------------------- Schälmaschine
 static func _peeler(root: Node3D) -> void:
