@@ -78,22 +78,16 @@ func _init(s: Sim) -> void:
 	_bunch = WorldLib.mesh(WorldLib.geos, pj["bunch"], WorldLib.cache)
 	_bmat = (ModelLib.material(pj["bananaMat"]) as StandardMaterial3D).duplicate()
 	_bmat.vertex_color_use_as_albedo = true
-	var base: StandardMaterial3D = ModelLib.material(pj["surfMat"])
+	ModelLib.material(pj["surfMat"])
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/pile.gdshader")
-	sm.set_shader_parameter("tex", base.albedo_texture)
-	sm.set_shader_parameter("sun_dir", WorldEnv.SUN_OFF.normalized())
+	sm.set_shader_parameter("tex", ModelLib._tex(ModelLib._shared["materials"][pj["surfMat"]]["map"]["img"]))
+	sm.next_pass = Toon.outline_mat()
 	surf = MeshInstance3D.new()
 	surf.mesh = amesh
 	surf.material_override = sm
-	surf.layers = 2
-	surf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(surf)
-	var caster := MeshInstance3D.new()
-	caster.mesh = amesh
-	caster.material_override = sm
-	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	add_child(caster)
 	_build()
 
 func _tile(x: int, y: int) -> int:

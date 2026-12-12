@@ -17,7 +17,7 @@ static func build() -> Node3D:
 	nodes.clear()
 	cache = {}
 	geos = j["geometries"]
-	extra = {"pile": j.get("pile", {})}
+	extra = {"pile": j.get("pile", {}), "roadKit": j.get("roadKit", []), "roadMats": j.get("roadMats", {})}
 	var root := Node3D.new()
 	root.name = "World"
 	for c in j["root"]["ch"]:
@@ -203,6 +203,11 @@ static func _node(j: Dictionary, geos: Array, cache: Dictionary) -> Node3D:
 		if not nodes.has(nm):
 			nodes[nm] = []
 		nodes[nm].append(n)
+	elif j.has("g"):
+		var gk := "g%d" % int(j["g"])
+		if not nodes.has(gk):
+			nodes[gk] = []
+		nodes[gk].append(n)
 	if j.has("p"):
 		n.position = Vector3(j["p"][0], j["p"][1], j["p"][2])
 	if j.has("q"):

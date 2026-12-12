@@ -25,6 +25,7 @@ var env: WorldEnv
 var belts: BeltView
 var pile: PileView
 var camera: Camera3D
+var grade: ColorRect
 var cam := {"tx": 160.0, "tz": 240.0, "dist": 82.0, "yaw": 0.0, "pitch": 0.82, "follow": false, "ty": 0.0, "fp": false, "look": 0.0}
 var view_rect := Rect2(0, 0, Sim.MAP_W, Sim.MAP_H)
 var views := {}       # Id -> BView
@@ -33,6 +34,7 @@ var time := 0.0
 var lod_dist := 95.0
 var effects := true
 var day_night := true
+var valley: Valley
 var day_phase := 0.34
 var _lod_mats := {}
 var _lod_shapes := {}
@@ -41,16 +43,36 @@ func _init(s: Sim) -> void:
 	sim = s
 	world = WorldLib.build()
 	add_child(world)
+	_restyle_world()
+	valley = Valley.new()
+	add_child(valley)
 	env = WorldEnv.new()
 	add_child(env)
 	belts = BeltView.new()
 	pile = PileView.new(sim)
 	add_child(pile)
+	# Farbabstimmung über dem 3D-Bild (unter der Bedienoberfläche)
+	var post := CanvasLayer.new()
+	post.layer = -1
+	grade = ColorRect.new()
+	grade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gm := ShaderMaterial.new()
+	gm.shader = preload("res://shaders/grade.gdshader")
+	grade.material = gm
+	post.add_child(grade)
+	add_child(post)
 	camera = Camera3D.new()
 	camera.fov = 42
 	camera.near = 0.4
-	camera.far = 520
+	camera.far = 4000
 	add_child(camera)
+
+## Teile der alten Optik ausblenden: Hallenboden, Randlinien, Hof-Mauern, Außenboden, Teich, Dschungel mit Palmen
+func _restyle_world() -> void:
+	for gk in ["g0", "g1", "g3", "g4", "g5", "g6", "g7", "g10", "g11", "g12", "g13", "g14", "g23", "g29", "g30", "g15", "g16", "g17", "g18", "g24", "g25", "g26", "g27", "g28", "g31"]:
+		for n in WorldLib.nodes.get(gk, []):
+			n.visible = false
 
 func set_sim(s: Sim) -> void:
 	sim = s

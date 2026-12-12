@@ -143,6 +143,7 @@ static func make(j: Dictionary) -> StandardMaterial3D:
 		m.uv1_offset = Vector3(tr["off"][0], 1.0 - float(tr["off"][1]) - ry, 0)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		m.texture_repeat = bool(tr["wrap"])
+	Toon.style(m)
 	return m
 
 static func _std(nm: String, color: String, rough: float, metal: float, emissive := "000000", ei := 1.0, basic := false) -> StandardMaterial3D:

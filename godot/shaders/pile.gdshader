@@ -1,11 +1,11 @@
-// Oberfläche des Bananenbergs – wie das Material in src/render/pileView.ts:
-// dreiseitige Projektion der Bananen-Textur (alle 2,4 m), Vertex-Farben (Mulden, Reife-Flecken),
-// und wie in three.js ohne direktes Sonnenlicht (dort beschattet sich der Berg praktisch ganz selbst).
+// Oberfläche des Bananenbergs im Comic-Stil: dreiseitig projizierte Bananen-Textur (alle 2,4 m),
+// Vertex-Farben (Mulden, Reife-Flecken) und Toon-Licht mit weicher Stufe zwischen Licht und Schatten.
 shader_type spatial;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 boost = vec3(1.5, 1.27, 1.05); // Raum-Umgebung wirkt in three.js auf dem Berg stärker als Godots Umgebungslicht
-uniform vec3 sun_dir = vec3(-0.92, 0.38, -0.28); // Richtung zur Sonne (Welt)
+uniform float tex_mix = 0.55;      // wie stark die Bananen-Textur durchscheint (Comic: eher flach)
+uniform vec3 tint : source_color = vec3(1.0, 0.86, 0.25);
+uniform vec3 shade : source_color = vec3(0.86, 0.52, 0.22);  // warme Schattenfarbe statt Grau
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -22,14 +22,16 @@ void fragment() {
 	vec3 c = texture(tex, wpos.zy / 2.4 + off).rgb * w.x
 		+ texture(tex, wpos.xz / 2.4).rgb * w.y
 		+ texture(tex, wpos.xy / 2.4 + off.yx).rgb * w.z;
-	ALBEDO = c * COLOR.rgb * boost;
-	ROUGHNESS = 0.75;
+	float l = dot(c, vec3(0.3, 0.6, 0.1));
+	vec3 flat_c = tint * (0.75 + 0.5 * l);
+	ALBEDO = mix(flat_c, c * 1.25, tex_mix) * COLOR.rgb;
+	ROUGHNESS = 0.8;
 	METALLIC = 0.0;
 }
 
 void light() {
-	vec3 sd = normalize((VIEW_MATRIX * vec4(sun_dir, 0.0)).xyz);
-	if (dot(LIGHT, sd) < 0.995) {
-		DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
-	}
+	float nl = dot(NORMAL, LIGHT);
+	float band = smoothstep(0.0, 0.08, nl) * 0.75 + smoothstep(0.45, 0.55, nl) * 0.25;
+	vec3 lit = LIGHT_COLOR / PI * band * ATTENUATION;
+	DIFFUSE_LIGHT += lit + (1.0 - band * ATTENUATION) * shade * LIGHT_COLOR / PI * 0.12;
 }

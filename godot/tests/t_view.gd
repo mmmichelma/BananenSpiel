@@ -18,6 +18,15 @@ func _init() -> void:
 	if OS.get_environment("DBG_NOWORLD") != "":
 		gv.world.visible = false
 	gv.env.set_day(1.0, 0.0)
+	for gk in OS.get_environment("DBG_HIDE").split(",", false):
+		for n in WorldLib.nodes.get(gk, []):
+			n.visible = false
+	if OS.get_environment("DBG_NOGRADE") != "":
+		gv.grade.visible = false
+	if OS.get_environment("DBG_SUN") != "":
+		gv.env.sun.light_energy = float(OS.get_environment("DBG_SUN"))
+	if OS.get_environment("DBG_AMB") != "":
+		gv.env.env.ambient_light_energy = float(OS.get_environment("DBG_AMB"))
 	var c := [160.0, 240.0, 82.0, 0.0, 0.82]
 	for i in range(2, mini(args.size(), 7)):
 		c[i - 2] = float(args[i])
