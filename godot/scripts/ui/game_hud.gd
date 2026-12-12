@@ -50,6 +50,12 @@ var use_btn: Button
 var look: LookEditor
 var online: OnlinePanel
 var online_btn: Button
+var panels := {}
+var tracker: Button
+var tr_title: Label
+var tr_text: Label
+var tr_bar: ProgressBar
+var last_level := -1
 
 func _init(e: GameEngine) -> void:
 	eng = e
@@ -71,6 +77,11 @@ func _init(e: GameEngine) -> void:
 	peel.position = Vector2(14, 80)
 	root.add_child(peel)
 	_menu()
+	for k in ["skills", "research", "robots", "goals"]:
+		var m: Modal = {"skills": SkillsPanel, "research": ResearchPanel, "robots": RobotsPanel, "goals": GoalsPanel}[k].new(eng)
+		panels[k] = m
+		root.add_child(m)
+	_tracker()
 	online = OnlinePanel.new(eng)
 	root.add_child(online)
 	eng.changed.connect(refresh)
@@ -388,7 +399,7 @@ func _selection_panel() -> void:
 func _toasts() -> void:
 	toast_box = VBoxContainer.new()
 	toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	toast_box.offset_top = 84
+	toast_box.offset_top = 160
 	toast_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.add_theme_constant_override("separation", 6)
@@ -444,6 +455,16 @@ func _menu() -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	_tool_btn(v, "Weiterspielen", func(): menu_panel.visible = false, UiTheme.BANANA)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	for it in [["goals", "Fortschritt"], ["skills", "Skilltree"], ["research", "Forschung"], ["robots", "Roboter"]]:
+		var b := _tool_btn(g, it[1], func():
+			menu_panel.visible = false
+			panels[it[0]].open())
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tool_btn(v, "Online spielen", func():
 		menu_panel.visible = false
 		online.open(), UiTheme.SKY.lightened(0.35))
@@ -454,6 +475,58 @@ func _menu() -> void:
 		menu_panel.visible = false
 		eng.new_game()
 		eng.toast.emit("Neues Spiel gestartet.", "good"), Color("#ffb3a8"))
+
+# ---------------------------------------------------------------- Nächste Aufgabe
+func _tracker() -> void:
+	tracker = Button.new()
+	tracker.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	tracker.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	tracker.offset_top = 66
+	tracker.custom_minimum_size = Vector2(430, 78)
+	tracker.add_theme_stylebox_override("normal", UiTheme.box(Color("#fffaf0"), 16, 3, 4, 8))
+	tracker.add_theme_stylebox_override("hover", UiTheme.box(Color("#fff3c4"), 16, 3, 4, 8))
+	tracker.add_theme_stylebox_override("pressed", UiTheme.box(Color("#ffe9a0"), 16, 3, 2, 8))
+	tracker.pressed.connect(func(): panels["goals"].toggle())
+	root.add_child(tracker)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 14
+	v.offset_right = -14
+	v.offset_top = 6
+	v.offset_bottom = -6
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tracker.add_child(v)
+	tr_title = Label.new()
+	tr_title.add_theme_font_size_override("font_size", 14)
+	tr_title.add_theme_color_override("font_color", UiTheme.MUTED)
+	v.add_child(tr_title)
+	tr_text = Label.new()
+	tr_text.add_theme_font_override("font", UiTheme.font_bold)
+	tr_text.add_theme_font_size_override("font_size", 17)
+	tr_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tr_text.custom_minimum_size.x = 400
+	v.add_child(tr_text)
+	tr_bar = ProgressBar.new()
+	tr_bar.show_percentage = false
+	tr_bar.custom_minimum_size = Vector2(0, 10)
+	tr_bar.max_value = 1.0
+	tr_bar.add_theme_stylebox_override("background", UiTheme.box(Color("#efe2c4"), 6, 0, 0, 0))
+	tr_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.BANANA, 6, 0, 0, 0))
+	tr_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(tr_bar)
+
+func _refresh_tracker() -> void:
+	var t := GoalsPanel.tracker(eng.sim)
+	var covered := menu_panel.visible or online.panel.visible or look.visible
+	for m in panels.values():
+		covered = covered or m.visible
+	tracker.visible = not t.is_empty() and not covered
+	if t.is_empty():
+		return
+	tr_title.text = t[0]
+	tr_text.text = t[1]
+	tr_bar.value = t[2]
 
 # ---------------------------------------------------------------- Aktualisieren
 func refresh() -> void:
@@ -467,6 +540,19 @@ func refresh() -> void:
 	level_lbl.text = "Lv %d · %d SP" % [sim.playerLevel(), sim.skillPoints()]
 	hands_lbl.text = "Hände %d/%d" % [sim.getManual(eng.pid).slots.size(), sim.handsOf(eng.pid)]
 	peel.refresh()
+	_refresh_tracker()
+	var lv := sim.playerLevel()
+	if last_level >= 0 and lv > last_level:
+		show_toast("Level %d! +%d Skillpunkte – schau in den Skilltree." % [lv, Defs.SKILL_POINTS], "good")
+	last_level = lv
+	for i in sim.goalEvents:
+		var gd: Dictionary = Defs.D["GOALS"][i]
+		show_toast("Aufgabe geschafft: %s  +%s" % [gd.name, Fmt.money(gd.reward)], "good")
+	sim.goalEvents.clear()
+	for i in sim.planEvents:
+		var st: Dictionary = Defs.D["PLAN"][i]
+		show_toast("Stufe geschafft: %s  +%s" % [st.name, Fmt.money(st.get("reward", 0))], "good")
+	sim.planEvents.clear()
 	var np := eng.net
 	if np.net.logged_in():
 		online_btn.text = "  ● %s  " % ("Gast" if np.mode == "guest" else "Online") if np.players.size() < 2 else "  ● %d Spieler  " % np.players.size()
@@ -552,6 +638,8 @@ func _status(s: String) -> String:
 
 func _process(_dt: float) -> void:
 	joy_draw.queue_redraw()
+	if Engine.get_process_frames() % 6 == 0:
+		_refresh_tracker()
 	var tt := eng.tooltip
 	if tt.is_empty() or not tt.has("pos"):
 		tip.visible = false

@@ -50,6 +50,10 @@ func _process(_d: float) -> bool:
 			np.cursors["u2"] = {"name": "Krümel", "x": eng.player.x + 2.0, "z": eng.player.z - 1.0, "t": NetPlay.now() + 100.0, "y": 0.0, "yaw": 0.5, "walk": false, "hold": true, "look": null, "look_new": false}
 		if OS.get_environment("NOPANEL") == "":
 			hud.online.open()
+	if frames == 25 and OS.get_environment("PANEL") != "":
+		eng.sim.stats.sold = 900
+		eng.sim.money = 30000
+		hud.panels[OS.get_environment("PANEL")].open()
 	if frames == 25 and OS.get_environment("WALK") != "":
 		eng.joy = Vector2(0.3, -1)
 	if frames == 60 and OS.get_environment("WALK") != "":
