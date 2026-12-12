@@ -163,13 +163,24 @@ func _build_head(look: Dictionary) -> void:
 			Meshes.sphere(head, 0.086, Vector3(0, -0.058, 0.028), m2, Vector3(1.03, 0.82, 1.0))
 		"full":
 			Meshes.sphere(head, 0.078, Vector3(0, -0.085, 0.04), mats["hair"], Vector3(1.08, 0.72, 0.95))
-	# Schutzhelm: glatte Kuppel, umlaufende Krempe, Schirm vorn, Mittelgrat
-	var hel := Meshes.sphere(head, 0.126, Vector3(0, 0.075, -0.008), mats["helmet"], Vector3(1.0, 0.78, 1.08))
+	# Schutzhelm: Halbschale OBEN auf dem Kopf (Stirn und Gesicht bleiben frei), schmale Krempe, kurzer Schirm
+	var hel := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 0.118
+	dome.height = 0.118
+	dome.is_hemisphere = true
+	dome.radial_segments = 28
+	dome.rings = 10
+	hel.mesh = dome
+	hel.material_override = mats["helmet"]
+	hel.position = Vector3(0, 0.072, -0.006)
+	hel.scale = Vector3(1.0, 0.82, 1.08)
 	hel.name = "helmet"
-	Meshes.cyl(head, 0.142, 0.15, 0.014, Vector3(0, 0.062, -0.004), mats["helmet"], 32).scale = Vector3(1, 1, 1.1)
-	var visor := Meshes.sphere(head, 0.09, Vector3(0, 0.066, 0.118), mats["helmet"], Vector3(1.0, 0.12, 0.6))
+	head.add_child(hel)
+	Meshes.cyl(head, 0.126, 0.13, 0.01, Vector3(0, 0.072, -0.006), mats["helmet"], 32).scale = Vector3(1, 1, 1.08)
+	var visor := Meshes.sphere(head, 0.07, Vector3(0, 0.074, 0.112), mats["helmet"], Vector3(1.0, 0.1, 0.55))
 	visor.name = "visor"
-	Meshes.sphere(head, 0.03, Vector3(0, 0.168, -0.005), mats["helmet"], Vector3(0.6, 0.5, 4.0))
+	Meshes.sphere(head, 0.022, Vector3(0, 0.165, -0.006), mats["helmet"], Vector3(0.6, 0.45, 4.2))
 
 func _process(delta: float) -> void:
 	if legs.is_empty():
