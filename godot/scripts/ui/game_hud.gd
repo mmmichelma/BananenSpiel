@@ -64,6 +64,7 @@ var last_level := -1
 var title: TitleScreen
 var top_left: Control
 var top_right: Control
+var minimap: Minimap
 
 func _init(e: GameEngine) -> void:
 	eng = e
@@ -84,6 +85,14 @@ func _init(e: GameEngine) -> void:
 	peel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	peel.position = Vector2(14, 80)
 	root.add_child(peel)
+	minimap = Minimap.new(eng)
+	minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	minimap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	minimap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	minimap.offset_right = -14
+	minimap.offset_left = -14
+	minimap.visible = false
+	root.add_child(minimap)
 	_menu()
 	title = TitleScreen.new(eng, self)
 	root.add_child(title)
@@ -615,6 +624,9 @@ func refresh() -> void:
 	var walk := eng.view == "walk"
 	view_btn.text = "  Bauen  " if walk else "  Laufen  "
 	bar_col.visible = not walk
+	minimap.visible = not walk and not look.visible and bool(eng.settings.get("minimap", true)) and eng.selection.is_empty()
+	minimap.offset_bottom = -(268.0 if tab != "" else 104.0)
+	minimap.offset_top = minimap.offset_bottom
 	act_box.visible = walk
 	var m := sim.getManual(eng.pid)
 	use_btn.text = "Verkaufen" if eng.station_near != 0 and not m.slots.is_empty() else "Nehmen"
