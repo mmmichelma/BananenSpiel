@@ -5,6 +5,7 @@ extends Translation
 ## Das Wörterbuch kommt aus data/i18n_en.json (aus src/i18n.ts übernommen) plus EXTRA unten.
 
 static var inst: I18n
+static var active := false
 var dict := {}
 var pats: Array = []   # [RegEx, template]
 var cache := {}
@@ -33,17 +34,18 @@ static func set_lang(l: String) -> void:
 	if inst == null:
 		inst = I18n.new()
 		TranslationServer.add_translation(inst)
-	TranslationServer.set_locale("en" if l == "en" else "de")
+	active = l == "en"
+	TranslationServer.set_locale("en" if active else "de")
 
 static func detect() -> String:
 	return "de" if OS.get_locale_language() == "de" else "en"
 
 static func is_en() -> bool:
-	return TranslationServer.get_locale().begins_with("en")
+	return active
 
 func _get_message(src: StringName, _ctx: StringName) -> StringName:
 	var s := String(src)
-	if s.is_empty():
+	if s.is_empty() or not active:
 		return src
 	if cache.has(s):
 		return cache[s]

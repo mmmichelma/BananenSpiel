@@ -3,7 +3,7 @@ extends RefCounted
 ## Zahlen schön anzeigen (wie src/ui/format.ts und formatMoney)
 
 static func en() -> bool:
-	return TranslationServer.get_locale().begins_with("en")
+	return I18n.active
 
 ## Dezimalzahl mit Komma (deutsch) oder Punkt (englisch)
 static func dec(s: String) -> String:

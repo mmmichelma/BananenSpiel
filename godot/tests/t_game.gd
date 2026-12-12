@@ -67,6 +67,12 @@ func _process(_d: float) -> bool:
 		if eng.sim.drones.size() > 0:
 			eng.gv.cam.tx = eng.sim.drones[0].x
 			eng.gv.cam.tz = eng.sim.drones[0].z
+		else:
+			for b in eng.sim.buildingList():
+				if Defs.BUILDINGS[b.type]["category"] == "sell":
+					eng.gv.cam.tx = b.x + b.w / 2.0
+					eng.gv.cam.tz = b.y + b.h / 2.0
+					break
 	if frames == 25 and OS.get_environment("MOMENT") != "":
 		var mo: String = OS.get_environment("MOMENT")
 		if mo == "end":
