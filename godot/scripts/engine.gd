@@ -283,6 +283,7 @@ func _update_character(dt: float) -> void:
 	var p := player
 	character.visible = view == "walk" or true
 	character.position = Vector3(p.x, p.y, p.z)
+	gv.player_at = character.position
 	character.rotation.y = p.yaw
 	character.walk = lerpf(character.walk, clampf(p.speed / 3.3, 0.0, 1.0), 1.0 - exp(-10.0 * dt))
 	var slots: Array = sim.getManual(pid).slots

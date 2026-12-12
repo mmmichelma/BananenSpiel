@@ -32,6 +32,11 @@ var views := {}       # Id -> BView
 var version := -1
 var time := 0.0
 var drones := DroneView.new()
+var fx := FxView.new()
+var player_at := Vector3.ZERO
+
+func player_pos() -> Vector3:
+	return player_at
 var lod_dist := 95.0
 var effects := true
 var day_night := true
@@ -53,6 +58,7 @@ func _init(s: Sim) -> void:
 	pile = PileView.new(sim)
 	add_child(pile)
 	add_child(drones)
+	add_child(fx)
 	# Farbabstimmung über dem 3D-Bild (unter der Bedienoberfläche)
 	var post := CanvasLayer.new()
 	post.layer = -1
@@ -256,6 +262,8 @@ func render(dt: float, alpha: float) -> void:
 	_update_buildings(dt)
 	_update_beacon()
 	drones.update(sim, dt, time, alpha, ground_height)
+	fx.consume(sim, self)
+	fx.update(dt, self)
 
 ## Gelber Tutorial-Pfeil mit Puls-Ring
 var beacon: Node3D
