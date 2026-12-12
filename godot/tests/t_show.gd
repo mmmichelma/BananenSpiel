@@ -31,7 +31,7 @@ func _init() -> void:
 	pm.size = Vector2(80, 40)
 	floor.mesh = pm
 	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color("#9a9a96")
+	fm.albedo_color = Color("#7da868")
 	floor.material_override = fm
 	root.add_child(floor)
 	var x := 0.0

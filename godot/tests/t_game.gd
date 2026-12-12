@@ -97,7 +97,7 @@ func _process(_d: float) -> bool:
 		for e in eng.sim.ents.values():
 			if e.get("type") == OS.get_environment("SEL") or (OS.get_environment("SEL") == "belt" and e.kind == "belt"):
 				eng.select([e.id])
-				eng.gv.cam.merge({"tx": e.x, "tz": e.y, "dist": 40.0}, true)
+				eng.gv.cam.merge({"tx": e.x, "tz": e.y, "dist": float(OS.get_environment("DIST")) if OS.get_environment("DIST") != "" else 40.0}, true)
 				break
 	if frames == 22 and OS.get_environment("NIGHT") != "":
 		eng.sim.tick = int(OS.get_environment("NIGHT"))

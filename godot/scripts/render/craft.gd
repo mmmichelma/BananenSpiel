@@ -1,0 +1,398 @@
+class_name Craft
+extends RefCounted
+## Neu gebaute Gebäudemodelle im ruhigen, weichen Stil (runde Kanten, wenige gedeckte Farben).
+## Ersetzt für die wichtigsten Typen das alte three.js-Modell. Bewegliche Teile tragen dieselben
+## Namen wie früher (Meta "nm" + "mv"), damit die Animationen in ModelInst unverändert laufen.
+
+const TYPES := ["grab1", "peeler", "oven", "sell1", "storage"]
+
+# Palette
+const C_BASE := Color("#7d776e")
+const C_BASE_TOP := Color("#8f897f")
+const C_CREAM := Color("#c8b99c")
+const C_ROOF := Color("#56626e")
+const C_BANANA := Color("#e2b947")
+const C_SLATE := Color("#4b5560")
+const C_SLATE_L := Color("#6f7c88")
+const C_WOOD := Color("#a0744c")
+const C_WOOD_D := Color("#7a5434")
+const C_TERRA := Color("#b4654a")
+const C_SAGE := Color("#7a9a74")
+const C_CARD := Color("#b8925f")
+
+static var _mats := {}
+static var _rb := {}
+
+static func has(type: String) -> bool:
+	return type in TYPES
+
+static func m(c: Color, rough := 0.7) -> StandardMaterial3D:
+	var key := c.to_html() + str(rough)
+	if _mats.has(key):
+		return _mats[key]
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = c
+	mt.roughness = rough
+	Toon.style(mt)
+	_mats[key] = mt
+	return mt
+
+## Abgerundeter Quader (Würfel-Kugel-Gitter): weiche Kanten mit Radius r
+static func rbox_mesh(size: Vector3, r: float) -> ArrayMesh:
+	var key := "%s/%.3f" % [size, r]
+	if _rb.has(key):
+		return _rb[key]
+	var h := size / 2.0
+	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.98)
+	var core := h - Vector3.ONE * r
+	var k := 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Gitterwerte je Achse (in Einheiten des halben Maßes): runder Rand + flache Mitte
+	for ax in 3:
+		for sgn in [-1.0, 1.0]:
+			var u := (ax + 1) % 3
+			var v := (ax + 2) % 3
+			var us: PackedFloat32Array = _axis_vals(h[u], core[u], k)
+			var vs: PackedFloat32Array = _axis_vals(h[v], core[v], k)
+			var grid := []
+			for i in us.size():
+				var row := []
+				for j in vs.size():
+					var q := Vector3.ZERO
+					q[ax] = sgn * h[ax]
+					q[u] = us[i]
+					q[v] = vs[j]
+					var c := Vector3(clampf(q.x, -core.x, core.x), clampf(q.y, -core.y, core.y), clampf(q.z, -core.z, core.z))
+					var d := q - c
+					var nrm := d.normalized() if d.length() > 0.00001 else Vector3.ZERO
+					if nrm == Vector3.ZERO:
+						nrm[ax] = sgn
+					row.append([c + nrm * r, nrm])
+				grid.append(row)
+			for i in us.size() - 1:
+				for j in vs.size() - 1:
+					var a: Array = grid[i][j]
+					var b: Array = grid[i + 1][j]
+					var cc: Array = grid[i + 1][j + 1]
+					var dd: Array = grid[i][j + 1]
+					for tri in [[a, b, cc], [a, cc, dd]]:
+						var p0: Array = tri[0]
+						var p1: Array = tri[1]
+						var p2: Array = tri[2]
+						var cr: Vector3 = (p1[0] - p0[0]).cross(p2[0] - p0[0])
+						var nn: Vector3 = (p0[1] + p1[1] + p2[1])
+						if cr.length() < 1e-9:
+							continue
+						# Godot: Vorderseite im Uhrzeigersinn
+						if cr.dot(nn) > 0:
+							var t := p1
+							p1 = p2
+							p2 = t
+						for p in [p0, p1, p2]:
+							st.set_normal(p[1])
+							st.set_uv(Vector2(p[0].x + p[0].z, p[0].y))
+							st.add_vertex(p[0])
+	st.generate_tangents()
+	var mesh := st.commit()
+	_rb[key] = mesh
+	return mesh
+
+static func _axis_vals(hv: float, cv: float, k: int) -> PackedFloat32Array:
+	var a := PackedFloat32Array()
+	for i in k + 1:
+		a.append(-hv + (hv - cv) * i / float(k))
+	for i in k + 1:
+		a.append(cv + (hv - cv) * i / float(k))
+	return a
+
+static func rbox(parent: Node3D, size: Vector3, pos: Vector3, r: float, mt: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = rbox_mesh(size, r)
+	mi.material_override = mt
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+static func node(parent: Node3D, nm: String, pos := Vector3.ZERO, mv := false) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	tag(n, nm, mv)
+	parent.add_child(n)
+	return n
+
+static func tag(n: Node3D, nm: String, mv := true) -> void:
+	n.set_meta("nm", nm)
+	n.name = nm.validate_node_name()
+	if mv:
+		n.set_meta("mv", true)
+
+## Gemeinsamer Sockel: abgerundete Platte, hellere Oberseite
+static func plinth(root: Node3D, w: float, d: float) -> void:
+	rbox(root, Vector3(w - 0.08, 0.14, d - 0.08), Vector3(0, 0.07, 0), 0.06, m(C_BASE, 0.85))
+	rbox(root, Vector3(w - 0.24, 0.05, d - 0.24), Vector3(0, 0.15, 0), 0.025, m(C_BASE_TOP, 0.85))
+
+## Statuslampe auf kleinem Pfosten
+static func lamp(root: Node3D, pos: Vector3) -> void:
+	Meshes.cyl(root, 0.025, 0.035, pos.y - 0.1, Vector3(pos.x, (pos.y - 0.1) / 2.0 + 0.1, pos.z), m(C_SLATE, 0.6), 10)
+	Meshes.cyl(root, 0.075, 0.075, 0.03, Vector3(pos.x, pos.y - 0.07, pos.z), m(C_SLATE, 0.6), 16)
+	var l := Meshes.sphere(root, 0.075, pos, ModelLib.lamp_mat("off"))
+	tag(l, "lamp")
+
+## Kleine Banane (Kapsel, leicht gebogen wirkend)
+static func banana(parent: Node3D, pos: Vector3, s := 1.0) -> Node3D:
+	var b := Node3D.new()
+	b.position = pos
+	parent.add_child(b)
+	var mid := Meshes.capsule(b, 0.045 * s, 0.26 * s, Vector3.ZERO, m(C_BANANA, 0.55))
+	mid.rotation.z = PI / 2 - 0.25
+	var tip := Meshes.sphere(b, 0.018 * s, Vector3(0.12 * s, 0.035 * s, 0), m(Color("#6b5532"), 0.8))
+	tip.name = "tip"
+	return b
+
+## Unbewegliche Teile je Material zu einem Mesh verschmelzen (nur Position/Normale/Index –
+## so passen runde Kästen und Grundformen zusammen)
+static func flatten(root: Node3D) -> void:
+	var groups := {}
+	_gather(root, root, groups)
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var list: Array = g["list"]
+		if list.size() < 2:
+			continue
+		var pos := PackedVector3Array()
+		var nor := PackedVector3Array()
+		var idx := PackedInt32Array()
+		for e in list:
+			var mi: MeshInstance3D = e[0]
+			var xf: Transform3D = e[1]
+			var basis := xf.basis.inverse().transposed()
+			for sidx in mi.mesh.get_surface_count():
+				var a := mi.mesh.surface_get_arrays(sidx)
+				var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var ns = a[Mesh.ARRAY_NORMAL]
+				var base := pos.size()
+				for i in vs.size():
+					pos.append(xf * vs[i])
+					nor.append((basis * (ns[i] if ns != null and i < ns.size() else Vector3.UP)).normalized())
+				var ii = a[Mesh.ARRAY_INDEX]
+				if ii == null or (ii as PackedInt32Array).is_empty():
+					for i in vs.size():
+						idx.append(base + i)
+				else:
+					for i in ii:
+						idx.append(base + i)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pos
+		arr[Mesh.ARRAY_NORMAL] = nor
+		arr[Mesh.ARRAY_INDEX] = idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var merged := MeshInstance3D.new()
+		merged.mesh = mesh
+		merged.material_override = g["mat"]
+		merged.name = "merged"
+		for e in list:
+			var mi2: MeshInstance3D = e[0]
+			mi2.get_parent().remove_child(mi2)
+			mi2.free()
+		root.add_child(merged)
+
+static func _gather(root: Node3D, o: Node, groups: Dictionary) -> void:
+	for c in o.get_children():
+		if c.has_meta("mv"):
+			flatten(c)
+			continue
+		if c is MeshInstance3D and c.get_child_count() == 0 and c.material_override != null and not c.has_meta("nm"):
+			var mat: Material = c.material_override
+			var key := mat.get_instance_id()
+			if not groups.has(key):
+				groups[key] = {"mat": mat, "list": []}
+			groups[key]["list"].append([c, ModelLib._rel(root, c)])
+			continue
+		_gather(root, c, groups)
+
+static func build(type: String) -> Node3D:
+	var root := Node3D.new()
+	match type:
+		"grab1": _grab1(root)
+		"peeler": _peeler(root)
+		"oven": _oven(root)
+		"sell1": _sell1(root)
+		"storage": _storage(root)
+	return root
+
+# ---------------------------------------------------------------- Greifarm
+static func _grab1(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	# runder Sockel
+	Meshes.cyl(root, 0.42, 0.48, 0.16, Vector3(0, 0.25, 0), m(C_SLATE_L, 0.6), 32)
+	var turret := node(root, "turret", Vector3(0, 0.33, 0), true)
+	Meshes.cyl(turret, 0.34, 0.38, 0.22, Vector3(0, 0.11, 0), m(C_CREAM, 0.6), 32)
+	Meshes.cyl(turret, 0.36, 0.36, 0.04, Vector3(0, 0.02, 0), m(C_BANANA, 0.55), 32)
+	rbox(turret, Vector3(0.3, 0.32, 0.3), Vector3(0, 0.34, 0), 0.1, m(C_CREAM, 0.6))
+	var shoulder := node(turret, "shoulder", Vector3(0, 0.42, 0))
+	Meshes.sphere(shoulder, 0.13, Vector3.ZERO, m(C_SLATE, 0.5))
+	var a1 := node(shoulder, "a1", Vector3.ZERO, true)
+	rbox(a1, Vector3(0.9, 0.15, 0.15), Vector3(0.45, 0, 0), 0.07, m(C_BANANA, 0.55))
+	var elbow := node(a1, "elbow", Vector3(0.9, 0, 0))
+	Meshes.sphere(elbow, 0.1, Vector3.ZERO, m(C_SLATE, 0.5))
+	var a2 := node(elbow, "a2", Vector3.ZERO, true)
+	rbox(a2, Vector3(0.75, 0.12, 0.12), Vector3(0.375, 0, 0), 0.06, m(C_CREAM, 0.6))
+	var wrist := node(a2, "wrist", Vector3(0.75, 0, 0), true)
+	Meshes.sphere(wrist, 0.075, Vector3.ZERO, m(C_SLATE, 0.5))
+	Meshes.cyl(wrist, 0.06, 0.08, 0.12, Vector3(0, -0.09, 0), m(C_SLATE_L, 0.6), 16)
+	for f in [["f1", 0.1], ["f2", -0.1]]:
+		var fn := node(wrist, f[0], Vector3(0, -0.18, f[1]), true)
+		rbox(fn, Vector3(0.05, 0.16, 0.035), Vector3(0, -0.03, 0), 0.015, m(C_SLATE, 0.5))
+	var held := node(wrist, "held", Vector3(0, -0.28, 0), true)
+	banana(held, Vector3.ZERO, 1.2)
+	lamp(root, Vector3(-0.72, 0.62, -0.72))
+
+# ---------------------------------------------------------------- Schälmaschine
+static func _peeler(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	# Gehäuse
+	rbox(root, Vector3(1.5, 0.62, 1.2), Vector3(0, 0.48, 0), 0.14, m(C_CREAM, 0.65))
+	rbox(root, Vector3(1.56, 0.08, 1.26), Vector3(0, 0.2, 0), 0.04, m(C_SAGE, 0.7))
+	# Walzenbett oben (offene Wanne)
+	rbox(root, Vector3(1.2, 0.16, 0.8), Vector3(-0.05, 0.86, -0.05), 0.06, m(C_SLATE_L, 0.6))
+	var rb := node(root, "rbase", Vector3(0, 0.95, -0.05))
+	rb.rotation.x = PI / 2
+	for i in 3:
+		var r := node(rb, "rollers_%d" % i, Vector3([-0.4, -0.05, 0.3][i], 0, 0), true)
+		Meshes.cyl(r, 0.09, 0.09, 0.7, Vector3.ZERO, m(C_BANANA if i % 2 == 0 else C_CREAM, 0.5), 18)
+		for k in 4:
+			var rib := Meshes.cyl(r, 0.095, 0.095, 0.03, Vector3(0, -0.27 + k * 0.18, 0), m(C_SLATE, 0.6), 18)
+			rib.name = "rib"
+	# Zahnrad vorn
+	var g := node(root, "g", Vector3(0.45, 0.5, 0.62), true)
+	var gc := Meshes.cyl(g, 0.17, 0.17, 0.05, Vector3.ZERO, m(C_SLATE_L, 0.5), 24)
+	gc.rotation.x = PI / 2
+	for k in 8:
+		var a := k * TAU / 8.0
+		var tooth := Meshes.box(g, Vector3(0.07, 0.07, 0.05), Vector3(cos(a) * 0.19, sin(a) * 0.19, 0), m(C_SLATE_L, 0.5))
+		tooth.rotation.z = a
+	Meshes.sphere(g, 0.05, Vector3(0, 0, 0.03), m(C_SLATE, 0.5))
+	# Bedienfeld + Schalen-Behälter
+	rbox(root, Vector3(0.36, 0.24, 0.05), Vector3(-0.35, 0.55, 0.61), 0.03, m(C_SLATE, 0.6))
+	Meshes.sphere(root, 0.035, Vector3(-0.43, 0.56, 0.64), m(C_SAGE, 0.5))
+	Meshes.sphere(root, 0.035, Vector3(-0.3, 0.56, 0.64), m(C_BANANA, 0.5))
+	rbox(root, Vector3(0.6, 0.3, 0.35), Vector3(0.25, 0.32, -0.75), 0.06, m(C_SAGE, 0.7))
+	for k in 3:
+		var peel := Meshes.sphere(root, 0.06, Vector3(0.1 + k * 0.14, 0.48, -0.75), m(Color("#d8c27a"), 0.8), Vector3(1.4, 0.4, 0.8))
+		peel.rotation.y = k * 0.8
+	var item := node(root, "item", Vector3(-0.1, 1.12, -0.05), true)
+	banana(item, Vector3.ZERO, 1.3)
+	lamp(root, Vector3(-0.75, 1.0, -0.75))
+
+# ---------------------------------------------------------------- Backofen
+static func _oven(root: Node3D) -> void:
+	plinth(root, 4.0, 4.0)
+	# Ofenkörper: Terrakotta, weich gerundet
+	rbox(root, Vector3(3.3, 1.35, 2.9), Vector3(0, 0.85, 0), 0.25, m(C_TERRA, 0.8))
+	# Dach als Creme-Platte mit Überstand
+	rbox(root, Vector3(3.5, 0.16, 3.1), Vector3(0, 1.58, 0), 0.08, m(C_ROOF, 0.7))
+	# Sockelband
+	rbox(root, Vector3(3.36, 0.14, 2.96), Vector3(0, 0.24, 0), 0.06, m(C_SLATE, 0.7))
+	# Ofentür vorn mit glühendem Fenster
+	rbox(root, Vector3(1.5, 0.82, 0.12), Vector3(0.2, 0.86, 1.45), 0.08, m(C_SLATE, 0.6))
+	var glow := StandardMaterial3D.new()
+	glow.resource_name = "glowMat"
+	glow.albedo_color = Color("#f2a24e")
+	glow.emission_enabled = true
+	glow.emission = Color("#ff8a2a")
+	glow.emission_energy_multiplier = 1.3
+	glow.roughness = 0.4
+	rbox(root, Vector3(1.2, 0.48, 0.06), Vector3(0.2, 0.9, 1.5), 0.06, glow)
+	Meshes.cyl(root, 0.035, 0.035, 1.0, Vector3(0.2, 1.21, 1.55), m(C_CREAM, 0.4), 12).rotation.z = PI / 2
+	# Anzeige rechts
+	rbox(root, Vector3(0.5, 0.36, 0.06), Vector3(1.25, 0.95, 1.46), 0.04, m(C_CREAM, 0.6))
+	for k in 3:
+		Meshes.sphere(root, 0.04, Vector3(1.1 + k * 0.15, 0.9, 1.5), m([C_SAGE, C_BANANA, C_TERRA.lightened(0.2)][k], 0.5))
+	# Ein- und Ausgangsöffnungen (links/rechts)
+	for sx in [-1.0, 1.0]:
+		rbox(root, Vector3(0.12, 0.5, 0.9), Vector3(sx * 1.66, 0.6, 0), 0.06, m(C_SLATE, 0.7))
+	# Schornstein
+	var ch := node(root, "chimney", Vector3(-0.9, 1.66, -0.7))
+	Meshes.cyl(ch, 0.22, 0.26, 0.9, Vector3(0, 0.45, 0), m(C_CREAM, 0.7), 24)
+	Meshes.cyl(ch, 0.27, 0.27, 0.1, Vector3(0, 0.25, 0), m(C_TERRA, 0.8), 24)
+	var top := node(ch, "top", Vector3(0, 0.95, 0), true)
+	Meshes.cyl(top, 0.3, 0.25, 0.1, Vector3.ZERO, m(C_SLATE, 0.6), 24)
+	# Brot-Schild auf dem Dach
+	var loaf := Meshes.sphere(root, 0.32, Vector3(0.55, 1.86, -0.2), m(Color("#d9a35a"), 0.75), Vector3(1.4, 0.62, 0.85))
+	loaf.name = "loaf"
+	for k in 3:
+		var cut := Meshes.box(root, Vector3(0.05, 0.03, 0.3), Vector3(0.3 + k * 0.25, 2.05, -0.2), m(Color("#efd29a"), 0.8))
+		cut.rotation.y = 0.5
+	lamp(root, Vector3(1.4, 1.95, -1.25))
+
+# ---------------------------------------------------------------- Verkaufsstand
+static func _sell1(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	# Holztheke
+	rbox(root, Vector3(1.6, 0.72, 0.7), Vector3(0, 0.52, 0.35), 0.06, m(C_WOOD, 0.8))
+	rbox(root, Vector3(1.72, 0.07, 0.8), Vector3(0, 0.91, 0.35), 0.03, m(C_CREAM, 0.6))
+	for k in 4:
+		Meshes.box(root, Vector3(0.025, 0.6, 0.01), Vector3(-0.6 + k * 0.4, 0.52, 0.705), m(C_WOOD_D, 0.8))
+	# Pfosten
+	for p in [Vector2(-0.8, 0.7), Vector2(0.8, 0.7), Vector2(-0.8, -0.65), Vector2(0.8, -0.65)]:
+		Meshes.cyl(root, 0.035, 0.04, 1.65, Vector3(p.x, 0.98, p.y), m(C_CREAM, 0.6), 12)
+	# Markise: abwechselnd Creme und Bananengelb, leicht geneigt
+	var aw := node(root, "aw", Vector3(0, 1.82, 0.02))
+	aw.rotation.x = 0.12
+	for k in 6:
+		var col := C_BANANA if k % 2 == 0 else C_CREAM
+		rbox(aw, Vector3(0.31, 0.07, 1.7), Vector3(-0.78 + k * 0.312, 0, 0), 0.03, m(col, 0.75))
+	for k in 6:
+		var col2 := C_BANANA if k % 2 == 0 else C_CREAM
+		var fl := Meshes.sphere(aw, 0.155, Vector3(-0.78 + k * 0.312, -0.03, 0.86), m(col2, 0.75), Vector3(1.0, 0.55, 0.4))
+		fl.name = "flap"
+	# Kasse mit Schublade
+	var reg := node(root, "reg", Vector3(0.35, 0.95, 0.4))
+	rbox(reg, Vector3(0.36, 0.22, 0.28), Vector3(0, 0.12, 0), 0.05, m(C_SLATE_L, 0.6))
+	rbox(reg, Vector3(0.24, 0.1, 0.03), Vector3(0, 0.24, -0.1), 0.02, m(C_SAGE, 0.5))
+	var drawer := node(reg, "drawer", Vector3(0, 0.02, 0.05), true)
+	rbox(drawer, Vector3(0.3, 0.06, 0.26), Vector3(0, 0, 0), 0.02, m(C_CREAM, 0.6))
+	# Bananenkisten
+	for k in 2:
+		var cx := -0.45 + k * 0.35
+		rbox(root, Vector3(0.3, 0.12, 0.26), Vector3(cx, 1.0, 0.38), 0.025, m(C_WOOD_D, 0.8))
+		for j in 3:
+			banana(root, Vector3(cx - 0.06 + j * 0.05, 1.08, 0.38 + (j - 1) * 0.06), 0.9).rotation.y = j * 0.6
+	rbox(root, Vector3(0.5, 0.3, 0.4), Vector3(-0.3, 0.34, -0.4), 0.04, m(C_WOOD_D, 0.8))
+	# Drehendes Schild oben: runde Scheibe mit Banane
+	var sign := node(root, "sign", Vector3(0, 2.25, 0), true)
+	Meshes.cyl(sign, 0.02, 0.02, 0.3, Vector3(0, -0.15, 0), m(C_SLATE, 0.6), 8)
+	var disc := Meshes.cyl(sign, 0.28, 0.28, 0.06, Vector3(0, 0.15, 0), m(C_CREAM, 0.6), 32)
+	disc.rotation.x = PI / 2
+	var ring := Meshes.cyl(sign, 0.3, 0.3, 0.04, Vector3(0, 0.15, 0), m(C_BANANA, 0.6), 32)
+	ring.rotation.x = PI / 2
+	for sz in [0.04, -0.04]:
+		var bb := banana(sign, Vector3(0, 0.15, sz), 1.5)
+		bb.rotation.z = 0.4
+	lamp(root, Vector3(0.82, 1.06, -0.2))
+
+# ---------------------------------------------------------------- Lager
+static func _storage(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	var frame := m(C_SLATE_L, 0.6)
+	for x in [-0.62, 0.62]:
+		for z in [-0.58, 0.58]:
+			rbox(root, Vector3(0.07, 1.75, 0.07), Vector3(x, 1.02, z), 0.025, frame)
+	for y in [0.42, 0.92, 1.42]:
+		rbox(root, Vector3(1.36, 0.05, 1.28), Vector3(0, y, 0), 0.02, m(C_WOOD, 0.8))
+	# Dach
+	rbox(root, Vector3(1.5, 0.08, 1.42), Vector3(0, 1.92, 0), 0.04, m(C_ROOF, 0.7))
+	# Kisten (Füllstand)
+	var pos := [-0.38, 0.0, 0.38]
+	var k := 0
+	for y in [0.53, 1.03, 1.53]:
+		for z in [-0.3, 0.3]:
+			for x in pos:
+				var s := node(root, "shelves_%d" % k, Vector3(x, y, z), true)
+				rbox(s, Vector3(0.32, 0.17, 0.42), Vector3(0, 0.0, 0), 0.03, m(C_CARD, 0.85))
+				Meshes.box(s, Vector3(0.33, 0.03, 0.08), Vector3(0, 0.07, 0), m(C_BANANA, 0.7))
+				k += 1
+	lamp(root, Vector3(0.85, 2.05, -0.85))

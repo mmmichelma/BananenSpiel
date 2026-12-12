@@ -341,8 +341,13 @@ static func proto(type: String) -> Node3D:
 		return _protos[type]
 	_load_shared()
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + type + ".json"))
-	var root := _node(j["root"], j["geometries"], {})
-	_flatten(root)
+	var root: Node3D
+	if Craft.has(type):
+		root = Craft.build(type)
+		Craft.flatten(root)
+	else:
+		root = _node(j["root"], j["geometries"], {})
+		_flatten(root)
 	_protos[type] = root
 	_meta[type] = {"height": j["height"]}
 	for k in ["lodH", "boxH"]:
