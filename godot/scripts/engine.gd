@@ -360,8 +360,10 @@ func _base():
 	return null
 
 # ---------------------------------------------------------------- Spielstand
-static func start_sim(map := "berg", scn := "", level := 1) -> Sim:
+static func start_sim(map := "berg", scn := "", level := 1, franchise := 0) -> Sim:
 	var s := Sim.newGame(map, scn, level)
+	if franchise > 0:
+		s.stats["franchise"] = mini(Defs.FRANCHISE_MAX, franchise)
 	s.stats["reqPower"] = true
 	s.stats["handGate"] = true
 	s.stats["skillGate"] = true
@@ -391,8 +393,22 @@ func new_game(map := "berg", scn := "", level := 1) -> void:
 	if net.mode != "offline":
 		toast.emit("Neues Spiel geht nur offline – melde dich dafür ab.", "bad")
 		return
-	set_sim(start_sim(map, scn, level))
+	set_sim(start_sim(map, scn, level, franchise_level()))
 	save()
+
+## Franchise: jede gewonnene Partie / jedes Prestige gibt dauerhaft +10 % Erlös
+func franchise_level() -> int:
+	return mini(Defs.FRANCHISE_MAX, int(settings.get("franchise", 0)))
+
+func add_franchise() -> void:
+	set_setting("franchise", mini(Defs.FRANCHISE_MAX, franchise_level() + 1))
+
+## Prestige ab 1 Mio $: Neustart mit Bonus, Ziel 10 Mio $
+func prestige() -> void:
+	add_franchise()
+	new_game(sim.stats.get("map", "berg"), "", int(sim.stats.get("lvl", 1)))
+	sim.stats["prestigeGoal"] = 10000000
+	sim.stats["prestigeAsked"] = true
 
 ## Andere Fabrik übernehmen (Laden, Online-Wechsel)
 func set_sim(s: Sim, keep_view := false) -> void:

@@ -52,6 +52,15 @@ func _process(_d: float) -> bool:
 			np.cursors["u2"] = {"name": "Krümel", "x": eng.player.x + 2.0, "z": eng.player.z - 1.0, "t": NetPlay.now() + 100.0, "y": 0.0, "yaw": 0.5, "walk": false, "hold": true, "look": null, "look_new": false}
 		if OS.get_environment("NOPANEL") == "":
 			hud.online.open()
+	if frames == 25 and OS.get_environment("MOMENT") != "":
+		var mo: String = OS.get_environment("MOMENT")
+		if mo == "end":
+			hud.moments._open_end()
+			hud.moments.end_t = 4.0
+		elif mo == "prestige":
+			hud.moments.prestige_box.visible = true
+		else:
+			hud.moments.show_banner("Bananen-Hype!", "Verkäufe der Fabrik ×1,6 für 2 Minuten")
 	if frames == 25 and OS.get_environment("PANEL") != "":
 		eng.sim.stats.sold = 900
 		eng.sim.money = 30000

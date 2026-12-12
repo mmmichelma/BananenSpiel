@@ -67,6 +67,8 @@ var tut_text: Label
 var tut_bar: ProgressBar
 var last_level := -1
 var title: TitleScreen
+var moments: Moments
+var sim_ref: Sim
 var top_left: Control
 var top_right: Control
 var minimap: Minimap
@@ -108,6 +110,8 @@ func _init(e: GameEngine) -> void:
 		root.add_child(m)
 	_tracker()
 	_tut_card()
+	moments = Moments.new(eng, self)
+	root.add_child(moments)
 	var fl := Label.new()
 	fl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	fl.position = Vector2(-90, -30)
@@ -656,17 +660,23 @@ func refresh() -> void:
 	rate_lbl.get_parent().visible = get_viewport().get_visible_rect().size.x > 1500 or eng.view == "build"
 	peel.refresh()
 	_refresh_tracker()
-	var lv := sim.playerLevel()
-	if last_level >= 0 and lv > last_level:
-		show_toast("Level %d! +%d Skillpunkte – schau in den Skilltree." % [lv, Defs.SKILL_POINTS], "good")
-	last_level = lv
+	if sim != sim_ref:
+		sim_ref = sim
+		moments.reset()
+	if not title.visible:
+		moments.check()
 	for i in sim.goalEvents:
 		var gd: Dictionary = Defs.D["GOALS"][i]
 		show_toast("Aufgabe geschafft: %s  +%s" % [gd.name, Fmt.money(gd.reward)], "good")
 	sim.goalEvents.clear()
-	for i in sim.planEvents:
-		var st: Dictionary = Defs.D["PLAN"][i]
-		show_toast("Stufe geschafft: %s  +%s" % [st.name, Fmt.money(st.get("reward", 0))], "good")
+	var plan: Array = Defs.D["PLAN"]
+	for i in sim.planEvents.slice(-1):
+		var st: Dictionary = plan[i]
+		if i == plan.size() - 1:
+			moments.show_banner("Finale geschafft!", "Die Bananen-Rakete startet – die Welt gehört den Bananen.")
+		else:
+			moments.show_banner("Stufe %d geschafft: %s" % [i + 1, st.name], "Belohnung %s · Weiter mit Stufe %d: %s" % [Fmt.money(st.get("reward", 0)), i + 2, plan[i + 1].name])
+		eng.snd("fanfare")
 	sim.planEvents.clear()
 	var np := eng.net
 	if np.net.logged_in():
