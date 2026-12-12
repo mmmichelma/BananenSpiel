@@ -4,7 +4,7 @@ extends RefCounted
 ## Ersetzt für die wichtigsten Typen das alte three.js-Modell. Bewegliche Teile tragen dieselben
 ## Namen wie früher (Meta "nm" + "mv"), damit die Animationen in ModelInst unverändert laufen.
 
-const TYPES := ["grab1", "peeler", "oven", "sell1", "storage"]
+const TYPES := ["grab1", "grab2", "peeler", "cutter", "oven", "sell1", "sell2", "storage", "buffer", "silo"]
 
 # Palette
 const C_BASE := Color("#7d776e")
@@ -217,6 +217,11 @@ static func build(type: String) -> Node3D:
 	var root := Node3D.new()
 	match type:
 		"grab1": _grab1(root)
+		"grab2": _grab2(root)
+		"cutter": _cutter(root)
+		"sell2": _sell2(root)
+		"buffer": _buffer(root)
+		"silo": _silo(root)
 		"peeler": _peeler(root)
 		"oven": _oven(root)
 		"sell1": _sell1(root)
@@ -226,29 +231,165 @@ static func build(type: String) -> Node3D:
 # ---------------------------------------------------------------- Greifarm
 static func _grab1(root: Node3D) -> void:
 	plinth(root, 2.0, 2.0)
-	# runder Sockel
-	Meshes.cyl(root, 0.42, 0.48, 0.16, Vector3(0, 0.25, 0), m(C_SLATE_L, 0.6), 32)
-	var turret := node(root, "turret", Vector3(0, 0.33, 0), true)
-	Meshes.cyl(turret, 0.34, 0.38, 0.22, Vector3(0, 0.11, 0), m(C_CREAM, 0.6), 32)
-	Meshes.cyl(turret, 0.36, 0.36, 0.04, Vector3(0, 0.02, 0), m(C_BANANA, 0.55), 32)
-	rbox(turret, Vector3(0.3, 0.32, 0.3), Vector3(0, 0.34, 0), 0.1, m(C_CREAM, 0.6))
+	_arm(root, Vector3.ZERO, 0.9, 0.75, C_BANANA, 1.0)
+	lamp(root, Vector3(-0.72, 0.62, -0.72))
+
+static func _grab2(root: Node3D) -> void:
+	plinth(root, 2.0, 2.0)
+	rbox(root, Vector3(0.5, 0.12, 1.5), Vector3(-0.15, 0.22, 0), 0.05, m(C_SLATE_L, 0.6))
+	_arm(root, Vector3(-0.15, 0, -0.45), 0.765, 0.6375, C_BANANA, 0.85)
+	_arm(root, Vector3(-0.15, 0, 0.45), 0.765, 0.6375, C_SAGE, 0.85)
+	lamp(root, Vector3(0.72, 0.62, -0.72))
+
+## Greifarm: Drehteller, zwei Glieder, Greifer mit Banane (Namen wie im alten Modell)
+static func _arm(root: Node3D, at: Vector3, l1: float, l2: float, col: Color, sc: float) -> void:
+	var g := node(root, "armbase", at)
+	Meshes.cyl(g, 0.42 * sc, 0.48 * sc, 0.16, Vector3(0, 0.25, 0), m(C_SLATE_L, 0.6), 32)
+	var turret := node(g, "turret", Vector3(0, 0.33, 0), true)
+	Meshes.cyl(turret, 0.34 * sc, 0.38 * sc, 0.22, Vector3(0, 0.11, 0), m(C_CREAM, 0.6), 32)
+	Meshes.cyl(turret, 0.36 * sc, 0.36 * sc, 0.04, Vector3(0, 0.02, 0), m(col, 0.55), 32)
+	rbox(turret, Vector3(0.3, 0.32, 0.3) * sc, Vector3(0, 0.34, 0), 0.1 * sc, m(C_CREAM, 0.6))
 	var shoulder := node(turret, "shoulder", Vector3(0, 0.42, 0))
-	Meshes.sphere(shoulder, 0.13, Vector3.ZERO, m(C_SLATE, 0.5))
+	Meshes.sphere(shoulder, 0.13 * sc, Vector3.ZERO, m(C_SLATE, 0.5))
 	var a1 := node(shoulder, "a1", Vector3.ZERO, true)
-	rbox(a1, Vector3(0.9, 0.15, 0.15), Vector3(0.45, 0, 0), 0.07, m(C_BANANA, 0.55))
-	var elbow := node(a1, "elbow", Vector3(0.9, 0, 0))
-	Meshes.sphere(elbow, 0.1, Vector3.ZERO, m(C_SLATE, 0.5))
+	rbox(a1, Vector3(l1, 0.15 * sc, 0.15 * sc), Vector3(l1 / 2.0, 0, 0), 0.07 * sc, m(col, 0.55))
+	var elbow := node(a1, "elbow", Vector3(l1, 0, 0))
+	Meshes.sphere(elbow, 0.1 * sc, Vector3.ZERO, m(C_SLATE, 0.5))
 	var a2 := node(elbow, "a2", Vector3.ZERO, true)
-	rbox(a2, Vector3(0.75, 0.12, 0.12), Vector3(0.375, 0, 0), 0.06, m(C_CREAM, 0.6))
-	var wrist := node(a2, "wrist", Vector3(0.75, 0, 0), true)
-	Meshes.sphere(wrist, 0.075, Vector3.ZERO, m(C_SLATE, 0.5))
-	Meshes.cyl(wrist, 0.06, 0.08, 0.12, Vector3(0, -0.09, 0), m(C_SLATE_L, 0.6), 16)
+	rbox(a2, Vector3(l2, 0.12 * sc, 0.12 * sc), Vector3(l2 / 2.0, 0, 0), 0.06 * sc, m(C_CREAM, 0.6))
+	var wrist := node(a2, "wrist", Vector3(l2, 0, 0), true)
+	Meshes.sphere(wrist, 0.075 * sc, Vector3.ZERO, m(C_SLATE, 0.5))
+	Meshes.cyl(wrist, 0.06 * sc, 0.08 * sc, 0.12, Vector3(0, -0.09, 0), m(C_SLATE_L, 0.6), 16)
 	for f in [["f1", 0.1], ["f2", -0.1]]:
 		var fn := node(wrist, f[0], Vector3(0, -0.18, f[1]), true)
 		rbox(fn, Vector3(0.05, 0.16, 0.035), Vector3(0, -0.03, 0), 0.015, m(C_SLATE, 0.5))
 	var held := node(wrist, "held", Vector3(0, -0.28, 0), true)
 	banana(held, Vector3.ZERO, 1.2)
-	lamp(root, Vector3(-0.72, 0.62, -0.72))
+
+# ---------------------------------------------------------------- Schneidemaschine (3×3)
+static func _cutter(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	# Arbeitstisch
+	rbox(root, Vector3(2.3, 0.6, 1.6), Vector3(0, 0.48, 0), 0.14, m(C_SAGE, 0.75))
+	rbox(root, Vector3(2.4, 0.08, 1.7), Vector3(0, 0.81, 0), 0.04, m(C_CREAM, 0.6))
+	# Band durch die Maschine
+	rbox(root, Vector3(2.5, 0.05, 0.42), Vector3(0, 0.86, 0.2), 0.02, m(C_SLATE, 0.8))
+	# Portal mit Messer-Arm
+	for x in [-0.45, 0.65]:
+		rbox(root, Vector3(0.14, 0.9, 0.14), Vector3(x, 1.25, -0.25), 0.05, m(C_SLATE_L, 0.6))
+	rbox(root, Vector3(1.3, 0.16, 0.22), Vector3(0.1, 1.72, -0.25), 0.06, m(C_SLATE_L, 0.6))
+	var arm := node(root, "arm", Vector3(0, 0.9, 0), true)
+	rbox(arm, Vector3(0.3, 0.3, 0.55), Vector3(0.1, 0.55, -0.05), 0.08, m(C_BANANA, 0.55))
+	var hold := node(arm, "bladeHold", Vector3(0.1, 0.25, 0.2))
+	hold.rotation.x = PI / 2
+	var blade := node(hold, "blade", Vector3.ZERO, true)
+	Meshes.cyl(blade, 0.2, 0.2, 0.025, Vector3.ZERO, m(Color("#c7ccd1"), 0.35), 28)
+	for k in 10:
+		var a := k * TAU / 10.0
+		var tooth := Meshes.box(blade, Vector3(0.05, 0.025, 0.05), Vector3(cos(a) * 0.205, 0, sin(a) * 0.205), m(Color("#c7ccd1"), 0.35))
+		tooth.rotation.y = -a + PI / 4
+	Meshes.cyl(blade, 0.05, 0.05, 0.05, Vector3.ZERO, m(C_SLATE, 0.5), 16)
+	var guard := rbox(arm, Vector3(0.5, 0.16, 0.08), Vector3(0.1, 0.42, 0.2), 0.04, m(C_BANANA, 0.55))
+	guard.name = "guard"
+	# Scheiben auf dem Band
+	for i in 4:
+		var sl := node(root, "slices_%d" % i, Vector3(0.3 + i * 0.12, 0.92, 0.2), true)
+		var d := Meshes.cyl(sl, 0.06, 0.06, 0.025, Vector3.ZERO, m(Color("#f3e3a8"), 0.6), 14)
+		d.rotation.z = PI / 2
+	# Bedienpult vorn
+	rbox(root, Vector3(0.5, 0.32, 0.08), Vector3(-0.6, 0.55, 0.82), 0.04, m(C_SLATE, 0.6))
+	for k in 3:
+		Meshes.sphere(root, 0.035, Vector3(-0.75 + k * 0.15, 0.58, 0.87), m([C_SAGE, C_BANANA, C_TERRA][k], 0.5))
+	# Korb mit Bananen links (Eingang)
+	rbox(root, Vector3(0.5, 0.25, 0.5), Vector3(-0.85, 1.0, -0.45), 0.05, m(C_WOOD, 0.8))
+	for j in 3:
+		banana(root, Vector3(-0.9 + j * 0.06, 1.14, -0.45 + (j - 1) * 0.08), 1.0).rotation.y = j * 0.7
+	lamp(root, Vector3(-1.2, 1.3, -1.2))
+
+# ---------------------------------------------------------------- Großhandel (3×3)
+static func _sell2(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	# Halle mit Satteldach
+	rbox(root, Vector3(2.5, 1.3, 1.7), Vector3(-0.1, 0.8, -0.55), 0.12, m(C_CREAM, 0.75))
+	for sx in [-1.0, 1.0]:
+		var r := rbox(root, Vector3(2.7, 0.12, 1.05), Vector3(-0.1, 1.68, -0.55 + sx * 0.42), 0.05, m(C_TERRA, 0.8))
+		r.rotation.x = sx * 0.42
+	rbox(root, Vector3(2.7, 0.1, 0.12), Vector3(-0.1, 1.88, -0.55), 0.04, m(C_TERRA.darkened(0.15), 0.8))
+	# Rolltor vorn (fährt beim Verkauf hoch)
+	rbox(root, Vector3(1.2, 1.0, 0.06), Vector3(-0.1, 0.62, 0.3), 0.03, m(C_SLATE, 0.7))
+	var door := node(root, "door", Vector3(-0.1, 0.6, 0.33), true)
+	var dm := rbox(door, Vector3(1.1, 0.9, 0.05), Vector3.ZERO, 0.03, m(C_SLATE_L, 0.6))
+	dm.name = "doorPanel"
+	for k in 5:
+		Meshes.box(door, Vector3(1.08, 0.015, 0.06), Vector3(0, -0.36 + k * 0.18, 0.005), m(C_SLATE, 0.6))
+	# Laderampe
+	rbox(root, Vector3(1.6, 0.2, 0.5), Vector3(-0.1, 0.25, 0.55), 0.04, m(C_BASE_TOP, 0.85))
+	# Lieferwagen
+	var truck := node(root, "truck", Vector3(0.2, 0.14, 0.9), true)
+	rbox(truck, Vector3(0.9, 0.5, 0.5), Vector3(-0.15, 0.4, 0.15), 0.08, m(C_CREAM, 0.6))
+	rbox(truck, Vector3(0.42, 0.38, 0.48), Vector3(0.52, 0.34, 0.15), 0.1, m(C_BANANA, 0.55))
+	rbox(truck, Vector3(0.05, 0.16, 0.36), Vector3(0.735, 0.42, 0.15), 0.03, m(Color("#9fb6c4"), 0.3))
+	for wx in [-0.4, 0.5]:
+		for wz in [-0.07, 0.37]:
+			var w := Meshes.cyl(truck, 0.11, 0.11, 0.08, Vector3(wx, 0.11, wz), m(C_SLATE, 0.8), 16)
+			w.rotation.x = PI / 2
+	# Kisten auf der Rampe
+	for k in 3:
+		rbox(root, Vector3(0.26, 0.2, 0.26), Vector3(-0.6 + k * 0.32, 0.45, 0.55), 0.03, m(C_CARD, 0.85))
+	# Drehendes Schild
+	var sign := node(root, "sign", Vector3(1.1, 1.9, -0.55), true)
+	Meshes.cyl(sign, 0.025, 0.025, 0.5, Vector3(0, -0.25, 0), m(C_SLATE, 0.6), 8)
+	var disc := Meshes.cyl(sign, 0.3, 0.3, 0.06, Vector3(0, 0.2, 0), m(C_CREAM, 0.6), 32)
+	disc.rotation.x = PI / 2
+	var ring := Meshes.cyl(sign, 0.32, 0.32, 0.04, Vector3(0, 0.2, 0), m(C_BANANA, 0.6), 32)
+	ring.rotation.x = PI / 2
+	for sz in [0.04, -0.04]:
+		var bb := banana(sign, Vector3(0, 0.2, sz), 1.6)
+		bb.rotation.z = 0.4
+	lamp(root, Vector3(1.2, 1.2, -1.2))
+
+# ---------------------------------------------------------------- Puffer (1×1)
+static func _buffer(root: Node3D) -> void:
+	plinth(root, 1.0, 1.0)
+	# Glasbehälter mit Füllstand
+	rbox(root, Vector3(0.72, 0.1, 0.72), Vector3(0, 0.22, 0), 0.04, m(C_SLATE_L, 0.6))
+	var fill := node(root, "fill", Vector3(0, 0.27, 0), true)
+	rbox(fill, Vector3(0.56, 0.55, 0.56), Vector3(0, 0.275, 0), 0.06, m(C_BANANA, 0.6))
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.85, 0.92, 0.95, 0.28)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.2
+	rbox(root, Vector3(0.64, 0.6, 0.64), Vector3(0, 0.57, 0), 0.08, glass)
+	rbox(root, Vector3(0.72, 0.08, 0.72), Vector3(0, 0.9, 0), 0.04, m(C_SLATE_L, 0.6))
+	lamp(root, Vector3(0.32, 1.06, 0.32))
+
+# ---------------------------------------------------------------- Silo (3×3)
+static func _silo(root: Node3D) -> void:
+	plinth(root, 3.0, 3.0)
+	# Beine und Trichter
+	for k in 4:
+		var a := k * TAU / 4.0 + PI / 4
+		Meshes.cyl(root, 0.06, 0.07, 0.9, Vector3(cos(a) * 0.85, 0.6, sin(a) * 0.85), m(C_SLATE_L, 0.6), 12)
+	Meshes.cyl(root, 1.05, 0.25, 0.6, Vector3(0, 0.9, 0), m(C_CREAM, 0.7), 32)
+	# Silokörper mit Bändern
+	Meshes.cyl(root, 1.05, 1.05, 1.8, Vector3(0, 2.1, 0), m(C_CREAM, 0.7), 32)
+	for y in [1.4, 2.1, 2.8]:
+		Meshes.cyl(root, 1.07, 1.07, 0.06, Vector3(0, y, 0), m(C_BANANA, 0.6), 32)
+	# Kuppeldach
+	Meshes.sphere(root, 1.06, Vector3(0, 3.0, 0), m(C_ROOF, 0.6), Vector3(1.0, 0.45, 1.0))
+	Meshes.cyl(root, 0.18, 0.2, 0.2, Vector3(0, 3.5, 0), m(C_SLATE, 0.6), 16)
+	# Füllstandsanzeige vorn
+	var gauge := node(root, "gauge", Vector3(0, 1.3, 1.08))
+	rbox(gauge, Vector3(0.24, 1.45, 0.06), Vector3(0, 0.72, 0), 0.05, m(C_SLATE, 0.6))
+	var fill := node(gauge, "fill", Vector3(0, 0.05, 0.02), true)
+	rbox(fill, Vector3(0.14, 1.35, 0.05), Vector3(0, 0.675, 0), 0.03, m(C_BANANA, 0.55))
+	# Leiter
+	for x in [-0.12, 0.12]:
+		Meshes.cyl(root, 0.025, 0.025, 2.6, Vector3(1.1 + 0.02, 1.85, x), m(C_SLATE, 0.6), 8)
+	for k in 10:
+		var rung := Meshes.cyl(root, 0.018, 0.018, 0.24, Vector3(1.12, 0.75 + k * 0.25, 0), m(C_SLATE, 0.6), 8)
+		rung.rotation.x = PI / 2
+	lamp(root, Vector3(-1.25, 1.2, -1.25))
 
 # ---------------------------------------------------------------- Schälmaschine
 static func _peeler(root: Node3D) -> void:
