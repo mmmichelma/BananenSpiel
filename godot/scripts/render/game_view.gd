@@ -31,6 +31,7 @@ var view_rect := Rect2(0, 0, Sim.MAP_W, Sim.MAP_H)
 var views := {}       # Id -> BView
 var version := -1
 var time := 0.0
+var drones := DroneView.new()
 var lod_dist := 95.0
 var effects := true
 var day_night := true
@@ -51,6 +52,7 @@ func _init(s: Sim) -> void:
 	belts = BeltView.new()
 	pile = PileView.new(sim)
 	add_child(pile)
+	add_child(drones)
 	# Farbabstimmung über dem 3D-Bild (unter der Bedienoberfläche)
 	var post := CanvasLayer.new()
 	post.layer = -1
@@ -253,6 +255,7 @@ func render(dt: float, alpha: float) -> void:
 	belts.update(sim, time, alpha, view_rect)
 	_update_buildings(dt)
 	_update_beacon()
+	drones.update(sim, dt, time, alpha, ground_height)
 
 ## Gelber Tutorial-Pfeil mit Puls-Ring
 var beacon: Node3D

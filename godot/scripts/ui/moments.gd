@@ -38,7 +38,7 @@ func _banner() -> void:
 	banner = PanelContainer.new()
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner.offset_top = 150
+	banner.offset_top = 240
 	banner.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BANANA, 22, 4, 6, 18))
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.visible = false

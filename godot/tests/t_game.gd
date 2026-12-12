@@ -52,6 +52,18 @@ func _process(_d: float) -> bool:
 			np.cursors["u2"] = {"name": "Krümel", "x": eng.player.x + 2.0, "z": eng.player.z - 1.0, "t": NetPlay.now() + 100.0, "y": 0.0, "yaw": 0.5, "walk": false, "hold": true, "look": null, "look_new": false}
 		if OS.get_environment("NOPANEL") == "":
 			hud.online.open()
+	if frames == 5 and OS.get_environment("DRONES") != "":
+		eng.sim.money = 1e9
+		eng.sim.stats["handGate"] = false
+		eng.sim.stats["prestigeAsked"] = true
+		eng.tut.skip()
+		for i in int(OS.get_environment("DRONES")):
+			eng.sim.buyDrone()
+	if frames == 30 and OS.get_environment("ZOOM") != "":
+		eng.gv.cam.dist = float(OS.get_environment("ZOOM"))
+		if eng.sim.drones.size() > 0:
+			eng.gv.cam.tx = eng.sim.drones[0].x
+			eng.gv.cam.tz = eng.sim.drones[0].z
 	if frames == 25 and OS.get_environment("MOMENT") != "":
 		var mo: String = OS.get_environment("MOMENT")
 		if mo == "end":
