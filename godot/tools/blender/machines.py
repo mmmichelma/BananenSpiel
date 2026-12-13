@@ -123,6 +123,31 @@ def grab1(root):
     arm(root, ORIGIN, 1, YELLOW)
 
 
+def solarmini(root):
+    foundation(root, 1, (.38,.45,-.38))
+    cylinder(root, (0,.174,0), .116, .058, INK)
+    for x in (-.215,.215):
+        box(root, (x,.26,0), (.055,.23,.065), STEEL)
+        cylinder(root, (x,.35,0), .045, .081, YELLOW, 'X')
+    cylinder(root, (0,.35,0), .025, .49, INK, 'X')
+    panel = joint(root, 'pp', (0,.4,0), q=rotation((1,0,0), .45))
+    box(panel, ORIGIN, (.76,.05,.61), CREAM, .016)
+    box(panel, (0,.024,0), (.724,.014,.576), INK)
+    for x in (-.2625,-.0875,.0875,.2625):
+        for z in (-.183,0,.183):
+            box(panel, (x,.032,z), (.169,.012,.177), 381, .004, n="cell")
+    box(panel, (0,.028,.293), (.058,.01,.012), 183, .002)
+    for x in (-.175, 0, .175):
+        box(panel, (x,.04,0), (.006,.005,.55), STEEL)
+    for z in (-.092,.092):
+        box(panel, (0,.04,z), (.7,.005,.005), STEEL)
+    for x in (-.354,.354):
+        for z in (-.25,.25):
+            cylinder(panel, (x,.033,z), .01, .01, STEEL, segments=6)
+    box(root, (0,.198,-.29), (.31,.098,.113), SAGE)
+    box(root, (0,.248,-.29), (.22,.009,.058), YELLOW)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -137,5 +162,6 @@ def write(name, build):
 
 if __name__ == '__main__':
     builders = {'grab1': grab1}
+    builders['solarmini'] = solarmini
     name = sys.argv[-1]
     write(name, builders[name])
