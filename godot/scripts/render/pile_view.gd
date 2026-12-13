@@ -144,16 +144,18 @@ func _build() -> void:
 		ay0 = 0
 		ax1 = 1
 		ay1 = 1
-	x0 = maxi(0, ax0 - 1)
-	y0 = maxi(0, ay0 - 1)
-	x1 = mini(W - 1, ax1 + 1)
-	y1 = mini(H - 1, ay1 + 1)
+	x0 = maxi(0, ax0 - BR)
+	y0 = maxi(0, ay0 - BR)
+	x1 = mini(W - 1, ax1 + BR)
+	y1 = mini(H - 1, ay1 + BR)
 	vw = x1 - x0 + 2
 	vh = y1 - y0 + 2
 	heights.resize(W * H)
 	for i in heights.size():
 		heights[i] = Sim.pileHeight(sim.pile[i])
 	var n := vw * vh
+	_init_blur()
+	_blur(0, vw - 1, 0, vh - 1)
 	pos.resize(n)
 	col.resize(n)
 	nor.resize(n)
@@ -202,6 +204,50 @@ func _mm(m: Mesh, cap: int, shadow: bool) -> MultiMeshInstance3D:
 	add_child(mmi)
 	return mmi
 
+## Breiter, trennbarer Gauß-Filter über das Höhenfeld (weicher, weit auslaufender Bergfuß)
+const BR := 7            # Reichweite in Feldern
+const BS := 10.0         # 2·sigma² (sigma ≈ 2,2 Felder)
+var _g := PackedFloat32Array()
+var _gsum := 0.0
+var rowsum := PackedFloat32Array()   # je Feldzeile (ty - y0 + BR) und Eckspalte i
+var blurred := PackedFloat32Array()  # je Eckpunkt
+
+func _init_blur() -> void:
+	_g.resize(2 * BR)
+	var s1 := 0.0
+	for k in 2 * BR:
+		var d := k - BR + 0.5
+		_g[k] = exp(-d * d / BS)
+		s1 += _g[k]
+	_gsum = s1 * s1
+	rowsum.resize((vh + 2 * BR) * vw)
+	blurred.resize(vw * vh)
+
+## Eckpunkte [ia..ib]×[ja..jb] neu glätten (zuerst die betroffenen Zeilensummen)
+func _blur(ia: int, ib: int, ja: int, jb: int) -> void:
+	ia = maxi(ia, 0)
+	ib = mini(ib, vw - 1)
+	ja = maxi(ja, 0)
+	jb = mini(jb, vh - 1)
+	for r in range(ja, jb + 2 * BR):
+		var ty := y0 + r - BR
+		for i in range(ia, ib + 1):
+			var x := x0 + i
+			var acc := 0.0
+			if ty >= 0 and ty < H:
+				var base := ty * W
+				for k in 2 * BR:
+					var tx := x - BR + k
+					if tx >= 0 and tx < W:
+						acc += heights[base + tx] * _g[k]
+			rowsum[r * vw + i] = acc
+	for j in range(ja, jb + 1):
+		for i in range(ia, ib + 1):
+			var acc := 0.0
+			for k in 2 * BR:
+				acc += rowsum[(j + k) * vw + i] * _g[k]
+			blurred[j * vw + i] = acc / _gsum
+
 func _hgt(tx: int, ty: int) -> float:
 	if tx < 0 or ty < 0 or tx >= W or ty >= H:
 		return 0.0
@@ -211,36 +257,22 @@ func _hgt(tx: int, ty: int) -> float:
 func _update_vertex(i: int, j: int) -> void:
 	var x := x0 + i
 	var y := y0 + j
-	var sum := 0.0
-	var wsum := 0.0
-	var mx := 0.0
-	for ty in range(y - 3, y + 3):
-		for tx in range(x - 3, x + 3):
-			var dx := tx + 0.5 - x
-			var dy := ty + 0.5 - y
-			var w := exp(-(dx * dx + dy * dy) / 2.0)
-			var hh := _hgt(tx, ty)
-			sum += hh * w
-			wsum += w
-			if absf(dx) < 1 and absf(dy) < 1:
-				mx = maxf(mx, hh)
 	var k := j * vw + i
-	var avg := sum / wsum
-	# weicher Fuß: geglättete Höhe auch neben dem Berg (keine Treppenstufen an den Feldkanten)
-	var h := avg if (mx > 0 or avg > 0.12) else -0.08
+	var avg: float = blurred[k]
+	# Weicher Fuß: der Rand ist eine Höhenlinie des geglätteten Feldes statt der Feldkanten –
+	# so gibt es keine Treppenstufen, auch nicht, wenn beim Abbauen Felder leer werden
+	var h := avg - 0.22
+	if h <= 0.0:
+		h = -0.08
 	pos[k].y = h
-	var wide := 0.0
-	var wn := 0
-	for ty in range(y - 4, y + 4):
-		for tx in range(x - 4, x + 4):
-			wide += _hgt(tx, ty)
-			wn += 1
-	wide /= wn
-	var cavity := clampf((wide - h) * 0.35, 0, 1)
+	# Mulden: Feldhöhe unter dem geglätteten Mittel (4 Nachbarfelder statt teurer 8×8-Schleife)
+	var raw := (_hgt(x - 1, y - 1) + _hgt(x, y - 1) + _hgt(x - 1, y) + _hgt(x, y)) * 0.25
+	var wide := avg
+	var cavity := clampf((wide - raw) * 0.35, 0, 1)
 	var foot := maxf(0, 1 - h / 2.2)
 	var ao := maxf(0.42, 1 - cavity * 0.45 - foot * 0.28)
 	var top := minf(1, h / 14) * 0.12
-	var slope := minf(1, absf(h - wide) * 0.18)
+	var slope := minf(1, absf(raw - wide) * 0.18)
 	var r := (0.84 + top * 1.4 + hash2(x, y) * 0.1 - slope * 0.1) * ao
 	var g := r * 0.97
 	var b := r * 0.88
@@ -380,20 +412,34 @@ func _place(ti: int, b: int, px: float, pz: float, count: int) -> Array:
 func sync(budget := 6) -> void:
 	var dirty: Dictionary = sim.dirtyPile
 	if not dirty.is_empty():
+		# geänderte Felder nach 8×8-Bereichen gruppieren und je Gruppe nur ihr Umfeld neu glätten
+		var groups := {}
 		for ti in dirty:
 			heights[ti] = Sim.pileHeight(sim.pile[ti])
 			var x: int = ti % W
 			var y: int = ti / W
-			for dy in range(-4, 6):
-				for dx in range(-4, 6):
-					var i: int = x + dx - x0
-					var j: int = y + dy - y0
-					if i >= 0 and j >= 0 and i < vw and j < vh:
-						_update_vertex(i, j)
-			for o in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
-				var c: Chunk = chunk_by_key.get(floori((y + o.y) / float(CHUNK)) * 1000 + floori((x + o.x) / float(CHUNK)))
-				if c != null:
-					c.dirty = true
+			var key: int = (y / CHUNK) * 1000 + (x / CHUNK)
+			var g: Variant = groups.get(key)
+			if g == null:
+				groups[key] = Rect2i(x, y, 1, 1)
+			else:
+				groups[key] = (g as Rect2i).expand(Vector2i(x, y)).expand(Vector2i(x + 1, y + 1))
+		for key in groups:
+			var r: Rect2i = groups[key]
+			var ia := r.position.x - x0 - BR
+			var ib := r.end.x - x0 + BR
+			var ja := r.position.y - y0 - BR
+			var jb := r.end.y - y0 + BR
+			_blur(ia, ib, ja, jb)
+			for j in range(maxi(0, ja), mini(vh, jb + 1)):
+				for i in range(maxi(0, ia), mini(vw, ib + 1)):
+					_update_vertex(i, j)
+			# Bananen in allen Chunks neu legen, deren Oberfläche sich durch die Glättung bewegt
+			for cy in range(floori((r.position.y - BR) / float(CHUNK)), floori((r.end.y + BR) / float(CHUNK)) + 1):
+				for cx in range(floori((r.position.x - BR) / float(CHUNK)), floori((r.end.x + BR) / float(CHUNK)) + 1):
+					var c: Chunk = chunk_by_key.get(cy * 1000 + cx)
+					if c != null:
+						c.dirty = true
 		dirty.clear()
 		normals_dirty = true
 	for c in chunks:

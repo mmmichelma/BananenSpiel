@@ -11,6 +11,7 @@ static func num(v):
 
 func _init() -> void:
 	Defs.load_all()
+	Sim.legacy_pile = true # Vergleich mit der Web-Version: dort gibt es nur den alten Berg
 	var txt := FileAccess.get_file_as_string("res://tests/diff/cases.json")
 	var cases: Dictionary = JSON.parse_string(txt)
 	var only := OS.get_cmdline_user_args()

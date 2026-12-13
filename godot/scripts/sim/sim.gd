@@ -191,6 +191,8 @@ static func newGame(map := "berg", scenario := "", level := 1) -> Sim:
 	else:
 		sim.place("base", Defs.PILE_CX - 2, Defs.PILE_CY + Defs.PILE_R + 10, 0, {"free": true})
 	sim.stats["built"] = 0
+	if not legacy_pile:
+		sim.stats["pileGen"] = PILE_GEN
 	return sim
 
 # ================================================================ Hilfsfunktionen (wie oben in sim.ts)
@@ -295,6 +297,11 @@ static func _ph(a: int, b: int) -> float:
 	return float(n ^ (n >> 16)) / 4294967296.0
 
 ## Erzeugt den Bananenberg mit exakt `total` Bananen
+const PILE_SHAPE := 2.4
+const PILE_GEN := 2
+## Nur für den Vergleichstest mit der Web-Version: alter Berg (Profil 1), keine Umstellung
+static var legacy_pile := false
+
 static func generatePile(map := "berg", total_ := Defs.TOTAL) -> PackedInt32Array:
 	var p := PackedInt32Array()
 	p.resize(MAP_W * MAP_H)
@@ -332,7 +339,8 @@ static func generatePile(map := "berg", total_ := Defs.TOTAL) -> PackedInt32Arra
 						continue
 					hole = 0.0
 					craterBoost = 1.0 + (1.0 - (r - 13.0) / 9.0) * 2.2 if r < 22.0 else 1.0
-			var w := pow(1.0 - d2, 1.6) * (0.7 + 0.45 * pileNoise(x * 0.16, y * 0.16) + 0.25 * pileNoise(x * 0.4 + 7.0, y * 0.4 + 3.0)) * (1.0 - hole * 0.9) * craterBoost
+			# Profil 2: hoch in der Mitte, flach auslaufender Fuß (keine Steilwand am Rand)
+			var w := pow(1.0 - d2, 1.6 if legacy_pile else PILE_SHAPE) * (0.7 + 0.45 * pileNoise(x * 0.16, y * 0.16) + 0.25 * pileNoise(x * 0.4 + 7.0, y * 0.4 + 3.0)) * (1.0 - hole * 0.9) * craterBoost
 			weights[tileIndex(x, y)] = w
 			sum += w
 	var given := 0
@@ -360,6 +368,41 @@ static func pileHeight(count: int) -> float:
 	return 0.0 if count <= 0 else 0.12 + sqrt(float(count)) * 0.58
 
 # ================================================================ Berg
+
+## Alte Spielstände: Bananen im Berg auf das neue, weich auslaufende Profil umverteilen.
+## Gleiche Menge, gleiche Grundfläche (nur Felder, die jetzt Bananen haben) – Gebäude bleiben.
+func reshapePile() -> void:
+	var mp: String = stats["map"] if stats.get("map") is String else "berg"
+	var n := 0
+	for i in pile.size():
+		n += pile[i]
+	stats["pileGen"] = PILE_GEN
+	if n <= 0:
+		return
+	var gen := generatePile(mp, 4_000_000)
+	var wsum := 0.0
+	for i in pile.size():
+		if pile[i] > 0:
+			wsum += maxf(1.0, float(gen[i]))
+	var given := 0
+	var big := -1
+	var out := PackedInt32Array()
+	out.resize(pile.size())
+	for i in pile.size():
+		if pile[i] <= 0:
+			continue
+		var v := floori(maxf(1.0, float(gen[i])) / wsum * n)
+		out[i] = v
+		given += v
+		if big < 0 or out[i] > out[big]:
+			big = i
+	out[big] += n - given
+	for i in pile.size():
+		if out[i] != pile[i]:
+			dirtyPile[i] = true
+	pile = out
+	recountPile()
+	buildOuterList()
 
 func recountPile() -> void:
 	var n := 0
@@ -3831,6 +3874,8 @@ static func deserialize(d0) -> Sim:
 		sim.pile[big] += diff - given
 		sim.recountPile()
 		a = sim.audit()
+	if not legacy_pile and int(_num(sim.stats.get("pileGen"), 1)) < PILE_GEN:
+		sim.reshapePile()
 	sim.inFactory = a["factory"]
 	if a["total"] != T:
 		push_error("Spielstand ungültig: %d statt %d Bananen" % [a["total"], T])
