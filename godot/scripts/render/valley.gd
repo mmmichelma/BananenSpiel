@@ -12,15 +12,15 @@ const CX := W / 2.0
 const CZ := H / 2.0
 
 # Comic-Palette
-const C_PLOT := Color("#bfae8a")     # festgetretener Sandboden der Fabrik
-const C_PLOT2 := Color("#ad9c7b")
-const C_GRASS := Color("#7d9a5a")
-const C_GRASS2 := Color("#6b8a4c")
-const C_HILL := Color("#566f45")
-const C_ROCK := Color("#8e8b86")
-const C_ROCK2 := Color("#6a6762")
-const C_SNOW := Color("#e9ecef")
-const C_PATH := Color("#a89878")
+const C_PLOT := Color("#e9d2a0")     # festgetretener Sandboden der Fabrik
+const C_PLOT2 := Color("#dcc08a")
+const C_GRASS := Color("#8cc46c")
+const C_GRASS2 := Color("#74b35e")
+const C_HILL := Color("#5c9a58")
+const C_ROCK := Color("#9b95a8")
+const C_ROCK2 := Color("#6f6a80")
+const C_SNOW := Color("#f4f7ff")
+const C_PATH := Color("#d9b884")
 
 var noise := FastNoiseLite.new()
 var noise2 := FastNoiseLite.new()
@@ -86,7 +86,7 @@ func _color(x: float, z: float, h: float, slope: float) -> Color:
 	# Ufer: Sand und Kiesel
 	var rd := river_dist(x, z)
 	if rd < 9.0:
-		c = c.lerp(Color("#b3a685"), 1.0 - smoothstep(6.0, 9.0, rd))
+		c = c.lerp(Color("#d8c79a"), 1.0 - smoothstep(6.0, 9.0, rd))
 	# Weg nach Süden
 	if z > H and absf(x - CX) < 9.0:
 		c = c.lerp(C_PATH, 1.0 - smoothstep(6.0, 9.0, absf(x - CX)))
@@ -152,9 +152,9 @@ func _build_trees() -> void:
 	pine.bottom_radius = 2.6
 	pine.height = 7.0
 	pine.radial_segments = 8
-	var tm := _toon(Color("#5a4636"))
-	var cm := _toon(Color("#4f7a3e"))
-	var pm := _toon(Color("#34553c"))
+	var tm := _toon(Color("#7a5236"))
+	var cm := _toon(Color("#5aa84a"))
+	var pm := _toon(Color("#3f8a5a"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var trunks: Array[Transform3D] = []
@@ -186,7 +186,7 @@ func _build_trees() -> void:
 			pines.append(Transform3D(b, base + Vector3(0, 5.5 * s, 0)))
 		else:
 			crowns.append(Transform3D(b, base + Vector3(0, 4.6 * s, 0)))
-			crown_cols.append(Color("#55773f").lerp(Color("#3e5e36"), rng.randf()).lerp(Color("#8a8f4a"), rng.randf() * 0.2))
+			crown_cols.append(Color("#6dba55").lerp(Color("#4a9a4c"), rng.randf()).lerp(Color("#c9d65a"), rng.randf() * 0.25))
 	_multi(trunk, tm, trunks)
 	_multi(crown, cm, crowns, crown_cols)
 	_multi(pine, pm, pines)
@@ -209,14 +209,14 @@ func _build_rocks() -> void:
 		var s := rng.randf_range(0.6, 2.2) * (1.0 + d / 300.0)
 		var b := Basis.from_euler(Vector3(rng.randf() * 0.4, rng.randf() * TAU, rng.randf() * 0.4)).scaled(Vector3(s * rng.randf_range(1.0, 1.8), s, s))
 		list.append(Transform3D(b, Vector3(x, height(x, z) + 0.2 * s, z)))
-	_multi(rock, _toon(Color("#8a8782")), list)
+	_multi(rock, _toon(Color("#a29db0")), list)
 
 ## Holzzaun um den Fabrikplatz (mit Lücke für den Weg nach Süden)
 func _build_fence() -> void:
 	var post := BoxMesh.new()
-	post.size = Vector3(0.16, 1.3, 0.16)
+	post.size = Vector3(0.35, 1.4, 0.35)
 	var rail := BoxMesh.new()
-	rail.size = Vector3(4.0, 0.12, 0.07)
+	rail.size = Vector3(4.0, 0.18, 0.12)
 	var posts: Array[Transform3D] = []
 	var rails: Array[Transform3D] = []
 	var m := 3.0
@@ -238,7 +238,7 @@ func _build_fence() -> void:
 					for hy in [0.55, 1.05]:
 						rails.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(q.x, hy, q.y)))
 			k += 4.0
-	var wood := _toon(Color("#7a6a58"))
+	var wood := _toon(Color("#b07a45"))
 	_multi(post, wood, posts)
 	_multi(rail, wood, rails)
 
@@ -337,9 +337,9 @@ func _build_meadow() -> void:
 	var tcols: Array[Color] = []
 	var flowers: Array[Transform3D] = []
 	var fcols: Array[Color] = []
-	var palette := [Color("#e3d27a"), Color("#eeeee6"), Color("#c99aa8"), Color("#9aa6c8"), Color("#e8e2c0"), Color("#b0a0c4")]
+	var palette := [Color("#ffd93b"), Color("#ffffff"), Color("#ff7eb6"), Color("#8fa8ff"), Color("#ff8a3d"), Color("#c38bff")]
 	var tries := 0
-	while (tufts.size() < 9000 or flowers.size() < 2200) and tries < 200000:
+	while (tufts.size() < 9000 or flowers.size() < 6000) and tries < 200000:
 		tries += 1
 		var ang := rng.randf() * TAU
 		var r := pow(rng.randf(), 1.6) * 260.0
@@ -355,8 +355,8 @@ func _build_meadow() -> void:
 		if rng.randf() < 0.6 and tufts.size() < 9000:
 			var s := rng.randf_range(0.7, 1.6)
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.4), s)), Vector3(x, y, z)))
-			tcols.append(Color("#6a8a48").lerp(Color("#8c9a58"), rng.randf()))
-		elif flowers.size() < 2200:
+			tcols.append(Color("#6fc04a").lerp(Color("#a7d94f"), rng.randf()))
+		elif flowers.size() < 6000:
 			# Blumen in Flecken: Farbe hängt vom Ort ab
 			var pi := int(floor((noise2.get_noise_2d(x * 0.5, z * 0.5) * 0.5 + 0.5) * palette.size())) % palette.size()
 			var s := rng.randf_range(0.8, 1.3)
@@ -428,7 +428,7 @@ func _build_bushes() -> void:
 			continue
 		n += 1
 		var h := height(x, z)
-		var base := Color("#4d6e3c").lerp(Color("#3a5832"), rng.randf())
+		var base := Color("#4aa343").lerp(Color("#2f8240"), rng.randf())
 		var berries := rng.randf() < 0.15
 		for k in 3:
 			var s := rng.randf_range(0.8, 1.6)
@@ -441,11 +441,11 @@ func _build_bushes() -> void:
 func _build_farms() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	var walls := _toon(Color("#d8d0c2"))
-	var roof_red := _toon(Color("#8a4a3c"))
-	var roof_blue := _toon(Color("#4f5c66"))
-	var barn := _toon(Color("#7d3e32"))
-	var hay := _toon(Color("#c2a865"))
+	var walls := _toon(Color("#f3e6cf"))
+	var roof_red := _toon(Color("#d4553f"))
+	var roof_blue := _toon(Color("#4f78c4"))
+	var barn := _toon(Color("#c0432f"))
+	var hay := _toon(Color("#e8c25a"))
 	var spots := [Vector2(CX - 160, H + 150), Vector2(CX + 170, H + 40), Vector2(W + 90, 120), Vector2(-110, 260),
 		Vector2(-80, H + 60), Vector2(W + 140, H - 40), Vector2(CX + 60, -120), Vector2(CX - 210, -80)]
 	for sp in spots:
@@ -461,12 +461,12 @@ func _build_farms() -> void:
 		_roof(g, Vector3(9, 3.2, 7), Vector3(0, 5, 0), roof_red if rng.randf() < 0.7 else roof_blue)
 		_box(g, Vector3(1.2, 2.2, 0.2), Vector3(0, 1.1, 3.05), _toon(Color("#7a4e2c")))
 		for wx in [-2.6, 2.6]:
-			_box(g, Vector3(1.4, 1.2, 0.2), Vector3(wx, 2.8, 3.05), _toon(Color("#5d7584")))
+			_box(g, Vector3(1.4, 1.2, 0.2), Vector3(wx, 2.8, 3.05), _toon(Color("#8fd0ff")))
 		_box(g, Vector3(0.9, 2.5, 0.9), Vector3(2.5, 6.8, -1.2), _toon(Color("#b8644a")))
 		# Scheune
 		_box(g, Vector3(7, 6, 9), Vector3(-12, 3, 2), barn)
 		_roof(g, Vector3(8, 3.5, 10), Vector3(-12, 6, 2), _toon(Color("#5d5a6e")))
-		_box(g, Vector3(3.2, 4, 0.2), Vector3(-12, 2, 6.55), _toon(Color("#d8d0c2")))
+		_box(g, Vector3(3.2, 4, 0.2), Vector3(-12, 2, 6.55), _toon(Color("#f3e6cf")))
 		# Heuballen
 		for k in 4:
 			var c := MeshInstance3D.new()
@@ -491,7 +491,7 @@ func _build_farms() -> void:
 				sm.radial_segments = 6
 				sm.rings = 3
 				b.mesh = sm
-				b.material_override = _toon(Color("#5a7c42"))
+				b.material_override = _toon(Color("#58b84a"))
 				b.position = Vector3(5.8 + q * 1.7, 0.6, -4 + k * 2.0)
 				g.add_child(b)
 
@@ -520,8 +520,8 @@ func _toon(c: Color) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	m.roughness = 0.9
-	m.next_pass = null # realistisch: keine Comic-Konturen
+	m.roughness = 0.8
+	m.next_pass = Toon.outline_mat()
 	return m
 
 func _multi(mesh: Mesh, mat: Material, list: Array, cols: Array = [], shadow := true) -> void:

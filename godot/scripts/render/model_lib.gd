@@ -34,7 +34,7 @@ static func _tex(id: String, calm_it := false) -> ImageTexture:
 
 ## Farbe beruhigen: Sättigung runter, Schwarz anheben (passt zur ruhigen Oberfläche)
 static func calm(c: Color) -> Color:
-	var o := Color.from_hsv(c.h, minf(c.s * 0.62, 0.52), 0.2 + c.v * 0.74, c.a)
+	var o := Color.from_hsv(c.h, minf(c.s * 0.8, 0.66), 0.14 + c.v * 0.82, c.a)
 	return o
 
 static func material(i: int) -> Material:

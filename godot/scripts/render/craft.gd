@@ -7,18 +7,18 @@ extends RefCounted
 const TYPES := ["grab1", "grab2", "vacuum", "peeler", "cutter", "mixer", "fryer", "oven", "sell1", "sell2", "storage", "solarmini", "solar", "battery", "robot", "digger"]
 
 # Palette
-const C_BASE := Color("#77736d")
-const C_BASE_TOP := Color("#86827c")
-const C_CREAM := Color("#8e928e")
-const C_ROOF := Color("#4f565c")
-const C_BANANA := Color("#c9a227")
-const C_SLATE := Color("#3f454b")
-const C_SLATE_L := Color("#8d969e")
-const C_WOOD := Color("#8b6a47")
-const C_WOOD_D := Color("#6b4f35")
-const C_TERRA := Color("#8e4f3d")
-const C_SAGE := Color("#5e7a64")
-const C_CARD := Color("#a98a5e")
+const C_BASE := Color("#a39d92")
+const C_BASE_TOP := Color("#b3ada2")
+const C_CREAM := Color("#ddd5c4")
+const C_ROOF := Color("#5d7688")
+const C_BANANA := Color("#e6bd45")
+const C_SLATE := Color("#4a525a")
+const C_SLATE_L := Color("#a3acb4")
+const C_WOOD := Color("#a57b51")
+const C_WOOD_D := Color("#7f5c3d")
+const C_TERRA := Color("#b86a52")
+const C_SAGE := Color("#7c9e78")
+const C_CARD := Color("#c09a68")
 
 const BEVEL := 0.03   # kleine, realistische Fase statt Spielzeug-Rundung
 static var _mats := {}
@@ -36,17 +36,19 @@ static func m(c: Color, rough := 0.7) -> StandardMaterial3D:
 	mt.roughness = rough
 	# Stahlteile glänzen metallisch, Lack/Beton/Holz bleiben matt
 	if c == C_SLATE_L:
-		mt.metallic = 0.75
-		mt.roughness = 0.38
+		mt.metallic = 0.35
+		mt.roughness = 0.5
 	elif c == C_SLATE:
-		mt.metallic = 0.55
-		mt.roughness = 0.45
+		mt.metallic = 0.25
+		mt.roughness = 0.55
 	elif c == Color("#c7ccd1"):
-		mt.metallic = 0.9
-		mt.roughness = 0.25
+		mt.metallic = 0.5
+		mt.roughness = 0.4
 	else:
 		mt.roughness = maxf(rough, 0.6)
 	mt.metallic_specular = 0.5
+	mt.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mt.next_pass = Toon.outline_mat()
 	_mats[key] = mt
 	return mt
 

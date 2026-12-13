@@ -7,8 +7,7 @@ static var outline: ShaderMaterial
 static var enabled := true
 
 static func outline_mat() -> ShaderMaterial:
-	# Weicher Stil: keine schwarzen Umrisse mehr
-	return null
+	# Sanfter Comic: feiner, warm-dunkler Umriss (kein dicker schwarzer Strich)
 	if outline == null:
 		outline = ShaderMaterial.new()
 		outline.shader = preload("res://shaders/outline.gdshader")
@@ -34,8 +33,8 @@ static func style(m: StandardMaterial3D, keep_tex := false) -> void:
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	# Realistischer: echtes Metall erlaubt, kein weicher Randschein
-	m.metallic = minf(m.metallic, 0.6)
-	m.roughness = clampf(m.roughness, 0.3, 0.9)
+	m.metallic = minf(m.metallic, 0.35)
+	m.roughness = clampf(m.roughness, 0.45, 0.95)
 	m.rim_enabled = false
 	m.normal_enabled = false
 	m.normal_texture = null
@@ -46,4 +45,4 @@ static func style(m: StandardMaterial3D, keep_tex := false) -> void:
 		m.albedo_texture = null
 	var opaque := m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.blend_mode == BaseMaterial3D.BLEND_MODE_MIX
 	if opaque and m.cull_mode == BaseMaterial3D.CULL_BACK:
-		m.next_pass = null
+		m.next_pass = outline_mat()
