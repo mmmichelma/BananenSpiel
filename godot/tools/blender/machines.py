@@ -552,6 +552,74 @@ def sell2(root):
     part(sign,ORIGIN,8,fruit,s=[.597]*3)
 
 
+def carton():
+    # Alle 18 Füllstandspositionen teilen sich ein einziges Kartonmesh.
+    # Banderole, Griffmulde und Etikett als Vertexfarben, ohne eigene Materialien.
+    bm = bmesh.new()
+    colors = [(.625,.36,.15),(.876,.57,.084),(.876,.795,.61),(.044,.034,.02)]
+    for slot, pos, size in [
+        (0,(0,0,0),(.324,.256,.43)),
+        (1,(-.082,.002,0),(.048,.258,.434)),
+        (2,(.062,.018,.217),(.131,.091,.005)),
+        (3,(.061,.032,.221),(.084,.014,.004)),
+        (3,(.049,.006,.221),(.059,.01,.004)),
+        (3,(.162,0,0),(.005,.048,.155)),
+        (3,(-.162,0,0),(.005,.048,.155)),
+    ]:
+        verts = bmesh.ops.create_cube(bm,size=1)['verts']
+        bmesh.ops.scale(bm,verts=verts,vec=size)
+        bmesh.ops.translate(bm,verts=verts,vec=pos)
+        for v in verts:
+            for f in v.link_faces:
+                f.material_index = slot
+        if slot == 0:
+            bmesh.ops.bevel(bm,geom=list(bm.edges),offset=.013,segments=1,affect='EDGES')
+    bmesh.ops.triangulate(bm,faces=list(bm.faces))
+    bm.normal_update()
+    points, normals, rgb, indices = [], [], [], []
+    unique = {}
+    for face in bm.faces:
+        for v in face.verts:
+            key = (v,tuple(face.normal),face.material_index)
+            if key not in unique:
+                unique[key] = len(unique)
+                points.extend(v.co)
+                normals.extend(face.normal)
+                rgb.extend(colors[face.material_index])
+            indices.append(unique[key])
+    bm.free()
+    return dict(t='raw',pos=pack(points),nor=pack(normals),col=pack(rgb),idx=pack(indices,'I'))
+
+
+def storage(root):
+    foundation(root,2,(.85,2.05,-.85))
+    for x in (-.62,.62):
+        for z in (-.58,.58):
+            box(root,(x,1.016,z),(.086,1.747,.086),SAGE,.017)
+            box(root,(x,.221,z),(.145,.147,.145),INK)
+        for sign in (-1,1):
+            box(root,(math.copysign(.677,x)+sign*.016,1.136,0),(.031,1.778,.052),STEEL,
+                q=rotation((1,0,0),sign*.66))
+    package = carton()
+    for level,y in enumerate((.42,.92,1.42)):
+        box(root,(0,y,0),(1.36,.05,1.28),108,.014)
+        for z in (-.635,.635):
+            box(root,(0,y,z),(1.375,.087,.036),SAGE)
+        for x in (-.62,.62):
+            box(root,(x,y,.665),(.107,.069,.026),YELLOW)
+        for row,z in enumerate((-.3,.3)):
+            for col,x in enumerate((-.38,0,.38)):
+                number = 6*level+3*row+col
+                part(root,(x,y+.155,z),8,package,n='shelves_'+str(number),mv=1)
+    box(root,(0,1.904,0),(1.509,.088,1.426),SAGE,.038)
+    for k in range(-3,4):
+        box(root,(.207*k,1.953,0),(.036,.029,1.38),SAGE)
+    box(root,(0,1.879,.715),(.517,.168,.042),INK)
+    for x in (-.145,0,.145):
+        box(root,(x,1.879,.739),(.12,.094,.018),110)
+        box(root,(x,1.895,.75),(.037,.062,.007),YELLOW)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -576,5 +644,6 @@ if __name__ == '__main__':
     builders['vacuum'] = vacuum
     builders['oven'] = oven
     builders['sell2'] = sell2
+    builders['storage'] = storage
     name = sys.argv[-1]
     write(name, builders[name])
