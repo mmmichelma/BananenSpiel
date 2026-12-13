@@ -205,6 +205,58 @@ def grab2(root):
     arm(root, (-.15,0,.45), .85, SAGE)
 
 
+def control(root, x, y, z):
+    box(root, (x,y,z), (.54,.251,.065), INK, .024)
+    for i, mat in enumerate((126,YELLOW,33)):
+        cylinder(root, (x+(i-1)*.15,y,z+.04), .046, .034, mat, 'Z')
+
+
+def crate(root, x, y, z, width):
+    box(root, (x,y,z), (width,.124,width*.84), 101, .018)
+    for dy in (-.039,.028):
+        box(root, (x,y+dy,z+.42*width), (width,.047,.021), 110)
+    fruit = emblem()
+    for i in (-1,0,1):
+        part(root, (x,y+.102,z+i*width*.2), 8, fruit, s=[width*.67]*3,
+             q=rotation((0,1,0), i*.24))
+
+
+def cutter(root):
+    foundation(root, 3, (-1.2,1.3,-1.2))
+    box(root, (0,.48,0), (2.3,.6,1.6), SAGE, .11)
+    box(root, (0,.24,0), (2.33,.091,1.63), INK, .039)
+    box(root, (0,.81,0), (2.4,.08,1.7), CREAM, .038)
+    box(root, (0,.863,.2), (2.5,.047,.42), INK)
+    for z in (-.032,.432):
+        box(root, (0,.88,z), (2.51,.072,.041), STEEL)
+    for x in (-.45,.65):
+        box(root, (x,1.25,-.25), (.14,.9,.14), STEEL, .036)
+        box(root, (x,.96,-.25), (.214,.22,.21), INK, .028)
+    box(root, (.1,1.72,-.25), (1.3,.16,.22), SAGE, .042)
+    cylinder(root, (.1,1.561,-.25), .083,.35, INK)
+    drive = joint(root, 'arm', (0,.9,0))
+    box(drive, (.1,.55,-.05), (.31,.3,.55), YELLOW, .058)
+    box(drive, (.1,.425,.2), (.52,.19,.15), YELLOW, .046)
+    for x in (-.043,.1,.243):
+        box(drive, (x,.44,.28), (.084,.055,.014), INK, .005,
+            q=rotation((0,0,1), -.55))
+    hold = joint(drive, 'bladeHold', (.1,.25,.2), q=rotation((1,0,0), math.pi/2))
+    disk = joint(hold,'blade')
+    cylinder(disk, ORIGIN, .19,.031,STEEL,segments=32)
+    cylinder(disk, (0,.021,0), .084,.02,INK)
+    cylinder(disk, (0,.038,0), .041,.02,YELLOW,segments=6)
+    for i in range(4):
+        angle = math.tau*i/4
+        cylinder(disk, (.124*math.cos(angle),.017,.124*math.sin(angle)), .019,.008,INK,segments=8)
+        piece = joint(root, 'slices_'+str(i), (.3+i*.12,.91,.2))
+        cylinder(piece, ORIGIN, .063,.025,31)
+        cylinder(piece, (0,.014,0), .024,.006,109,segments=6)
+    control(root,-.63,.536,.81)
+    for i in range(6):
+        box(root, (.39+.097*i,.52,.801), (.044,.196,.016), INK)
+    crate(root,-.85,.918,-.45,.5)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -222,5 +274,6 @@ if __name__ == '__main__':
     builders['solarmini'] = solarmini
     builders['peeler'] = peeler
     builders['grab2'] = grab2
+    builders['cutter'] = cutter
     name = sys.argv[-1]
     write(name, builders[name])
