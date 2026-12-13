@@ -191,6 +191,20 @@ def peeler(root):
     part(item, ORIGIN, 8, emblem(), s=[.33]*3)
 
 
+def grab2(root):
+    foundation(root, 2, (.72,.62,-.72))
+    # Gemeinsamer Lagerbock für die zwei gegenphasigen Drehteller.
+    box(root, (-.15,.187,0), (.76,.082,1.56), SAGE, .034)
+    box(root, (-.68,.253,0), (.214,.213,1.32), CREAM, .038)
+    for z in (-.43,.43):
+        box(root, (-.68,.361,z), (.146,.018,.23), INK)
+        for k in (-1,0,1):
+            box(root, (-.68,.373,z+k*.055), (.104,.009,.023), STEEL)
+    # ModelInst adressiert gleichnamige Gelenke in der Reihenfolge −Z, +Z.
+    arm(root, (-.15,0,-.45), .85, YELLOW)
+    arm(root, (-.15,0,.45), .85, SAGE)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -207,5 +221,6 @@ if __name__ == '__main__':
     builders = {'grab1': grab1}
     builders['solarmini'] = solarmini
     builders['peeler'] = peeler
+    builders['grab2'] = grab2
     name = sys.argv[-1]
     write(name, builders[name])
