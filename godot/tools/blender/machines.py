@@ -442,6 +442,62 @@ def vacuum(root):
     box(nozzle,(.117,-.114,0),(.06,.029,.344),YELLOW)
 
 
+def oven(root):
+    foundation(root,4,(1.4,1.95,-1.25))
+    # Terrakottakorpus, umlaufende Stahlbänder und isolierte Durchlässe.
+    box(root,(0,.85,0),(3.3,1.35,2.9),33,.19)
+    box(root,(0,.242,0),(3.36,.16,2.96),INK,.061)
+    box(root,(0,1.455,0),(3.36,.089,2.96),CREAM,.033)
+    box(root,(0,1.58,0),(3.5,.16,3.1),SAGE,.07)
+    for side in (-1,1):
+        box(root,(side*1.656,.65,0),(.125,.62,1.08),STEEL,.045)
+        box(root,(side*1.721,.65,0),(.028,.469,.91),INK)
+        for z in (-.69,.69):
+            box(root,(side*1.66,.86,z),(.054,1.09,.088),INK)
+        for i in range(4):
+            box(root,(side*1.658,1.084+i*.069,0),(.042,.035,.872),INK)
+    # Sichtfenster, Backbleche und vorstehender Griff.
+    box(root,(.2,.86,1.457),(1.57,.96,.139),INK,.069)
+    box(root,(.2,.869,1.532),(1.323,.599,.046),STEEL,.02)
+    box(root,(.2,.869,1.561),(1.226,.496,.022),34,.009)
+    for y in (.774,.943):
+        box(root,(.2,y,1.58),(1.26,.028,.052),INK)
+    for x in (-.36,.76):
+        box(root,(x,1.238,1.57),(.076,.097,.192),STEEL)
+    cylinder(root,(.2,1.238,1.667),.042,1.24,CREAM,'X')
+    for x in (-.293,.693):
+        cylinder(root,(x,.405,1.535),.046,.23,STEEL,'X')
+    # Analoge Temperaturanzeige links, Schalter rechts.
+    for r,z,mat in [(.284,1.47,INK),(.242,1.513,CREAM),(.048,1.567,INK)]:
+        cylinder(root,(-1.07,.965,z),r,.05,mat,'Z',28)
+    for k in range(9):
+        a = -.48+k*.513
+        box(root,(-1.07+.193*math.cos(a),.965+.193*math.sin(a),1.541),
+            (.055,.016,.009),33 if k<3 else INK,q=rotation((0,0,1),a))
+    box(root,(-1.023,1.029,1.556),(.024,.199,.018),33,q=rotation((0,0,1),-.64))
+    control(root,1.265,.94,1.456)
+    for y in (.52,.615,.71):
+        box(root,(1.264,y,1.451),(.377,.044,.031),INK)
+    stack = joint(root,'chimney',(-.9,1.66,-.7))
+    cylinder(stack,(0,.45,0),.235,.9,CREAM,segments=24)
+    for y,mat in [(.056,INK),(.265,33),(.794,33)]:
+        cylinder(stack,(0,y,0),.265,.088,mat,segments=24)
+    cap = joint(stack,'top',(0,.95,0),em=0)
+    cylinder(cap,ORIGIN,.285,.097,INK,segments=24)
+    cylinder(cap,(0,.052,0),.217,.019,STEEL,segments=24)
+    cylinder(cap,(0,.065,0),.175,.012,INK,segments=24)
+    for x in (.287,1.012):
+        box(root,(x,1.802,-.49),(.61,.289,.54),STEEL,.042)
+        cylinder(root,(x,1.953,-.49),.213,.028,INK,'Y',24)
+        for i in range(-2,3):
+            box(root,(x+.071*i,1.974,-.49),(.03,.026,.376-i*i*.029),SAGE)
+    for x in (-.95,0,.95):
+        box(root,(x,1.669,.62),(.774,.029,.446),INK)
+        for k in range(-2,3):
+            box(root,(x,1.701,.62+k*.077),(.688,.047,.045),SAGE,.01,
+                q=rotation((1,0,0),.44))
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -464,5 +520,6 @@ if __name__ == '__main__':
     builders['fryer'] = fryer
     builders['sell1'] = sell1
     builders['vacuum'] = vacuum
+    builders['oven'] = oven
     name = sys.argv[-1]
     write(name, builders[name])
