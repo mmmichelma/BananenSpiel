@@ -1,0 +1,141 @@
+"""Aus godot/: blender -b --factory-startup -P tools/blender/machines.py -- grab1"""
+import json
+import math
+from pathlib import Path
+import sys
+
+import bpy
+import bmesh
+from mathutils import Quaternion
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+from base_sign import emblem, pack
+
+INK, STEEL, YELLOW, CREAM, SAGE, CONCRETE = 0, 2, 25, 100, 301, 99
+ORIGIN = (0, 0, 0)
+MODELS = Path('assets/models')
+geos = []
+
+
+def rotation(axis, angle):
+    q = Quaternion(axis, angle)
+    return [q.x, q.y, q.z, q.w]
+
+
+def joint(parent, name, pos=ORIGIN, **kw):
+    node = dict(n=name, p=pos, mv=1, ch=[], **kw)
+    parent['ch'].append(node)
+    return node
+
+
+def part(parent, pos, mat, shape, **kw):
+    if shape not in geos:
+        geos.append(shape)
+    node = dict(n='', p=pos, g=geos.index(shape), m=mat, c=1, r=1)
+    node.update(kw)
+    parent['ch'].append(node)
+    return node
+
+
+def box(parent, pos, size, mat, radius=.012, **kw):
+    shape = dict(t='rbox', a=[*size, 1, min(radius, min(size)*.4)])
+    return part(parent, pos, mat, shape, **kw)
+
+
+def cylinder(parent, pos, radius, height, mat, axis='Y', segments=16, **kw):
+    if axis != 'Y':
+        kw['q'] = rotation((1, 0, 0) if axis == 'Z' else (0, 0, 1), math.pi/2)
+    return part(parent, pos, mat, dict(t='CylinderGeometry',
+                a=[radius, radius, height, segments, 1, False, 0, math.tau]), **kw)
+
+
+def foundation(root, width, lamp):
+    box(root, (0, .06, 0), (width-.08, .12, width-.08), CONCRETE, .024)
+    box(root, (0, .13, 0), (width-.16, .03, width-.16), STEEL)
+    x, y, z = lamp
+    cylinder(root, (x, .5*y+.04, z), .022, y-.19, INK, segments=8)
+    cylinder(root, (x, y-.06, z), .054, .04, INK)
+    cylinder(root, lamp, .044, .08, 224, n='lamp', mv=1)
+    cylinder(root, (x, y+.05, z), .05, .02, INK)
+
+
+def link(length, height, width):
+    # Gefräste Wange mit verjüngtem Ende. Lokale X-Achse zwischen den Gelenken.
+    bm = bmesh.new()
+    outline = [(-.042, -.34), (.065, -.55), (length*.72, -.4), (length+.02, -.28),
+               (length+.02, .28), (length*.72, .4), (.065, .55), (-.042, .34)]
+    face = bm.faces.new([bm.verts.new((x, y*height, -width/2)) for x, y in outline])
+    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
+    bmesh.ops.translate(bm, verts=[v for v in ext['geom'] if isinstance(v, bmesh.types.BMVert)],
+                        vec=(0, 0, width))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=.014, segments=2, affect='EDGES')
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
+    bm.normal_update()
+    points, normals = [], []
+    for f in bm.faces:
+        for v in f.verts:
+            points.extend(v.co)
+            normals.extend(f.normal)
+    bm.free()
+    return dict(t='raw', pos=pack(points), nor=pack(normals), idx=pack(range(len(points)//3), 'I'))
+
+
+def arm(root, at, scale, paint):
+    base = joint(root, 'armbase', at)
+    for y, rad, thick, mat in [(.2, .48, .1, INK), (.27, .44, .07, STEEL), (.32, .39, .03, paint)]:
+        cylinder(base, (0,y,0), rad*scale, thick, mat, segments=28)
+    turret = joint(base, 'turret', (0,.33,0))
+    cylinder(turret, (0,.104,0), .345*scale, .208, CREAM, segments=28)
+    cylinder(turret, (0,.044,0), .351*scale, .035, INK, segments=28)
+    box(turret, (-.095,.27,0), (.35,.24,.31), CREAM, .05)
+    for i in range(4):
+        box(turret, (-.271,.22+.032*i,0), (.012,.016,.185), INK)
+    shoulder = joint(turret, 'shoulder', (0,.42,0))
+    a1 = joint(shoulder, 'a1')
+    part(a1, ORIGIN, paint, link(.9*scale, .186, .168))
+    elbow = joint(a1, 'elbow', (.9*scale,0,0))
+    a2 = joint(elbow, 'a2')
+    part(a2, ORIGIN, CREAM, link(.75*scale, .148, .127))
+    for node, radius, width in [(shoulder,.133,.255), (elbow,.108,.216)]:
+        cylinder(node, ORIGIN, radius, width, INK, 'Z', 24)
+        for side in (-1, 1):
+            cylinder(node, (0,0,side*(width/2+.006)), radius*.72, .016, STEEL, 'Z')
+            cylinder(node, (0,0,side*(width/2+.018)), radius*.34, .018, INK, 'Z', 6)
+    for side in (-1, 1):
+        box(a1, (.42*scale,0,side*.084), (.49*scale,.049,.01), INK)
+        box(a2, (.36*scale,0,side*.064), (.38*scale,.033,.01), paint)
+    wrist = joint(a2, 'wrist', (.75*scale,0,0))
+    cylinder(wrist, ORIGIN, .084, .175, INK, 'Z')
+    cylinder(wrist, (0,-.093,0), .078, .094, paint)
+    box(wrist, (0,-.155,0), (.105,.055,.296), STEEL)
+    for i, side in enumerate((1,-1)):
+        finger = joint(wrist, 'f'+str(i+1), (0,-.18,.1*side))
+        box(finger, (0,-.04,0), (.066,.155,.035), INK)
+        box(finger, (0,-.115,-side*.014), (.065,.037,.063), paint)
+    held = joint(wrist, 'held', (0,-.28,0), v=0)
+    part(held, ORIGIN, 8, emblem(), s=[.25]*3)
+
+
+def grab1(root):
+    foundation(root, 2, (-.72,.62,-.72))
+    arm(root, ORIGIN, 1, YELLOW)
+
+
+def write(name, build):
+    path = MODELS / (name+'.json')
+    model = json.loads(path.read_text())
+    root = dict(n=name, ch=[])
+    geos.clear()
+    build(root)
+    raw = [g for g in geos if g['t'] == 'raw']
+    model.update(root=root, geometries=geos, stats=dict(param=len(geos)-len(raw), raw=len(raw),
+                 rawBytes=sum(len(g.get(k,''))*3//4 for g in raw for k in ('pos','nor','idx','col'))))
+    path.write_text(json.dumps(model, separators=(',', ':')))
+
+
+if __name__ == '__main__':
+    builders = {'grab1': grab1}
+    name = sys.argv[-1]
+    write(name, builders[name])
