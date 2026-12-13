@@ -290,6 +290,48 @@ def mixer(root):
             q=rotation((0,0,1), a))
 
 
+def fryer(root):
+    foundation(root, 3, (1.2,1.6,-1.2))
+    box(root, (0,.675,0), (2.4,1,2.1), CREAM, .13)
+    for y, h, mat in [(.25,.137,SAGE),(1.142,.1,SAGE),(1.225,.083,STEEL)]:
+        box(root, (0,y,0), (2.48,h,2.18), mat, .036)
+    box(root, (.2,1.267,.2), (1.58,.082,1.16), INK, .032)
+    box(root, (.2,1.309,.2), (1.45,.04,1.023), 34)
+    # Offene Drahtkörbe, die glühende Oberfläche bleibt zwischen den Stegen sichtbar.
+    for x in (-.13,.53):
+        for side in (-1,1):
+            box(root, (x+.285*side,1.423,.2), (.033,.035,.795), STEEL)
+            box(root, (x,1.423,.2+.39*side), (.59,.035,.034), STEEL)
+            for i in range(5):
+                box(root, (x+(i-2)*.123,1.37,.2+.39*side), (.017,.12,.019), STEEL)
+            for i in range(6):
+                box(root, (x+.285*side,1.37,.2+(i-2.5)*.136), (.016,.116,.016), STEEL)
+        box(root, (x,1.434,-.26), (.059,.062,.245), STEEL)
+        box(root, (x,1.437,-.539), (.104,.102,.382), INK, .044)
+        box(root, (x,1.437,-.68), (.11,.107,.041), YELLOW)
+        for i in range(7):
+            a = i*2.4
+            cylinder(root, (x+.174*math.cos(a),1.352+(i%3)*.008,.2+.242*math.sin(a)),
+                     .084,.039,25 if i%2 else 31,segments=12)
+    control(root,-.611,.752,1.054)
+    for x in (.12,.63):
+        cylinder(root,(x,.726,1.066),.166,.053,INK,'Z',24)
+        cylinder(root,(x,.726,1.11),.116,.071,STEEL,'Z',24)
+        box(root, (x,.766,1.15), (.028,.118,.016),INK)
+    for i in range(6):
+        box(root,(1.203,.711,-.54+i*.209),(.021,.355,.072),SAGE)
+    chimney = joint(root,'chimney',(-.75,1.3,-.6))
+    cylinder(chimney,(0,.38,0),.208,.817,STEEL,segments=24)
+    for y in (.057,.67):
+        cylinder(chimney,(0,y,0),.226,.07,INK,segments=24)
+    cylinder(chimney,(0,.603,0),.216,.056,YELLOW,segments=24)
+    top = joint(chimney,'top',(0,.85,0))
+    cylinder(top,ORIGIN,.27,.11,SAGE,segments=24)
+    cylinder(top,(0,.056,0),.196,.012,INK,segments=24)
+    for k in range(-2,3):
+        box(top,(k*.065,.071,0),(.022,.019,.37-.023*k*k),STEEL)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -309,5 +351,6 @@ if __name__ == '__main__':
     builders['grab2'] = grab2
     builders['cutter'] = cutter
     builders['mixer'] = mixer
+    builders['fryer'] = fryer
     name = sys.argv[-1]
     write(name, builders[name])
