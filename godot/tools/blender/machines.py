@@ -620,6 +620,40 @@ def storage(root):
         box(root,(x,1.895,.75),(.037,.062,.007),YELLOW)
 
 
+def solar(root):
+    foundation(root,3,(1.3,.9,-1.3))
+    # Zwei Träger mit je drei Modulen. Neigung und Zellmitten wie bei Craft.
+    for z in (-.7,.7):
+        for x in (-.85,.85):
+            box(root,(x,.182,z),(.316,.074,.252),SAGE,.021)
+            box(root,(x,.336,z),(.104,.265,.123),STEEL)
+            cylinder(root,(x,.457,z),.084,.146,INK,'X')
+            cylinder(root,(x,.457,z),.047,.169,YELLOW,'X',8)
+        cylinder(root,(0,.466,z),.045,2.434,STEEL,'X')
+        for x in (-.85,0,.85):
+            # Die statischen Rahmen können mit dem Gestell verschmolzen werden.
+            panel = dict(n='pp',p=(x,.55,z),q=rotation((1,0,0),.45),ch=[])
+            root['ch'].append(panel)
+            box(panel,ORIGIN,(.81,.05,.96),CREAM,.015)
+            box(panel,(0,.024,0),(.775,.012,.921),INK,.004)
+            box(panel,(0,.034,0),(.749,.012,.899),381,.004,n='cell')
+            for i in (-1,0,1):
+                box(panel,(.187*i,.041,0),(.009,.005,.9),STEEL)
+            for i in (-2,-1,0,1,2):
+                box(panel,(0,.041,.15*i),(.751,.005,.008),STEEL)
+            for side in (-1,1):
+                box(panel,(side*.38,-.041,0),(.04,.056,.127),SAGE)
+                box(panel,(side*.377,.034,.446),(.029,.013,.039),YELLOW)
+            box(panel,(0,.028,.464),(.086,.01,.015),184,.003)
+    # Zentraler Wechselrichter mit geschlitztem Gehäuse.
+    box(root,(0,.223,0),(.758,.152,.236),SAGE,.028)
+    box(root,(0,.302,0),(.695,.023,.183),CREAM)
+    for k in range(5):
+        box(root,(-.267+k*.055,.317,0),(.022,.012,.114),INK)
+    box(root,(.16,.319,0),(.223,.018,.112),INK)
+    box(root,(.16,.331,0),(.179,.01,.066),29)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -645,5 +679,6 @@ if __name__ == '__main__':
     builders['oven'] = oven
     builders['sell2'] = sell2
     builders['storage'] = storage
+    builders['solar'] = solar
     name = sys.argv[-1]
     write(name, builders[name])
