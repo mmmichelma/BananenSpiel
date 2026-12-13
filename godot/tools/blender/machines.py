@@ -148,6 +148,49 @@ def solarmini(root):
     box(root, (0,.248,-.29), (.22,.009,.058), YELLOW)
 
 
+def peeler(root):
+    foundation(root, 2, (-.75,1,-.75))
+    box(root, (0,.48,0), (1.5,.62,1.2), CREAM, .105)
+    box(root, (0,.205,0), (1.56,.11,1.26), SAGE, .042)
+    box(root, (0,.76,0), (1.52,.083,1.21), YELLOW, .03)
+    box(root, (0,.814,-.05), (1.28,.071,.86), INK)
+    for z in (-.446,.346):
+        box(root, (0,.937,z), (1.31,.23,.09), SAGE, .038)
+    for side in (-1,1):
+        box(root, (side*.604,.87,-.05), (.11,.15,.74), STEEL, .033)
+        for k in range(5):
+            box(root, (side*.75,.55,.3-k*.136), (.015,.18,.054), INK)
+    rb = joint(root, 'rbase', (0,.95,-.05), q=rotation((1,0,0), math.pi/2))
+    for i, x in enumerate((-.4,-.05,.3)):
+        roll = joint(rb, 'rollers_'+str(i), (x,0,0))
+        cylinder(roll, ORIGIN, .09, .7, STEEL if i != 1 else INK, segments=20)
+        for k in range(6):
+            angle = math.tau*k/6
+            box(roll, (.09*math.cos(angle),0,.09*math.sin(angle)),
+                (.019,.675,.02), INK if i != 1 else STEEL, .006,
+                q=rotation((0,1,0), -angle))
+        cylinder(root, (x,.95,.402), .056, .031, INK, 'Z')
+        cylinder(root, (x,.95,.422), .026, .016, STEEL, 'Z', 6)
+    gear = joint(root, 'g', (.45,.5,.62))
+    cylinder(gear, ORIGIN, .163, .054, INK, 'Z', 24)
+    cylinder(gear, (0,0,.03), .116, .025, YELLOW, 'Z', 24)
+    cylinder(gear, (0,0,.048), .054, .034, STEEL, 'Z', 6)
+    for i in range(10):
+        a = i*math.tau/10
+        box(gear, (.177*math.cos(a),.177*math.sin(a),0), (.06,.057,.048), INK,
+            q=rotation((0,0,1), a))
+    box(root, (-.305,.505,.61), (.55,.27,.055), INK, .024)
+    for i, mat in enumerate((126,YELLOW,33)):
+        cylinder(root, (-.46+i*.152,.52,.65), .045, .031, mat, 'Z')
+    box(root, (.25,.32,-.75), (.6,.3,.35), SAGE, .048)
+    box(root, (.25,.469,-.75), (.52,.011,.27), INK)
+    for i in range(3):
+        part(root, (.09+.145*i,.507,-.75), 8, emblem(), s=[.176,.12,.17],
+             q=rotation((0,1,0), i*.57))
+    item = joint(root, 'item', (-.1,1.12,-.05))
+    part(item, ORIGIN, 8, emblem(), s=[.33]*3)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -163,5 +206,6 @@ def write(name, build):
 if __name__ == '__main__':
     builders = {'grab1': grab1}
     builders['solarmini'] = solarmini
+    builders['peeler'] = peeler
     name = sys.argv[-1]
     write(name, builders[name])
