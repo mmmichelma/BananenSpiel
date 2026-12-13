@@ -521,7 +521,7 @@ func _toon(c: Color) -> StandardMaterial3D:
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	m.roughness = 0.8
-	m.next_pass = Toon.outline_mat()
+	m.next_pass = null # Umgebung ohne Umrisse (so wie gestern, wirkt ruhiger)
 	return m
 
 func _multi(mesh: Mesh, mat: Material, list: Array, cols: Array = [], shadow := true) -> void:

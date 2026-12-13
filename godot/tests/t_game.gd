@@ -99,6 +99,21 @@ func _process(_d: float) -> bool:
 				eng.select([e.id])
 				eng.gv.cam.merge({"tx": e.x, "tz": e.y, "dist": float(OS.get_environment("DIST")) if OS.get_environment("DIST") != "" else 40.0}, true)
 				break
+	if frames == 25 and OS.get_environment("PILECAM") != "":
+		# PILECAM="Abstand,Neigung,Seite": Kamera auf den Rand des Bananenbergs
+		var pc: PackedStringArray = OS.get_environment("PILECAM").split(",")
+		var sx := 0.0
+		var sz := 0.0
+		var n := 0
+		for i in eng.sim.pile.size():
+			if eng.sim.pile[i] > 0:
+				sx += i % Sim.MAP_W
+				sz += i / Sim.MAP_W
+				n += 1
+		eng.set_view("build")
+		hud.moments.prestige_box.visible = false
+		var off := float(pc[2]) if pc.size() > 2 else 0.0
+		eng.gv.cam.merge({"tx": sx / n + 0.5, "tz": sz / n + 0.5 + off, "dist": float(pc[0]), "pitch": float(pc[1])}, true)
 	if frames == 22 and OS.get_environment("NIGHT") != "":
 		eng.sim.tick = int(OS.get_environment("NIGHT"))
 	if frames == 25 and OS.get_environment("WALK") != "":

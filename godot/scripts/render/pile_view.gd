@@ -74,21 +74,52 @@ static func bananas_for_count(c: int) -> int:
 func _init(s: Sim) -> void:
 	sim = s
 	var pj: Dictionary = WorldLib.extra.get("pile", {})
-	_banana = WorldLib.mesh(WorldLib.geos, pj["banana"], WorldLib.cache)
-	_bunch = WorldLib.mesh(WorldLib.geos, pj["bunch"], WorldLib.cache)
+	# In Blender gebaute Bananen (tools/blender/banana_assets.py); sonst die alten aus der Web-Version
+	_banana = _glb_mesh("res://assets/pile/banana.glb")
+	_bunch = _glb_mesh("res://assets/pile/bunch.glb")
+	if _banana == null:
+		_banana = WorldLib.mesh(WorldLib.geos, pj["banana"], WorldLib.cache)
+	if _bunch == null:
+		_bunch = WorldLib.mesh(WorldLib.geos, pj["bunch"], WorldLib.cache)
 	_bmat = (ModelLib.material(pj["bananaMat"]) as StandardMaterial3D).duplicate()
 	_bmat.vertex_color_use_as_albedo = true
+	_bmat.albedo_color = Color.WHITE
+	_bmat.roughness = 0.55
+	_bmat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	_bmat.next_pass = null
 	ModelLib.material(pj["surfMat"])
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/pile.gdshader")
-	sm.set_shader_parameter("tex", ModelLib._tex(ModelLib._shared["materials"][pj["surfMat"]]["map"]["img"]))
-	sm.next_pass = Toon.outline_mat()
+	if ResourceLoader.exists("res://assets/pile/pile_albedo.png"):
+		sm.set_shader_parameter("tex", load("res://assets/pile/pile_albedo.png"))
+		if ResourceLoader.exists("res://assets/pile/pile_normal.png"):
+			sm.set_shader_parameter("ntex", load("res://assets/pile/pile_normal.png"))
+			sm.set_shader_parameter("has_normal", true)
+	else:
+		sm.set_shader_parameter("tex", ModelLib._tex(ModelLib._shared["materials"][pj["surfMat"]]["map"]["img"]))
+		sm.set_shader_parameter("tex_mix", 0.85)
+	sm.next_pass = null # Umriss auf der Bergfläche flimmert
 	surf = MeshInstance3D.new()
 	surf.mesh = amesh
 	surf.material_override = sm
 	surf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(surf)
 	_build()
+
+static func _glb_mesh(path: String) -> Mesh:
+	if not ResourceLoader.exists(path):
+		return null
+	var ps: PackedScene = load(path)
+	var n := ps.instantiate()
+	var found: Mesh = null
+	var stack: Array[Node] = [n]
+	while not stack.is_empty() and found == null:
+		var o: Node = stack.pop_back()
+		if o is MeshInstance3D:
+			found = (o as MeshInstance3D).mesh
+		stack.append_array(o.get_children())
+	n.free()
+	return found
 
 func _tile(x: int, y: int) -> int:
 	return y * W + x
@@ -183,11 +214,11 @@ func _update_vertex(i: int, j: int) -> void:
 	var sum := 0.0
 	var wsum := 0.0
 	var mx := 0.0
-	for ty in range(y - 2, y + 2):
-		for tx in range(x - 2, x + 2):
+	for ty in range(y - 3, y + 3):
+		for tx in range(x - 3, x + 3):
 			var dx := tx + 0.5 - x
 			var dy := ty + 0.5 - y
-			var w := exp(-(dx * dx + dy * dy) / 1.1)
+			var w := exp(-(dx * dx + dy * dy) / 2.0)
 			var hh := _hgt(tx, ty)
 			sum += hh * w
 			wsum += w
@@ -195,7 +226,8 @@ func _update_vertex(i: int, j: int) -> void:
 				mx = maxf(mx, hh)
 	var k := j * vw + i
 	var avg := sum / wsum
-	var h := avg if mx > 0 else (avg * 0.6 if avg > 0.15 else -0.08)
+	# weicher Fuß: geglättete Höhe auch neben dem Berg (keine Treppenstufen an den Feldkanten)
+	var h := avg if (mx > 0 or avg > 0.12) else -0.08
 	pos[k].y = h
 	var wide := 0.0
 	var wn := 0
@@ -352,8 +384,8 @@ func sync(budget := 6) -> void:
 			heights[ti] = Sim.pileHeight(sim.pile[ti])
 			var x: int = ti % W
 			var y: int = ti / W
-			for dy in range(-3, 5):
-				for dx in range(-3, 5):
+			for dy in range(-4, 6):
+				for dx in range(-4, 6):
 					var i: int = x + dx - x0
 					var j: int = y + dy - y0
 					if i >= 0 and j >= 0 and i < vw and j < vh:
