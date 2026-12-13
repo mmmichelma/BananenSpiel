@@ -332,6 +332,49 @@ def fryer(root):
         box(top,(k*.065,.071,0),(.022,.019,.37-.023*k*k),STEEL)
 
 
+def sell1(root):
+    foundation(root, 2, (.82,1.06,-.2))
+    box(root, (0,.52,.35), (1.6,.72,.7), 101,.045)
+    for i in range(-5,6):
+        box(root,(i*.136,.52,.705),(.128,.559,.034),108 if i%2 else 110)
+    for y in (.22,.825):
+        box(root,(0,y,.718),(1.54,.064,.043),101)
+    box(root,(0,.91,.35),(1.72,.074,.8),CREAM,.027)
+    box(root,(0,.865,.745),(1.67,.022,.021),YELLOW)
+    for x in (-.8,.8):
+        for z in (-.65,.7):
+            box(root,(x,.961,z),(.066,1.62,.066),101)
+            box(root,(x,.237,z),(.114,.162,.114),INK)
+            box(root,(x,1.477,z),(.081,.061,.081),YELLOW)
+        box(root,(x,1.729,.017),(.089,.09,1.62),101,q=rotation((1,0,0),.12))
+    aw = joint(root,'aw',(0,1.82,.02),q=rotation((1,0,0),.12))
+    for k in range(-4,5):
+        fabric = SAGE if k%2==0 else CREAM
+        box(aw,(k*.206,0,0),(.205,.042,1.702),fabric)
+        box(aw,(k*.206,-.076,.835),(.205,.154,.052),fabric,.021)
+    box(aw,(0,-.013,.866),(1.874,.037,.036),108)
+    box(root,(0,1.906,0),(.32,.116,.226),INK)
+    cylinder(root,(0,2.035,0),.038,.177,STEEL)
+    sign = joint(root,'sign',(0,2.25,0))
+    part(sign,ORIGIN,8,emblem(),s=[.77]*3)
+    reg = joint(root,'reg',(.35,.95,.4))
+    box(reg,(0,.125,0),(.369,.222,.286),SAGE,.033)
+    box(reg,(0,.263,-.069),(.276,.137,.076),INK)
+    box(reg,(0,.267,-.027),(.216,.079,.016),126)
+    for x in (-.088,0,.088):
+        for z in (.037,.101):
+            box(reg,(x,.238,z),(.064,.021,.044),CREAM)
+    drawer = joint(reg,'drawer',(0,.04,.05))
+    box(drawer,ORIGIN,(.318,.067,.265),CREAM)
+    box(drawer,(0,.007,.145),(.147,.022,.033),INK)
+    for x in (-.49,-.108):
+        crate(root,x,1.012,.388,.352)
+    for y in (.23,.372):
+        crate(root,-.43,y,-.436,.47)
+    box(root,(0,.506,.742),(.54,.321,.047),SAGE,.02)
+    part(root,(0,.496,.782),8,emblem(),s=[.324]*3)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -352,5 +395,6 @@ if __name__ == '__main__':
     builders['cutter'] = cutter
     builders['mixer'] = mixer
     builders['fryer'] = fryer
+    builders['sell1'] = sell1
     name = sys.argv[-1]
     write(name, builders[name])
