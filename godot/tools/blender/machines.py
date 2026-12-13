@@ -654,6 +654,57 @@ def solar(root):
     box(root,(.16,.331,0),(.179,.01,.066),29)
 
 
+def charge_symbol():
+    bm = bmesh.new()
+    outline = [(.049,.187),(-.145,-.024),(-.026,-.024),
+               (-.072,-.194),(.15,.038),(.027,.038),(.115,.187)]
+    face = bm.faces.new([bm.verts.new((x,y,0)) for x,y in outline])
+    ext = bmesh.ops.extrude_face_region(bm,geom=[face])
+    bmesh.ops.translate(bm,verts=[v for v in ext['geom'] if isinstance(v,bmesh.types.BMVert)],
+                        vec=(0,0,.023))
+    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+    bmesh.ops.triangulate(bm,faces=list(bm.faces))
+    bm.normal_update()
+    points, normals = [], []
+    for f in bm.faces:
+        for v in f.verts:
+            points.extend(v.co)
+            normals.extend(f.normal)
+    bm.free()
+    return dict(t='raw',pos=pack(points),nor=pack(normals),idx=pack(range(len(points)//3),'I'))
+
+
+def battery(root):
+    foundation(root,3,(-1.2,1.4,-1.2))
+    box(root,(0,.927,0),(2.2,1.5,1.3),CREAM,.145)
+    box(root,(0,.261,0),(2.31,.153,1.41),INK,.06)
+    box(root,(0,1.618,0),(2.264,.162,1.373),SAGE,.063)
+    for side in (-1,1):
+        for z in (-.48,.48):
+            box(root,(side*1.092,.935,z),(.076,1.217,.129),STEEL,.023)
+        for k in range(7):
+            box(root,(side*1.101,.62+.108*k,0),(.046,.05,.597),INK)
+        # Farbige Isolierringe und eindeutige Polzeichen.
+        x = side*.55
+        cylinder(root,(x,1.718,0),.223,.051,33 if side>0 else 381,segments=24)
+        cylinder(root,(x,1.794,0),.173,.112,STEEL,segments=24)
+        box(root,(x,1.866,0),(.208,.039,.043),INK)
+        if side > 0:
+            box(root,(x,1.866,0),(.043,.039,.208),INK)
+        for z in (-.521,.521):
+            cylinder(root,(side*.972,1.707,z),.052,.026,STEEL,segments=6)
+    box(root,(0,.92,.656),(1.921,.313,.08),INK,.036)
+    for i in range(7):
+        # Eigener MeshInstance3D pro Segment für ModelInst.node_mat().
+        box(root,((i-3)*.263,.92,.712),(.206,.171,.044),29,.018,n='leds_'+str(i),mv=1)
+    box(root,(0,1.312,.655),(.467,.427,.054),SAGE,.024)
+    part(root,(0,1.313,.683),YELLOW,charge_symbol())
+    for x in (-.57,.57):
+        box(root,(x,.548,.657),(.744,.06,.03),STEEL)
+        for dx in (-.317,.317):
+            cylinder(root,(x+dx,.548,.679),.021,.021,INK,'Z',6)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -680,5 +731,6 @@ if __name__ == '__main__':
     builders['sell2'] = sell2
     builders['storage'] = storage
     builders['solar'] = solar
+    builders['battery'] = battery
     name = sys.argv[-1]
     write(name, builders[name])
