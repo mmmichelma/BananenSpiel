@@ -375,6 +375,73 @@ def sell1(root):
     part(root,(0,.496,.782),8,emblem(),s=[.324]*3)
 
 
+def suction_hose():
+    # Durchgehender Faltenbalg mit Querrillen und weichem Übergang zur Düse.
+    bm = bmesh.new()
+    last = []
+    for i in range(65):
+        t = i/64
+        x = .41 + 1.89*t
+        y = .095*math.sin(math.pi*t) - .85*t*t
+        slope = (.095*math.pi*math.cos(math.pi*t) - 1.7*t)/1.89
+        r = (.091 if i%4 in (0,1) else .079)
+        ring = []
+        for j in range(12):
+            a = math.tau*j/12
+            dy = r*math.cos(a)/math.hypot(1, slope)
+            ring.append(bm.verts.new((x-dy*slope,y+dy,r*math.sin(a))))
+        if last:
+            for j in range(12):
+                bm.faces.new((last[j-1],last[j],ring[j],ring[j-1]))
+        else:
+            bm.faces.new(ring)
+        last = ring
+    bm.faces.new(last)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
+    bm.verts.index_update()
+    bm.normal_update()
+    shape = dict(t='raw',pos=pack([x for v in bm.verts for x in v.co]),
+                 nor=pack([x for v in bm.verts for x in v.normal]),
+                 idx=pack([v.index for f in bm.faces for v in f.verts],'I'))
+    bm.free()
+    return shape
+
+
+def vacuum(root):
+    foundation(root,2,(.72,.7,-.72))
+    box(root,(-.2,.53,0),(1.2,.76,1.2),SAGE,.17)
+    box(root,(-.2,.237,0),(1.23,.12,1.23),INK,.05)
+    box(root,(-.2,.872,0),(1.21,.082,1.21),CREAM,.035)
+    box(root,(.402,.59,0),(.052,.37,.548),INK)
+    box(root,(.435,.59,0),(.024,.27,.46),YELLOW)
+    for z in (-.12,0,.12):
+        box(root,(.452,.59,z),(.016,.285,.024),STEEL)
+    control(root,-.32,.56,.61)
+    for y in (.45,.53,.61,.69):
+        box(root,(.14,y,.604),(.24,.031,.023),INK)
+    # Drehkranz und geschütztes Lüfterrad.
+    for y,r,h,mat in [(.942,.54,.07,INK),(1.04,.42,.16,STEEL),
+                      (1.147,.46,.062,YELLOW),(1.215,.395,.083,CREAM),(1.259,.354,.019,INK)]:
+        cylinder(root,(-.2,y,0),r,h,mat,segments=32)
+    fan = joint(root,'fanG',(-.2,1.3,0))
+    cylinder(fan,ORIGIN,.078,.073,YELLOW)
+    for i in range(6):
+        a = i*math.tau/6
+        box(fan,(.19*math.cos(a),0,.19*math.sin(a)),(.235,.029,.084),STEEL,
+            q=rotation((0,1,0),-a+.24))
+    swivel = joint(root,'hoseYaw',(-.2,1.05,0))
+    cylinder(swivel,(.44,0,0),.128,.175,INK,'X')
+    cylinder(swivel,(.512,0,0),.136,.045,YELLOW,'X')
+    hose = joint(swivel,'hose')
+    part(hose,ORIGIN,258,suction_hose())
+    nozzle = joint(swivel,'nozzle',(2.3,-.85,0))
+    cylinder(nozzle,(0,.015,0),.109,.132,YELLOW)
+    part(nozzle,(0,-.076,0),STEEL,dict(t='CylinderGeometry',a=[.093,.165,.135,24,1,False,0,math.tau]))
+    box(nozzle,(0,-.147,0),(.36,.065,.431),INK,.025)
+    box(nozzle,(.117,-.114,0),(.06,.029,.344),YELLOW)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -396,5 +463,6 @@ if __name__ == '__main__':
     builders['mixer'] = mixer
     builders['fryer'] = fryer
     builders['sell1'] = sell1
+    builders['vacuum'] = vacuum
     name = sys.argv[-1]
     write(name, builders[name])
