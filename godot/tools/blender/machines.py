@@ -498,6 +498,60 @@ def oven(root):
                 q=rotation((1,0,0),.44))
 
 
+def sell2(root):
+    foundation(root,3,(1.273,1.2,-1.2))
+    box(root,(-.1,.799,-.55),(2.5,1.3,1.7),CREAM,.075)
+    box(root,(-.1,.25,-.55),(2.54,.192,1.74),SAGE,.042)
+    # Prismatischer Giebel schließt die Seiten bis zum First.
+    part(root,(-.1,1.428,-.55),CREAM,
+         dict(t="CylinderGeometry",a=[.5,.5,2.48,3,1,False,0,math.tau]),
+         q=rotation((1,1,1),-math.tau/3),s=[1.93,1,.77])
+    for side in (-1,1):
+        roof = joint(root,'roof',(-.1,1.681,-.55+side*.42),q=rotation((1,0,0),side*.42))
+        box(roof,ORIGIN,(2.7,.109,1.035),33,.043)
+        for k in range(-5,6):
+            box(roof,(.25*k,.055,0),(.035,.031,.998),104)
+    box(root,(-.1,1.898,-.55),(2.72,.099,.149),101,.032)
+    box(root,(-.1,.628,.307),(1.2,.987,.082),INK)
+    door = joint(root,'door',(-.1,.6,.351))
+    box(door,ORIGIN,(1.1,.9,.047),STEEL,n='doorPanel')
+    for i in range(-3,4):
+        box(door,(0,i*.12,.028),(1.084,.018,.014),258)
+    box(door,(0,-.394,.036),(1.092,.068,.042),YELLOW)
+    for x in (-1.005,.805):
+        box(root,(x,.89,.306),(.496,.482,.044),SAGE)
+        box(root,(x,.89,.334),(.413,.391,.019),381)
+        box(root,(x,.89,.352),(.027,.403,.023),CREAM)
+        box(root,(x,.652,.348),(.544,.047,.118),108)
+    box(root,(-.1,1.283,.343),(1.388,.249,.077),SAGE)
+    fruit = emblem()
+    part(root,(-.1,1.274,.4),8,fruit,s=[.375]*3)
+    for side in (-1,1):
+        box(root,(-.1+side*.453,1.275,.388),(.284,.023,.016),CREAM)
+    # Packplatz neben dem Kofferwagen.
+    for y in (.212,.358,.504):
+        crate(root,-1.017,y,.688,.476)
+    truck = joint(root,'truck',(.2,.14,.9))
+    box(truck,(0,.171,.15),(1.39,.097,.536),INK,.023)
+    box(truck,(-.181,.46,.15),(.951,.53,.522),CREAM,.047)
+    box(truck,(.522,.39,.15),(.415,.421,.49),YELLOW,.059)
+    box(truck,(.539,.484,.15),(.41,.152,.509),381,.029)
+    box(truck,(.54,.604,.15),(.433,.065,.51),YELLOW,.029)
+    box(truck,(.745,.244,.15),(.064,.076,.539),STEEL)
+    for side in (-1,1):
+        z = .15+side*.266
+        box(truck,(-.181,.453,z),(.925,.229,.018),SAGE)
+        part(truck,(-.181,.441,z+side*.036),8,fruit,s=[.359]*3)
+        box(truck,(.652,.488,.15+side*.253),(.029,.157,.021),YELLOW)
+        cylinder(truck,(.74,.336,.15+.162*side),.042,.039,31,'X')
+        for x in (-.428,.515):
+            cylinder(truck,(x,.116,.15+side*.225),.113,.103,INK,'Z',20)
+            cylinder(truck,(x,.116,.15+side*.286),.063,.028,STEEL,'Z')
+    cylinder(root,(.953,2.059,-.55),.024,.279,INK)
+    sign = joint(root,'sign',(.953,2.227,-.55))
+    part(sign,ORIGIN,8,fruit,s=[.597]*3)
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -521,5 +575,6 @@ if __name__ == '__main__':
     builders['sell1'] = sell1
     builders['vacuum'] = vacuum
     builders['oven'] = oven
+    builders['sell2'] = sell2
     name = sys.argv[-1]
     write(name, builders[name])
