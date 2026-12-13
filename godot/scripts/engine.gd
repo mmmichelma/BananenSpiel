@@ -116,21 +116,26 @@ func apply_settings() -> void:
 	var q: int = int(settings.quality)
 	var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
-	# Tablets/Handys: 3D etwas kleiner rendern und mit FSR scharf hochrechnen (spart viel GPU-Zeit)
-	var mob := OS.has_feature("mobile")
-	vp.scaling_3d_scale = clampf(float(settings.res), 0.5, 1.5) * ([0.6, 0.72, 0.85, 1.0] if mob else [0.75, 0.9, 1.0, 1.0])[q]
+	vp.scaling_3d_scale = clampf(float(settings.res), 0.5, 1.5) * [0.75, 0.9, 1.0, 1.0][q]
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if vp.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	# höchste Stufe: feinere Modelle auch in der Ferne
+	vp.mesh_lod_threshold = [2.0, 1.0, 1.0, 0.5][q]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	var env := gv.env
 	env.sun.shadow_enabled = q > 0
 	env.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 1 else (DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if WorldEnv.HIGH else DirectionalLight3D.SHADOW_ORTHOGONAL)
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 	if WorldEnv.HIGH:
 		env.env.ssao_enabled = q >= 2
 		env.env.glow_enabled = q >= 1
+		# Ultra: indirektes Licht in Bodennähe (Bananengelb färbt leicht auf Boden und Gebäude ab)
+		env.env.ssil_enabled = q >= 3
+		env.env.ssil_intensity = 0.7
+		env.env.ssil_radius = 4.0
 		RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_HIGH][q], q == 3, 0.5, 2, 50, 300)
 	gv.camera.fov = float(settings.fov)
+	PileView.detail_scale = [0.7, 0.85, 1.0, 1.15][q]
 	gv.day_night = bool(settings.day_night)
 	Engine.max_fps = int(settings.fps)
 	var mb := AudioServer.get_bus_index("Master")

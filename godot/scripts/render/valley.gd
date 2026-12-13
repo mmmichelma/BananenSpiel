@@ -524,8 +524,7 @@ func _toon(c: Color) -> StandardMaterial3D:
 	m.next_pass = null # Umgebung ohne Umrisse (so wie gestern, wirkt ruhiger)
 	return m
 
-func _multi(mesh: Mesh, mat: Material, list: Array, cols: Array = [], shadow := WorldEnv.HIGH) -> void:
-	# auf Tablets werfen nur Bäume Schatten (Steine, Zäune, Kiesel kosten nur Zeit)
+func _multi(mesh: Mesh, mat: Material, list: Array, cols: Array = [], shadow := true) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not cols.is_empty()

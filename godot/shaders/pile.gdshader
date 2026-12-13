@@ -81,8 +81,8 @@ void fragment() {
 	// große Flecken: mal reifer, mal grüner – nimmt der Kachel die Gleichförmigkeit
 	float m1 = vnoise(lpos.xz * 0.045 + 3.1);
 	float m2 = vnoise(lpos.xz * 0.13 + 7.7);
-	vec3 macro = mix(vec3(1.06, 0.97, 0.86), vec3(0.96, 1.02, 0.9), m1);
-	macro *= 0.94 + 0.12 * m2;
+	vec3 macro = mix(vec3(1.04, 0.98, 0.9), vec3(0.98, 1.0, 0.95), m1);
+	macro *= 0.97 + 0.06 * m2;
 	float l = dot(c, vec3(0.3, 0.6, 0.1));
 	vec3 flat_c = tint * (0.75 + 0.5 * l);
 	vec3 base = mix(flat_c, c, tex_mix) * macro;

@@ -43,6 +43,7 @@ var nrect := Rect2i()   # Bereich (Vertex-Indizes), dessen Normalen neu müssen
 var normals_timer := 0.0
 var lod_distance := 95.0
 var instances_visible := true
+static var detail_scale := 1.0   # Qualitätsstufe: wie weit echte 3D-Bananen gezeigt werden
 var _banana: Mesh
 var _bunch: Mesh
 var _banana_lo: Mesh   # wenige Dreiecke für die Ferne
@@ -193,8 +194,8 @@ func _build() -> void:
 			var c := Chunk.new()
 			c.cx = cx
 			c.cy = cy
-			c.mesh = _mm(_banana, CHUNK * CHUNK * MAX_PER_TILE, WorldEnv.HIGH)
-			c.bunch = _mm(_bunch, CHUNK * CHUNK * MAX_PER_TILE, WorldEnv.HIGH)
+			c.mesh = _mm(_banana, CHUNK * CHUNK * MAX_PER_TILE, true)
+			c.bunch = _mm(_bunch, CHUNK * CHUNK * MAX_PER_TILE, true)
 			c.extra = _mm(_banana, CHUNK * CHUNK * EXTRA_PER_TILE, false)
 			c.center = Vector3((cx + 0.5) * CHUNK, 4, (cy + 0.5) * CHUNK)
 			chunks.append(c)
@@ -272,37 +273,37 @@ func _update_vertex(i: int, j: int) -> void:
 	var avg: float = blurred[k]
 	# Weicher Fuß: der Rand ist eine Höhenlinie des geglätteten Feldes statt der Feldkanten –
 	# so gibt es keine Treppenstufen, auch nicht, wenn beim Abbauen Felder leer werden
-	var h := avg - 0.22
-	if h <= 0.0:
-		h = -0.08
+	# stetig (kein Sprung auf -0,08): so verläuft die Kante am Boden weich statt gezackt
+	var h := maxf(avg - 0.22, -0.08)
 	pos[k].y = h
 	# Mulden: Feldhöhe unter dem geglätteten Mittel (4 Nachbarfelder statt teurer 8×8-Schleife)
 	var raw := (_hgt(x - 1, y - 1) + _hgt(x, y - 1) + _hgt(x - 1, y) + _hgt(x, y)) * 0.25
 	var wide := avg
 	var cavity := clampf((wide - raw) * 0.35, 0, 1)
 	var foot := maxf(0, 1 - h / 2.2)
-	var ao := maxf(0.42, 1 - cavity * 0.45 - foot * 0.28)
+	var ao := maxf(0.5, 1 - cavity * 0.4 - foot * 0.12)
 	var top := minf(1, h / 14) * 0.12
 	var slope := minf(1, absf(raw - wide) * 0.18)
 	var r := (0.84 + top * 1.4 + hash2(x, y) * 0.1 - slope * 0.1) * ao
 	var g := r * 0.97
 	var b := r * 0.88
 	if h <= 0:
-		r = 0.45
-		g = 0.44
-		b = 0.4
+		# Rand unter der Wiese: warmer Ton, damit die Kante nicht grau ausfranst
+		r = 0.72
+		g = 0.62
+		b = 0.38
 	var n1 := smooth_noise(x / 9.0, y / 9.0)
 	var n2 := smooth_noise(x / 6.0 + 31, y / 6.0 + 17)
 	if n1 > 0.58:
 		var t := (n1 - 0.58) * 2.4
-		g *= 1 + t * 0.06
-		r *= 1 - t * 0.16
-		b *= 1 - t * 0.26
+		g *= 1 + t * 0.03
+		r *= 1 - t * 0.06
+		b *= 1 - t * 0.12
 	if n2 > 0.66:
 		var t := (n2 - 0.66) * 2.5
-		r *= 1 - t * 0.12
-		g *= 1 - t * 0.22
-		b *= 1 - t * 0.4
+		r *= 1 - t * 0.04
+		g *= 1 - t * 0.09
+		b *= 1 - t * 0.18
 	var n3 := smooth_noise(x / 15.0 + 71, y / 15.0 + 5)
 	var gold := (n3 - 0.5) * 0.28
 	r *= 1 + gold * 0.9
@@ -310,9 +311,9 @@ func _update_vertex(i: int, j: int) -> void:
 	b *= 1 - gold * 0.6
 	if h > 0 and h < 1.4:
 		var t := 1 - h / 1.4
-		r *= 1 - t * 0.2
-		g *= 1 - t * 0.22
-		b *= 1 - t * 0.25
+		r *= 1 - t * 0.08
+		g *= 1 - t * 0.1
+		b *= 1 - t * 0.14
 	col[k] = Color(r, g, b)
 
 func _normals(r := Rect2i(0, 0, 1 << 20, 1 << 20)) -> void:
@@ -411,12 +412,13 @@ func _place(ti: int, b: int, px: float, pz: float, count: int) -> Array:
 	var tone := hash2(ti, b * 7 + 8)
 	var color: Color
 	if tone < 0.08:
-		color = Color(0.85, 1, 0.7)
+		color = Color(0.82, 0.92, 0.66)
 	elif tone < 0.18:
-		color = Color(1, 0.83, 0.62)
+		color = Color(0.95, 0.85, 0.7)
 	else:
-		var v := 0.92 + tone * 0.08
-		color = Color(v, v, v)
+		# etwas gedämpft, damit die echten Bananen zur Bergfläche passen und nicht herausleuchten
+		var v := 0.84 + tone * 0.08
+		color = Color(v, v * 0.97, v * 0.92)
 	return [Transform3D(basis, p), color]
 
 ## Übernimmt geänderte Felder aus der Simulation
@@ -473,15 +475,15 @@ func update(dt: float, cam_pos: Vector3) -> void:
 		normals_timer = 0.25
 	for c in chunks:
 		var dist := c.center.distance_to(cam_pos)
-		var vis := instances_visible and dist < minf(42, lod_distance * 0.45)
+		var vis := instances_visible and dist < minf(42.0 * detail_scale, lod_distance * 0.45 * detail_scale)
 		if vis and not c.mesh.visible and c.dirty:
 			_rebuild_chunk(c)
 		c.mesh.visible = vis
 		c.bunch.visible = vis
 		# Detailstufe: nah volle Bananen, weiter weg die sparsamen (sieht man aus der Ferne nicht)
-		var lo := dist > LOD_NEAR
+		var lo := dist > LOD_NEAR * detail_scale
 		if vis and lo != c.lo:
 			c.lo = lo
 			c.mesh.multimesh.mesh = _banana_lo if lo else _banana
 			c.bunch.multimesh.mesh = _bunch_lo if lo else _bunch
-		c.extra.visible = vis and dist < minf(18, lod_distance * 0.18)
+		c.extra.visible = vis and dist < minf(18.0 * detail_scale, lod_distance * 0.18 * detail_scale)
