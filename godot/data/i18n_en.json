@@ -1447,5 +1447,10 @@
 "^Für Zutaten ausgegeben: (.+)$",
 "Spent on ingredients: {1}"
 ]
-]
+],
+"Tippe 3× auf „Schälen“ – oder zieh die Schale der Banane in der Mitte mit dem Finger nach unten.": "Tap \"Peel\" 3× – or drag the peel of the banana in the middle down with your finger.",
+"Drück 3× C – oder zieh die Schale der Banane in der Mitte mit der Maus nach unten.": "Press C 3× – or drag the peel of the banana in the middle down with the mouse.",
+"Tippe an der Base auf „Nehmen“ – das verkauft alles.": "Tap \"Take\" at the base – it sells everything.",
+"Drück E an der Base – das verkauft alles.": "Press E at the base – it sells everything.",
+"Werkstatt": "Workshop"
 }

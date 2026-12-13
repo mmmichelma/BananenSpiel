@@ -11,7 +11,8 @@ var grab_btn: Button
 var sell_btn: Button
 var shop: VBoxContainer
 var peel_box: VBoxContainer
-var tab := "peel"
+var tab := "shop"
+signal closed
 var seg_btns := {}
 var drag = null            # {y, x}
 var pops: Array = []       # [{text, t}]
@@ -31,7 +32,7 @@ func _init(e: GameEngine) -> void:
 	head.add_theme_constant_override("separation", 6)
 	body.add_child(head)
 	var t := Label.new()
-	t.text = "Schälbereich"
+	t.text = "Werkstatt"
 	t.add_theme_font_override("font", UiTheme.font_bold)
 	t.add_theme_font_size_override("font_size", 19)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -40,11 +41,12 @@ func _init(e: GameEngine) -> void:
 	hands_lbl.add_theme_font_size_override("font_size", 16)
 	head.add_child(hands_lbl)
 	var x := Button.new()
-	x.text = "–"
+	x.text = "✕"
 	x.custom_minimum_size = Vector2(40, 40)
-	x.pressed.connect(func(): set_open(false))
+	x.pressed.connect(func(): closed.emit())
 	head.add_child(x)
 	var seg := HBoxContainer.new()
+	seg.visible = false
 	body.add_child(seg)
 	for tb in [["peel", "Schälen"], ["shop", "Werkstatt"]]:
 		var b := Button.new()

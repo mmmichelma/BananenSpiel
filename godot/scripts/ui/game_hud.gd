@@ -46,6 +46,9 @@ var tip_lbl: Label
 var menu_panel: PanelContainer
 var item_cache := ""
 var peel: PeelPanel
+var peel_view: PeelView
+var shop_btn: Button
+var shop_open := false
 var view_btn: Button
 var bar_col: VBoxContainer
 var joy_draw: Control
@@ -88,9 +91,15 @@ func _init(e: GameEngine) -> void:
 	_walk_controls()
 	look = LookEditor.new(eng)
 	root.add_child(look)
+	peel_view = PeelView.new(eng)
+	root.add_child(peel_view)
+	root.move_child(peel_view, 0)
 	peel = PeelPanel.new(eng)
 	peel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	peel.position = Vector2(14, 80)
+	peel.closed.connect(func():
+		shop_open = false
+		refresh())
 	root.add_child(peel)
 	minimap = Minimap.new(eng)
 	minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -167,6 +176,13 @@ func _top_bar() -> void:
 		eng.toggle_view()
 		_set_tab(""))
 	right.add_child(view_btn)
+	shop_btn = Button.new()
+	shop_btn.text = "  Werkstatt  "
+	shop_btn.custom_minimum_size = Vector2(0, 52)
+	shop_btn.pressed.connect(func():
+		shop_open = not shop_open
+		refresh())
+	right.add_child(shop_btn)
 	var look_btn := Button.new()
 	look_btn.text = "  Figur  "
 	look_btn.custom_minimum_size = Vector2(0, 52)
@@ -726,8 +742,11 @@ func refresh() -> void:
 	online.refresh()
 	# Schälbereich klappt zu, wenn gebaut wird (wie im Original)
 	var building: bool = tab != "" or eng.tool.kind != "select" or not eng.selection.is_empty()
-	peel.visible = not building and not look.visible
 	var walk := eng.view == "walk"
+	peel.visible = shop_open and walk and not building and not look.visible
+	peel_view.visible = walk and not look.visible
+	shop_btn.visible = walk
+	UiTheme.tint(shop_btn, UiTheme.BANANA if shop_open else UiTheme.CREAM)
 	view_btn.text = "  Bauen  " if walk else "  Laufen  "
 	bar_col.visible = not walk
 	minimap.visible = not walk and not look.visible and bool(eng.settings.get("minimap", true)) and eng.selection.is_empty()
@@ -851,7 +870,7 @@ func _status(s: String) -> String:
 func _process(_dt: float) -> void:
 	joy_draw.queue_redraw()
 	var hide_a := 0.0 if title.visible else 1.0
-	for n in [top_left, top_right, peel, act_box, joy_draw, bar_col, online.players_box]:
+	for n in [top_left, top_right, peel, peel_view, act_box, joy_draw, bar_col, online.players_box]:
 		n.modulate.a = hide_a
 	if eng.fps_lbl.visible:
 		eng.fps_lbl.text = "%d FPS" % Engine.get_frames_per_second()

@@ -546,8 +546,8 @@
 "Waiting for {t1} …"
 ],
 [
-"^Super, dein erstes Geld! Am Anfang ist Handarbeit alles: Kauf in der „Werkstatt“ \\(im Schälbereich\\) Upgrades für deine Hände – erst nach (.+?) Upgrades kannst du Maschinen bauen \\((.+?)/(.+?)\\)\\.$",
-"Great, your first money! At the start handwork is everything: buy upgrades for your hands in the “Workshop” (in the peeling area) – you can build machines after {t1} upgrades ({t2}/{t3})."
+"^Super, dein erstes Geld! Am Anfang ist Handarbeit alles: Kauf in der „Werkstatt“ \\(oben rechts\\) Upgrades für deine Hände – erst nach (.+?) Upgrades kannst du Maschinen bauen \\((.+?)/(.+?)\\)\\.$",
+"Great, your first money! At the start handwork is everything: buy upgrades for your hands in the “Workshop” (top right) – you can build machines after {t1} upgrades ({t2}/{t3})."
 ],
 [
 "^Deine Hände sind fit! Spar jetzt (.+?) für einen Greifarm, der für dich arbeitet\\.$",

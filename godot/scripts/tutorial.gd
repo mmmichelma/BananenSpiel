@@ -71,10 +71,10 @@ func _text(i: int) -> String:
 	match i:
 		0: return "Vor dir liegt ein Berg aus 3.000.000 Bananen. " + ("Lauf mit dem Joystick unten links zum Berg" if tc else "Lauf mit W A S D zum Berg") + " – der gelbe Pfeil zeigt dir den Weg."
 		1: return "Tippe auf „Nehmen“, um eine Banane vom Berg zu nehmen." if tc else "Drück E, um eine Banane vom Berg zu nehmen."
-		2: return "Tippe 3× auf „Schälen“ – oder zieh im Schälbereich links die Schale nach unten." if tc else "Drück 3× C – oder zieh im Schälbereich links die Schale mit der Maus nach unten."
+		2: return "Tippe 3× auf „Schälen“ – oder zieh die Schale der Banane in der Mitte mit dem Finger nach unten." if tc else "Drück 3× C – oder zieh die Schale der Banane in der Mitte mit der Maus nach unten."
 		3: return "Geschält ist sie 3 $ wert statt 1 $. Bring sie zur Bananen-Base – dem Haus mit dem gelben Dach."
-		4: return "Tippe auf „Verkaufen“." if tc else "Drück E (oder „Verkaufen“ im Schälbereich)."
-		5: return "Super, dein erstes Geld! Am Anfang ist Handarbeit alles: Kauf in der „Werkstatt“ (im Schälbereich) Upgrades für deine Hände – erst nach %d Upgrades kannst du Maschinen bauen (%d/%d)." % [Defs.HAND_GATE, eng.sim.handUpgrades(), Defs.HAND_GATE]
+		4: return "Tippe an der Base auf „Nehmen“ – das verkauft alles." if tc else "Drück E an der Base – das verkauft alles."
+		5: return "Super, dein erstes Geld! Am Anfang ist Handarbeit alles: Kauf in der „Werkstatt“ (oben rechts) Upgrades für deine Hände – erst nach %d Upgrades kannst du Maschinen bauen (%d/%d)." % [Defs.HAND_GATE, eng.sim.handUpgrades(), Defs.HAND_GATE]
 		6: return "Deine Hände sind fit! Spar jetzt %s für einen Greifarm, der für dich arbeitet." % Fmt.money(_price("grab1"))
 		7: return ("Wechsle oben rechts mit „Bauen“ in die Bau-Ansicht (Taste V). " if eng.view == "walk" else "") + "Unten auf „Sammeln“ → „Kleiner Greifarm“ und setz ihn an den Rand des Berges. Der gelbe Kreis zeigt, wie weit er greifen kann."
 		8: return "Ohne Strom läuft keine Maschine! Spar %s und bau unter „Strom“ ein Solarmodul (+2 kW) direkt neben den Greifarm – dann legt er los." % Fmt.money(_price("solarmini"))

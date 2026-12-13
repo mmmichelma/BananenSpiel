@@ -63,8 +63,9 @@ func _process(_d: float) -> bool:
 		for i in int(OS.get_environment("DRONES")):
 			eng.sim.buyDrone()
 	if frames == 30 and OS.get_environment("HOLD") != "":
-		var mm = eng.sim.getManual(eng.pid)
-		mm.slots.append({"mask": int(OS.get_environment("HOLD"))})
+		var mm = eng.sim.manualOf(eng.pid)
+		for hv in OS.get_environment("HOLD").split(","):
+			mm.slots.append({"mask": int(hv)})
 		hud.peel.refresh()
 	if frames == 30 and OS.get_environment("ZOOM") != "":
 		eng.gv.cam.dist = float(OS.get_environment("ZOOM"))
