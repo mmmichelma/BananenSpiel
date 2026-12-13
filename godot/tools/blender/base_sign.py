@@ -53,8 +53,9 @@ def emblem():
                 col=pack(colors), colSize=3)
 
 
-path = Path("assets/models/base.json")
-model = json.loads(path.read_text())
-assert model["geometries"][17]["t"] == "raw"
-model["geometries"][17] = emblem()
-path.write_text(json.dumps(model, separators=(',', ':')))
+if __name__ == "__main__":
+    path = Path("assets/models/base.json")
+    model = json.loads(path.read_text())
+    assert model["geometries"][17]["t"] == "raw"
+    model["geometries"][17] = emblem()
+    path.write_text(json.dumps(model, separators=(',', ':')))
