@@ -3,23 +3,25 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cf16nl24vks74"
-path="res://.godot/imported/pile_normal.png-d30103e3be63dff1940f019b0f65c508.ctex"
+path.bptc="res://.godot/imported/pile_normal.png-d30103e3be63dff1940f019b0f65c508.bptc.ctex"
+path.astc="res://.godot/imported/pile_normal.png-d30103e3be63dff1940f019b0f65c508.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/pile/pile_normal.png"
-dest_files=["res://.godot/imported/pile_normal.png-d30103e3be63dff1940f019b0f65c508.ctex"]
+dest_files=["res://.godot/imported/pile_normal.png-d30103e3be63dff1940f019b0f65c508.bptc.ctex", "res://.godot/imported/pile_normal.png-d30103e3be63dff1940f019b0f65c508.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

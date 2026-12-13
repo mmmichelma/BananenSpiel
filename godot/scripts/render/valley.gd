@@ -187,9 +187,9 @@ func _build_trees() -> void:
 		else:
 			crowns.append(Transform3D(b, base + Vector3(0, 4.6 * s, 0)))
 			crown_cols.append(Color("#6dba55").lerp(Color("#4a9a4c"), rng.randf()).lerp(Color("#c9d65a"), rng.randf() * 0.25))
-	_multi(trunk, tm, trunks)
-	_multi(crown, cm, crowns, crown_cols)
-	_multi(pine, pm, pines)
+	_multi(trunk, tm, trunks, [], true)
+	_multi(crown, cm, crowns, crown_cols, true)
+	_multi(pine, pm, pines, [], true)
 
 func _build_rocks() -> void:
 	var rock := SphereMesh.new()
@@ -524,7 +524,8 @@ func _toon(c: Color) -> StandardMaterial3D:
 	m.next_pass = null # Umgebung ohne Umrisse (so wie gestern, wirkt ruhiger)
 	return m
 
-func _multi(mesh: Mesh, mat: Material, list: Array, cols: Array = [], shadow := true) -> void:
+func _multi(mesh: Mesh, mat: Material, list: Array, cols: Array = [], shadow := WorldEnv.HIGH) -> void:
+	# auf Tablets werfen nur Bäume Schatten (Steine, Zäune, Kiesel kosten nur Zeit)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not cols.is_empty()

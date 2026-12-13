@@ -4,7 +4,7 @@
 #   banana.glb        – einzelne Banane (gebogen, fünfkantig, Stiel, dunkle Spitze; Vertex-Farben)
 #   bunch.glb         – Hand aus fünf Bananen an einem Stiel
 #   pile_albedo.png   – nahtlos kachelbare Draufsicht auf dicht liegende Bananen (2,4 m Kachel)
-#   pile_normal.png   – passende Normal-Map (Tangentenraum, Draufsicht)
+#   pile_normal.png   – passende Normal-Map (Tangentenraum, Draufsicht), im Alpha-Kanal die Höhe (0 = tief, 1 = oben)
 import bpy, bmesh, math, random, sys, os
 from mathutils import Vector, Matrix
 
@@ -142,11 +142,11 @@ b = mesh_obj("banana", banana_bm())
 b.data.materials.append(mat)
 export(b, os.path.join(OUT, "banana.glb"))
 
-def hand_bm():
+def hand_bm(lo=False):
     bm = bmesh.new()
     me_tmp = bpy.data.meshes.new("tmp")
     for i in range(5):
-        bb = banana_bm(length=0.46 + random.uniform(-0.03, 0.03), radius=0.055)
+        bb = banana_bm(length=0.46 + random.uniform(-0.03, 0.03), radius=0.055, seg=7 if lo else 18, sides=3 if lo else 5)
         # Bananen nebeneinander, Stiele treffen sich an der Krone (+X-Ende)
         ang = (i - 2) * 0.32
         m = Matrix.Translation((0.0, 0, 0)) @ Matrix.Rotation(ang, 4, "Z") @ Matrix.Translation((-0.22, 0, 0)) @ Matrix.Rotation((i - 2) * 0.05, 4, "X")
@@ -155,7 +155,7 @@ def hand_bm():
         bb.free()
         bm.from_mesh(me_tmp)
     # Krone (gemeinsamer Stiel)
-    crown = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.05, radius2=0.035, depth=0.12)
+    crown = bmesh.ops.create_cone(bm, cap_ends=True, segments=5 if lo else 10, radius1=0.05, radius2=0.035, depth=0.12)
     colay = bm.loops.layers.color.get("Col") or bm.loops.layers.color.new("Col")
     for v in crown["verts"]:
         v.co = Matrix.Rotation(math.pi / 2, 4, "Y") @ v.co + Vector((0.04, 0, 0.02))
@@ -172,23 +172,36 @@ def hand_bm():
 h = mesh_obj("bunch", hand_bm())
 h.data.materials.append(mat)
 export(h, os.path.join(OUT, "bunch.glb"))
+# sparsame Fassungen für die Ferne (rund ein Viertel der Dreiecke)
+bl = mesh_obj("banana_lo", banana_bm(seg=7, sides=3))
+bl.data.materials.append(mat)
+export(bl, os.path.join(OUT, "banana_lo.glb"))
+hl = mesh_obj("bunch_lo", hand_bm(lo=True))
+hl.data.materials.append(mat)
+export(hl, os.path.join(OUT, "bunch_lo.glb"))
+if os.environ.get("PILE_SKIP_TEX") == "1":
+    print("nur Modelle")
+    sys.exit(0)
 
 # ---------------------------------------------------------------- Kachel-Textur: dichter Bananenhaufen von oben
 TILE = 2.4
-RES = int(os.environ.get("PILE_RES", "1024"))
+RES = int(os.environ.get("PILE_RES", "2048"))
 reset()
 mat = vcol_material()
 src = mesh_obj("src", banana_bm())
 src.data.materials.append(mat)
+hsrc = mesh_obj("hsrc", hand_bm())
+hsrc.data.materials.append(mat)
 scene = bpy.context.scene
 placed = 0
-layers = 4
+layers = 6
 for layer in range(layers):
-    count = 150
+    count = 130
     for i in range(count):
+        is_hand = random.random() < 0.12
         x = random.uniform(0, TILE)
         y = random.uniform(0, TILE)
-        z = layer * 0.07 + random.uniform(0, 0.05)
+        z = layer * 0.06 + random.uniform(0, 0.05)
         rot = (random.uniform(-0.35, 0.35), random.uniform(-0.35, 0.35), random.uniform(0, math.tau))
         s = random.uniform(0.9, 1.2)
         tone = random.random()
@@ -197,7 +210,7 @@ for layer in range(layers):
             for dy in (-TILE, 0, TILE):
                 if abs(x + dx - TILE / 2) > TILE / 2 + 0.35 or abs(y + dy - TILE / 2) > TILE / 2 + 0.35:
                     continue
-                o = src.copy()
+                o = (hsrc if is_hand else src).copy()
                 o.location = (x + dx, y + dy, z)
                 o.rotation_euler = rot
                 o.scale = (s, s, s)
@@ -212,6 +225,7 @@ for layer in range(layers):
                 scene.collection.objects.link(o)
                 placed += 1
 src.hide_render = True
+hsrc.hide_render = True
 # Objektfarbe in das Material einmischen
 nt = mat.node_tree
 oi = nt.nodes.new("ShaderNodeObjectInfo")
@@ -223,7 +237,27 @@ vc = [n for n in nt.nodes if n.type == "VERTEX_COLOR"][0]
 bsdf = nt.nodes.get("Principled BSDF")
 nt.links.new(vc.outputs["Color"], mix.inputs["A"])
 nt.links.new(oi.outputs["Color"], mix.inputs["B"])
-nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+noise = nt.nodes.new("ShaderNodeTexNoise")
+noise.inputs["Scale"].default_value = 38.0
+noise.inputs["Detail"].default_value = 3.0
+ramp = nt.nodes.new("ShaderNodeMapRange")
+ramp.inputs["From Min"].default_value = 0.62
+ramp.inputs["From Max"].default_value = 0.7
+nt.links.new(noise.outputs["Fac"], ramp.inputs["Value"])
+gate = nt.nodes.new("ShaderNodeMath")
+gate.operation = "GREATER_THAN"
+gate.inputs[1].default_value = 0.55
+nt.links.new(oi.outputs["Random"], gate.inputs[0])
+amt = nt.nodes.new("ShaderNodeMath")
+amt.operation = "MULTIPLY"
+nt.links.new(ramp.outputs["Result"], amt.inputs[0])
+nt.links.new(gate.outputs["Value"], amt.inputs[1])
+spots = nt.nodes.new("ShaderNodeMix")
+spots.data_type = "RGBA"
+spots.inputs["B"].default_value = (0.33, 0.2, 0.08, 1)
+nt.links.new(amt.outputs["Value"], spots.inputs["Factor"])
+nt.links.new(mix.outputs["Result"], spots.inputs["A"])
+nt.links.new(spots.outputs["Result"], bsdf.inputs["Base Color"])
 # dunkler Untergrund zwischen den Bananen
 bpy.ops.mesh.primitive_plane_add(size=TILE * 3, location=(TILE / 2, TILE / 2, -0.06))
 ground = bpy.context.active_object
@@ -285,4 +319,39 @@ scene.view_settings.view_transform = "Raw" if "Raw" in [i.identifier for i in sc
 scene.cycles.samples = 8
 scene.render.filepath = os.path.join(OUT, "pile_normal.png")
 bpy.ops.render.render(write_still=True)
+# Höhe: dritter Durchlauf, Emission = Höhe über dem Boden (0 … ZMAX)
+ZMAX = layers * 0.06 + 0.12
+for m in bpy.data.materials:
+    t = m.node_tree
+    out = [nd for nd in t.nodes if nd.type == "OUTPUT_MATERIAL"][0]
+    geo = t.nodes.new("ShaderNodeNewGeometry")
+    sxyz = t.nodes.new("ShaderNodeSeparateXYZ")
+    t.links.new(geo.outputs["Position"], sxyz.inputs[0])
+    mr = t.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = -0.06
+    mr.inputs["From Max"].default_value = ZMAX
+    t.links.new(sxyz.outputs["Z"], mr.inputs["Value"])
+    em = t.nodes.new("ShaderNodeEmission")
+    t.links.new(mr.outputs["Result"], em.inputs["Color"])
+    t.links.new(em.outputs["Emission"], out.inputs["Surface"])
+scene.cycles.samples = 4
+hp = os.path.join(OUT, "_height.png")
+scene.render.filepath = hp
+bpy.ops.render.render(write_still=True)
+# Höhe in den Alpha-Kanal der Normal-Map packen
+import numpy as np
+npath = os.path.join(OUT, "pile_normal.png")
+ni = bpy.data.images.load(npath)
+hi = bpy.data.images.load(hp)
+na = np.empty(len(ni.pixels), dtype=np.float32)
+ha = np.empty(len(hi.pixels), dtype=np.float32)
+ni.pixels.foreach_get(na)
+hi.pixels.foreach_get(ha)
+na = na.reshape(-1, 4)
+na[:, 3] = ha.reshape(-1, 4)[:, 0]
+ni.pixels.foreach_set(na.ravel())
+ni.filepath_raw = npath
+ni.file_format = "PNG"
+ni.save()
+os.remove(hp)
 print("fertig")

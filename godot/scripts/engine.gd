@@ -116,7 +116,10 @@ func apply_settings() -> void:
 	var q: int = int(settings.quality)
 	var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
-	vp.scaling_3d_scale = clampf(float(settings.res), 0.5, 1.5) * [0.75, 0.9, 1.0, 1.0][q]
+	# Tablets/Handys: 3D etwas kleiner rendern und mit FSR scharf hochrechnen (spart viel GPU-Zeit)
+	var mob := OS.has_feature("mobile")
+	vp.scaling_3d_scale = clampf(float(settings.res), 0.5, 1.5) * ([0.6, 0.72, 0.85, 1.0] if mob else [0.75, 0.9, 1.0, 1.0])[q]
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if vp.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	var env := gv.env
 	env.sun.shadow_enabled = q > 0

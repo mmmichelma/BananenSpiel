@@ -7,6 +7,7 @@ extends Node3D
 const CHUNK := 8
 const MAX_PER_TILE := 5
 const EXTRA_PER_TILE := 7
+const LOD_NEAR := 15.0
 const W := Sim.MAP_W
 const H := Sim.MAP_H
 
@@ -18,6 +19,7 @@ class Chunk:
 	var extra: MultiMeshInstance3D
 	var dirty := true
 	var center: Vector3
+	var lo := false
 
 var sim: Sim
 var x0 := 0
@@ -37,11 +39,14 @@ var amesh := ArrayMesh.new()
 var chunks: Array[Chunk] = []
 var chunk_by_key := {}
 var normals_dirty := false
+var nrect := Rect2i()   # Bereich (Vertex-Indizes), dessen Normalen neu müssen
 var normals_timer := 0.0
 var lod_distance := 95.0
 var instances_visible := true
 var _banana: Mesh
 var _bunch: Mesh
+var _banana_lo: Mesh   # wenige Dreiecke für die Ferne
+var _bunch_lo: Mesh
 var _bmat: StandardMaterial3D
 
 static func hash2(a: int, b: int) -> float:
@@ -81,6 +86,12 @@ func _init(s: Sim) -> void:
 		_banana = WorldLib.mesh(WorldLib.geos, pj["banana"], WorldLib.cache)
 	if _bunch == null:
 		_bunch = WorldLib.mesh(WorldLib.geos, pj["bunch"], WorldLib.cache)
+	_banana_lo = _glb_mesh("res://assets/pile/banana_lo.glb")
+	_bunch_lo = _glb_mesh("res://assets/pile/bunch_lo.glb")
+	if _banana_lo == null:
+		_banana_lo = _banana
+	if _bunch_lo == null:
+		_bunch_lo = _bunch
 	_bmat = (ModelLib.material(pj["bananaMat"]) as StandardMaterial3D).duplicate()
 	_bmat.vertex_color_use_as_albedo = true
 	_bmat.albedo_color = Color.WHITE
@@ -182,8 +193,8 @@ func _build() -> void:
 			var c := Chunk.new()
 			c.cx = cx
 			c.cy = cy
-			c.mesh = _mm(_banana, CHUNK * CHUNK * MAX_PER_TILE, true)
-			c.bunch = _mm(_bunch, CHUNK * CHUNK * MAX_PER_TILE, true)
+			c.mesh = _mm(_banana, CHUNK * CHUNK * MAX_PER_TILE, WorldEnv.HIGH)
+			c.bunch = _mm(_bunch, CHUNK * CHUNK * MAX_PER_TILE, WorldEnv.HIGH)
 			c.extra = _mm(_banana, CHUNK * CHUNK * EXTRA_PER_TILE, false)
 			c.center = Vector3((cx + 0.5) * CHUNK, 4, (cy + 0.5) * CHUNK)
 			chunks.append(c)
@@ -304,9 +315,9 @@ func _update_vertex(i: int, j: int) -> void:
 		b *= 1 - t * 0.25
 	col[k] = Color(r, g, b)
 
-func _normals() -> void:
-	for j in vh:
-		for i in vw:
+func _normals(r := Rect2i(0, 0, 1 << 20, 1 << 20)) -> void:
+	for j in range(maxi(0, r.position.y), mini(vh, r.end.y)):
+		for i in range(maxi(0, r.position.x), mini(vw, r.end.x)):
 			var hl := pos[j * vw + maxi(0, i - 1)].y
 			var hr := pos[j * vw + mini(vw - 1, i + 1)].y
 			var hu := pos[maxi(0, j - 1) * vw + i].y
@@ -431,6 +442,9 @@ func sync(budget := 6) -> void:
 			var ja := r.position.y - y0 - BR
 			var jb := r.end.y - y0 + BR
 			_blur(ia, ib, ja, jb)
+			var vr := Rect2i(ia - 1, ja - 1, ib - ia + 3, jb - ja + 3)
+			nrect = vr if not normals_dirty and nrect.size == Vector2i.ZERO else nrect.merge(vr)
+			normals_dirty = true
 			for j in range(maxi(0, ja), mini(vh, jb + 1)):
 				for i in range(maxi(0, ia), mini(vw, ib + 1)):
 					_update_vertex(i, j)
@@ -452,7 +466,8 @@ func sync(budget := 6) -> void:
 func update(dt: float, cam_pos: Vector3) -> void:
 	normals_timer -= dt
 	if normals_dirty and normals_timer <= 0:
-		_normals()
+		_normals(nrect)
+		nrect = Rect2i()
 		_commit()
 		normals_dirty = false
 		normals_timer = 0.25
@@ -463,4 +478,10 @@ func update(dt: float, cam_pos: Vector3) -> void:
 			_rebuild_chunk(c)
 		c.mesh.visible = vis
 		c.bunch.visible = vis
+		# Detailstufe: nah volle Bananen, weiter weg die sparsamen (sieht man aus der Ferne nicht)
+		var lo := dist > LOD_NEAR
+		if vis and lo != c.lo:
+			c.lo = lo
+			c.mesh.multimesh.mesh = _banana_lo if lo else _banana
+			c.bunch.multimesh.mesh = _bunch_lo if lo else _bunch
 		c.extra.visible = vis and dist < minf(18, lod_distance * 0.18)
