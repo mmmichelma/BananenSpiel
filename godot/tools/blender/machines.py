@@ -257,6 +257,39 @@ def cutter(root):
     crate(root,-.85,.918,-.45,.5)
 
 
+def mixer(root):
+    foundation(root, 2, (.75,1,-.75))
+    box(root, (0,.42,0), (1.5,.5,1.3), CREAM, .086)
+    box(root, (0,.213,0), (1.56,.102,1.36), SAGE, .038)
+    box(root, (0,.661,0), (1.55,.061,1.35), INK, .025)
+    control(root,-.268,.461,.652)
+    # Offener Kessel mit eingefasstem Rand und Steigleitung.
+    cylinder(root, (-.15,.948,-.15), .408,.531,STEEL,segments=32)
+    for y, rad, thick, mat in [(.74,.428,.071,SAGE),(1.136,.416,.033,YELLOW),
+                              (1.197,.435,.048,INK),(1.225,.388,.013,70)]:
+        cylinder(root, (-.15,y,-.15), rad,thick,mat,segments=32)
+    for side in (-1,1):
+        box(root, (-.15+side*.26,1.294,-.15), (.059,.157,.075), SAGE)
+    box(root, (-.15,1.38,-.15), (.61,.085,.132), SAGE, .032)
+    cylinder(root, (-.15,1.303,-.15), .038,.158,STEEL)
+    cylinder(root, (-.15,1.431,-.15), .087,.055,YELLOW)
+    box(root, (.3,.711,.2), (.43,.042,.663), STEEL)
+    for z in (-.11,.51):
+        box(root, (.3,.967,z), (.065,.531,.054), INK)
+    part(root, (.3,.957,.2), 65, dict(t='PlaneGeometry',a=[.575,.455,1,1]),
+         n='curtain',mv=1,q=rotation((0,1,0),math.pi/2))
+    box(root, (.3,1.217,.2), (.16,.088,.68), SAGE, .027)
+    box(root, (.3,1.266,.2), (.11,.024,.588), YELLOW)
+    gear = joint(root, 'g', (.5,.45,.67))
+    cylinder(gear, ORIGIN, .148,.05, INK,'Z',24)
+    cylinder(gear, (0,0,.033), .107,.026, YELLOW,'Z',24)
+    cylinder(gear, (0,0,.052), .042,.033, STEEL,'Z',6)
+    for i in range(8):
+        a = i*math.tau/8
+        box(gear, (.16*math.cos(a),.16*math.sin(a),0), (.06,.054,.047), INK,
+            q=rotation((0,0,1), a))
+
+
 def write(name, build):
     path = MODELS / (name+'.json')
     model = json.loads(path.read_text())
@@ -275,5 +308,6 @@ if __name__ == '__main__':
     builders['peeler'] = peeler
     builders['grab2'] = grab2
     builders['cutter'] = cutter
+    builders['mixer'] = mixer
     name = sys.argv[-1]
     write(name, builders[name])
