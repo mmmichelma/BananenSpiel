@@ -1,9 +1,9 @@
-# Blender-Skript (bpy 5.x, headless): baut die Bananen für den Bananenberg.
-#   python banana_assets.py <ausgabeordner>
+# Blender-Skript (Blender 4.3+, headless): baut die Bananen für den Bananenberg.
+#   blender -b --factory-startup --python-exit-code 1 -P banana_assets.py -- <ausgabeordner>
 # Erzeugt:
 #   banana.glb        – einzelne Banane (gebogen, fünfkantig, Stiel, dunkle Spitze; Vertex-Farben)
 #   bunch.glb         – Hand aus fünf Bananen an einem Stiel
-#   pile_albedo.png   – nahtlos kachelbare Draufsicht auf dicht liegende Bananen (2,4 m Kachel)
+#   pile_albedo.png   – nahtlos kachelbare Draufsicht auf dicht liegende Bananen (1,55 m Kachel)
 #   pile_normal.png   – passende Normal-Map (Tangentenraum, Draufsicht), im Alpha-Kanal die Höhe (0 = tief, 1 = oben)
 import bpy, bmesh, math, random, sys, os
 from mathutils import Vector, Matrix
@@ -24,7 +24,7 @@ BROWN = (0.28, 0.2, 0.1)
 def lerp3(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
-def banana_bm(length=0.52, radius=0.06, bend=0.8, seg=18, sides=5):
+def banana_bm(length=0.52, radius=0.06, bend=1.22, seg=18, sides=5):
     """Banane entlang eines Bogens in der XZ-Ebene, Querschnitt fünfkantig mit runden Kanten."""
     bm = bmesh.new()
     col = bm.loops.layers.color.new("Col")
@@ -146,7 +146,7 @@ def hand_bm(lo=False):
     bm = bmesh.new()
     me_tmp = bpy.data.meshes.new("tmp")
     for i in range(5):
-        bb = banana_bm(length=0.46 + random.uniform(-0.03, 0.03), radius=0.055, seg=7 if lo else 18, sides=3 if lo else 5)
+        bb = banana_bm(length=0.46 + random.uniform(-0.03, 0.03), radius=0.055, bend=0.92, seg=7 if lo else 18, sides=3 if lo else 5)
         # Bananen nebeneinander, Stiele treffen sich an der Krone (+X-Ende)
         ang = (i - 2) * 0.32
         m = Matrix.Translation((0.0, 0, 0)) @ Matrix.Rotation(ang, 4, "Z") @ Matrix.Translation((-0.22, 0, 0)) @ Matrix.Rotation((i - 2) * 0.05, 4, "X")
@@ -184,11 +184,13 @@ if os.environ.get("PILE_SKIP_TEX") == "1":
     sys.exit(0)
 
 # ---------------------------------------------------------------- Kachel-Textur: dichter Bananenhaufen von oben
-TILE = 2.4
+# In der Bauansicht werden die Mesh-Instanzen ausgeblendet. Größere Silhouetten
+# und seitlich liegende Früchte halten die Krümmung auch in Mipmaps sichtbar.
+TILE = 1.55
 RES = int(os.environ.get("PILE_RES", "2048"))
 reset()
 mat = vcol_material()
-src = mesh_obj("src", banana_bm())
+src = mesh_obj("src", banana_bm(bend=1.28, radius=0.066))
 src.data.materials.append(mat)
 hsrc = mesh_obj("hsrc", hand_bm())
 hsrc.data.materials.append(mat)
@@ -196,19 +198,20 @@ scene = bpy.context.scene
 placed = 0
 layers = 6
 for layer in range(layers):
-    count = 130
+    count = 46 if layer < layers - 1 else 28
     for i in range(count):
-        is_hand = random.random() < 0.12
+        is_hand = random.random() < (0.18 if layer < layers - 1 else 0.09)
         x = random.uniform(0, TILE)
         y = random.uniform(0, TILE)
         z = layer * 0.06 + random.uniform(0, 0.05)
-        rot = (random.uniform(-0.35, 0.35), random.uniform(-0.35, 0.35), random.uniform(0, math.tau))
+        roll = random.uniform(-0.3, 0.3) if is_hand else random.uniform(-0.65, 0.65)
+        rot = (roll, random.uniform(-0.23, 0.23), random.uniform(0, math.tau))
         s = random.uniform(0.9, 1.2)
         tone = random.random()
         # Kopien an den Rändern, damit die Kachel nahtlos wiederholt
         for dx in (-TILE, 0, TILE):
             for dy in (-TILE, 0, TILE):
-                if abs(x + dx - TILE / 2) > TILE / 2 + 0.35 or abs(y + dy - TILE / 2) > TILE / 2 + 0.35:
+                if abs(x + dx - TILE / 2) > TILE / 2 + 0.8 or abs(y + dy - TILE / 2) > TILE / 2 + 0.8:
                     continue
                 o = (hsrc if is_hand else src).copy()
                 o.location = (x + dx, y + dy, z)
@@ -216,9 +219,9 @@ for layer in range(layers):
                 o.scale = (s, s, s)
                 # Reife-Variation über Objektfarbe
                 if tone < 0.1:
-                    o.color = (0.8, 1.0, 0.65, 1)
+                    o.color = (0.72, 1.0, 0.48, 1)
                 elif tone < 0.22:
-                    o.color = (1.0, 0.78, 0.55, 1)
+                    o.color = (1.0, 0.87, 0.55, 1)
                 else:
                     v = 0.9 + tone * 0.1
                     o.color = (v, v, v, 1)
@@ -273,29 +276,28 @@ cam = bpy.data.objects.new("cam", cam_d)
 cam.location = (TILE / 2, TILE / 2, 5)
 scene.collection.objects.link(cam)
 scene.camera = cam
-# Weiches Licht von oben (Himmel), damit die Textur kaum eigene Schatten hat
-world = bpy.data.worlds.new("w")
-world.use_nodes = True
-world.node_tree.nodes["Background"].inputs["Color"].default_value = (1, 1, 1, 1)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
-scene.world = world
+# Kurze Kontaktschatten statt einer zweiten vollständigen Beleuchtung:
+# Die Richtung des Sonnenlichts bestimmt erst Godot. Die Kopien am Rand
+# reichen mindestens um den AO-Radius über die sichtbare Kachel hinaus.
+ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+ao.samples = 6
+ao.inputs["Distance"].default_value = 0.21
+nt.links.new(spots.outputs["Result"], ao.inputs["Color"])
+emission = nt.nodes.new("ShaderNodeEmission")
+emission.inputs["Strength"].default_value = 1.16
+nt.links.new(ao.outputs["Color"], emission.inputs["Color"])
+nt.links.new(emission.outputs["Emission"], nt.nodes.get("Material Output").inputs["Surface"])
+scene.world = bpy.data.worlds.new("w")
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
-scene.cycles.samples = int(os.environ.get("PILE_SAMPLES", "48"))
-scene.cycles.use_denoising = os.environ.get("PILE_DENOISE", "1") == "1"
+scene.cycles.samples = int(os.environ.get("PILE_SAMPLES", "12"))
+scene.cycles.use_denoising = os.environ.get("PILE_DENOISE", "0") == "1"
 scene.render.resolution_x = RES
 scene.render.resolution_y = RES
 scene.view_settings.view_transform = "Standard"
 scene.render.image_settings.file_format = "PNG"
-vl = scene.view_layers[0]
-vl.use_pass_normal = True
-vl.use_pass_ambient_occlusion = False
-# Albedo (mit weichem Himmelslicht = eingebackene Hohlraum-Verschattung)
 scene.render.filepath = os.path.join(OUT, "pile_albedo.png")
 bpy.ops.render.render(write_still=True)
-# Normal-Pass über Compositor in eine Datei
-scene.use_nodes = True
-tree = scene.node_tree if hasattr(scene, "node_tree") and scene.node_tree else None
 print("placed", placed)
 # Normal-Map: zweiter Durchlauf mit Normalen als Farbe (Emission), unbeleuchtet
 for m in bpy.data.materials:
@@ -314,8 +316,8 @@ for m in bpy.data.materials:
     em = t.nodes.new("ShaderNodeEmission")
     t.links.new(sep.outputs["Vector"], em.inputs["Color"])
     t.links.new(em.outputs["Emission"], out.inputs["Surface"])
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
-scene.view_settings.view_transform = "Raw" if "Raw" in [i.identifier for i in scene.view_settings.bl_rna.properties["view_transform"].enum_items] else "Standard"
+# Normalen und Höhe sind lineare Daten. Kein sRGB-Transfer beim Rendern oder Packen.
+scene.view_settings.view_transform = "Raw"
 scene.cycles.samples = 8
 scene.render.filepath = os.path.join(OUT, "pile_normal.png")
 bpy.ops.render.render(write_still=True)
@@ -342,7 +344,9 @@ bpy.ops.render.render(write_still=True)
 import numpy as np
 npath = os.path.join(OUT, "pile_normal.png")
 ni = bpy.data.images.load(npath)
+ni.colorspace_settings.name = "Non-Color"
 hi = bpy.data.images.load(hp)
+hi.colorspace_settings.name = "Non-Color"
 na = np.empty(len(ni.pixels), dtype=np.float32)
 ha = np.empty(len(hi.pixels), dtype=np.float32)
 ni.pixels.foreach_get(na)
