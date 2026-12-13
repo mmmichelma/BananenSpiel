@@ -1,5 +1,6 @@
 # Blender-Skript (Blender 4.3+, headless): baut die Bananen für den Bananenberg.
 #   blender -b --factory-startup --python-exit-code 1 -P banana_assets.py -- <ausgabeordner>
+# PILE_FAR=1 rendert nur die Fernkachel pile_far.png (1024 px).
 # Erzeugt:
 #   banana.glb        – einzelne Banane (gebogen, fünfkantig, Stiel, dunkle Spitze; Vertex-Farben)
 #   bunch.glb         – Hand aus fünf Bananen an einem Stiel
@@ -11,6 +12,7 @@ from mathutils import Vector, Matrix
 OUT = sys.argv[-1] if len(sys.argv) > 1 else "."
 os.makedirs(OUT, exist_ok=True)
 random.seed(7)
+FAR = os.environ.get("PILE_FAR") == "1"
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -128,6 +130,8 @@ def vcol_material():
     return m
 
 def export(obj, path):
+    if FAR:
+        return
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
@@ -186,8 +190,8 @@ if os.environ.get("PILE_SKIP_TEX") == "1":
 # ---------------------------------------------------------------- Kachel-Textur: dichter Bananenhaufen von oben
 # In der Bauansicht werden die Mesh-Instanzen ausgeblendet. Größere Silhouetten
 # und seitlich liegende Früchte halten die Krümmung auch in Mipmaps sichtbar.
-TILE = 1.55
-RES = int(os.environ.get("PILE_RES", "2048"))
+TILE = 7.5 if FAR else 1.55
+RES = 1024 if FAR else int(os.environ.get("PILE_RES", "2048"))
 reset()
 mat = vcol_material()
 src = mesh_obj("src", banana_bm(bend=1.28, radius=0.066))
@@ -196,9 +200,18 @@ hsrc = mesh_obj("hsrc", hand_bm())
 hsrc.data.materials.append(mat)
 scene = bpy.context.scene
 placed = 0
-layers = 6
+# Separate Fernansicht: lockere, unterschiedlich hohe Gruppen mit gemeinsamer
+# Wuchsrichtung, mehreren Farbtemperaturen und einer dichten unteren Lage.
+layers = 4 if FAR else 6
+if FAR:
+    random.seed(843)
+    clusters = [(random.uniform(0, TILE), random.uniform(0, TILE),
+                 random.uniform(0, math.tau), random.uniform(0.35, 1.0),
+                 random.random()) for _ in range(31)]
 for layer in range(layers):
     count = 46 if layer < layers - 1 else 28
+    if FAR:
+        count = [210, 170, 125, 70][layer]
     for i in range(count):
         is_hand = random.random() < (0.18 if layer < layers - 1 else 0.09)
         x = random.uniform(0, TILE)
@@ -208,10 +221,23 @@ for layer in range(layers):
         rot = (roll, random.uniform(-0.23, 0.23), random.uniform(0, math.tau))
         s = random.uniform(0.9, 1.2)
         tone = random.random()
+        margin = 0.8
+        if FAR:
+            margin = 2.4
+            is_hand = random.random() < 0.64
+            s = random.uniform(1.75, 2.85)
+            z *= 3.2
+            if layer >= 2:
+                cx, cy, angle, spread, tint = random.choice(clusters)
+                x = (cx + random.gauss(0, spread)) % TILE
+                y = (cy + random.gauss(0, spread)) % TILE
+                rot = (roll, rot[1], angle + random.gauss(0, 0.68))
+                tone = tint + random.uniform(-0.09, 0.09)
+                z += 0.28 * spread
         # Kopien an den Rändern, damit die Kachel nahtlos wiederholt
         for dx in (-TILE, 0, TILE):
             for dy in (-TILE, 0, TILE):
-                if abs(x + dx - TILE / 2) > TILE / 2 + 0.8 or abs(y + dy - TILE / 2) > TILE / 2 + 0.8:
+                if abs(x + dx - TILE / 2) > TILE / 2 + margin or abs(y + dy - TILE / 2) > TILE / 2 + margin:
                     continue
                 o = (hsrc if is_hand else src).copy()
                 o.location = (x + dx, y + dy, z)
@@ -281,7 +307,7 @@ scene.camera = cam
 # reichen mindestens um den AO-Radius über die sichtbare Kachel hinaus.
 ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
 ao.samples = 6
-ao.inputs["Distance"].default_value = 0.21
+ao.inputs["Distance"].default_value = 0.65 if FAR else 0.21
 nt.links.new(spots.outputs["Result"], ao.inputs["Color"])
 emission = nt.nodes.new("ShaderNodeEmission")
 emission.inputs["Strength"].default_value = 1.16
@@ -296,9 +322,11 @@ scene.render.resolution_x = RES
 scene.render.resolution_y = RES
 scene.view_settings.view_transform = "Standard"
 scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = os.path.join(OUT, "pile_albedo.png")
+scene.render.filepath = os.path.join(OUT, "pile_far.png" if FAR else "pile_albedo.png")
 bpy.ops.render.render(write_still=True)
 print("placed", placed)
+if FAR:
+    sys.exit(0)
 # Normal-Map: zweiter Durchlauf mit Normalen als Farbe (Emission), unbeleuchtet
 for m in bpy.data.materials:
     m.use_nodes = True
